@@ -23,6 +23,9 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  POINT resize_start_{};
+  RECT resize_frame_{};
+
   // The project to run.
   flutter::DartProject project_;
 

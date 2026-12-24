@@ -53,6 +53,36 @@ void EnableFullDpiSupportIfAvailable(HWND hwnd) {
   FreeLibrary(user32_module);
 }
 
+// The Win32 host of a Flutter texture is opaque. Cut the native window
+// to the same contour as ShellOutline so clicks outside reach the desktop.
+void ApplyShellRegion(HWND hwnd, int width, int height) {
+  if (width <= 0 || height <= 0) return;
+  HDC dc = CreateCompatibleDC(nullptr);
+  if (!dc) return;
+  auto x = [width](int v) { return MulDiv(v, width, 430); };
+  auto y = [height](int v) { return MulDiv(v, height, 670); };
+  const POINT right[] = {{x(423), 0}, {width, y(7)}, {width, y(22)}};
+  const POINT bottom[] = {
+      {width, y(644)}, {x(421), y(652)}, {x(402), y(655)},
+      {x(298), y(675)}, {x(132), y(675)}, {x(28), y(655)},
+      {x(9), y(652)}, {0, y(644)}, {0, y(625)}};
+  const POINT left[] = {{0, y(7)}, {x(7), 0}, {x(22), 0}};
+  BeginPath(dc);
+  MoveToEx(dc, x(22), 0, nullptr);
+  LineTo(dc, x(408), 0);
+  PolyBezierTo(dc, right, 3);
+  LineTo(dc, width, y(625));
+  PolyBezierTo(dc, bottom, 9);
+  LineTo(dc, 0, y(22));
+  PolyBezierTo(dc, left, 3);
+  CloseFigure(dc);
+  EndPath(dc);
+  HRGN region = PathToRegion(dc);
+  DeleteDC(dc);
+  // The system owns a successfully applied region.
+  if (region && !SetWindowRgn(hwnd, region, TRUE)) DeleteObject(region);
+}
+
 }  // namespace
 
 // Manages the Win32Window's window class registration.
@@ -134,8 +164,18 @@ bool Win32Window::Create(const std::wstring& title,
   UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
   double scale_factor = dpi / 96.0;
 
+  MONITORINFO info = {};
+  info.cbSize = sizeof(info);
+  if (GetMonitorInfo(monitor, &info)) {
+    const LONG available = info.rcWork.bottom - info.rcWork.top;
+    if (available > 0 && size.height * scale_factor > available) {
+      scale_factor = static_cast<double>(available) / size.height;
+    }
+  }
+
+  region_size_ = {};
   HWND window = CreateWindow(
-      window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
+      window_class, title.c_str(), WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX,
       Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
       Scale(size.width, scale_factor), Scale(size.height, scale_factor),
       nullptr, nullptr, GetModuleHandle(nullptr), this);
@@ -199,6 +239,11 @@ Win32Window::MessageHandler(HWND hwnd,
     }
     case WM_SIZE: {
       RECT rect = GetClientArea();
+      if (wparam != SIZE_MINIMIZED &&
+          (rect.right != region_size_.cx || rect.bottom != region_size_.cy)) {
+        region_size_ = {rect.right, rect.bottom};
+        ApplyShellRegion(hwnd, rect.right, rect.bottom);
+      }
       if (child_content_ != nullptr) {
         // Size and position the child window.
         MoveWindow(child_content_, rect.left, rect.top, rect.right - rect.left,

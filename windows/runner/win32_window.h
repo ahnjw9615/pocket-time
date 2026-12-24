@@ -90,6 +90,8 @@ class Win32Window {
   // Update the window frame's theme to match the system theme.
   static void UpdateTheme(HWND const window);
 
+  // SetWindowRgn may synchronously trigger another size notification.
+  SIZE region_size_{};
   bool quit_on_close_ = false;
 
   // window handle for top level window.

@@ -9,6 +9,7 @@ import 'package:sqlite3/sqlite3.dart' show sqlite3, SqliteException;
 
 import 'art.dart';
 import 'catalog.dart';
+import 'console_window.dart';
 import 'game.dart';
 import 'storage.dart';
 import 'shell.dart';
@@ -187,165 +188,183 @@ class _ConsoleState extends State<Console>
     g.focusing = !g.focusing;
   });
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    body: Center(
-      child: FittedBox(
-        fit: BoxFit.contain,
-        child: SizedBox(
-          width: 460,
-          height: 690,
-          child: Stack(
-            children: [
-              Positioned.fill(child: shell.frame()),
-              Positioned(
-                left: 50,
-                top: 42,
-                width: 362,
-                height: 479,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: ColoredBox(
-                    color: ink,
-                    child: Column(
+  Widget build(BuildContext context) => ConsoleWindow(
+    child: Stack(
+      children: [
+        Positioned.fill(child: WindowDragArea(child: shell.frame())),
+        const Positioned(
+          right: 25,
+          bottom: 44,
+          width: 59,
+          height: 37,
+          child: WindowDragArea(resize: true, child: SizedBox.expand()),
+        ),
+        Positioned(
+          left: 50,
+          top: 42,
+          width: 362,
+          height: 479,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: ColoredBox(
+              color: ink,
+              child: Column(
+                children: [
+                  Container(
+                    height: 36,
+                    color: const Color(0xff151630),
+                    padding: const EdgeInsets.only(left: 13, right: 6),
+                    child: Row(
                       children: [
-                        Container(
-                          height: 36,
-                          color: const Color(0xff151630),
-                          padding: const EdgeInsets.symmetric(horizontal: 13),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.alarm, color: mint, size: 20),
-                              gap(),
-                              label('포켓타임', size: 16),
-                              const Spacer(),
-                              if (saveError)
-                                label('저장 실패', color: red, size: 11)
-                              else if (g.playing) ...[
-                                const Icon(
-                                  Icons.confirmation_number_rounded,
-                                  size: 15,
-                                  color: gold,
-                                ),
-                                gap(5),
-                                label('${g.tickets} / 20', size: 12),
-                                gap(12),
-                              ],
-                              click(
-                                const SizedBox(
-                                  width: 26,
-                                  height: 30,
-                                  child: Icon(
-                                    Icons.settings_outlined,
-                                    size: 18,
-                                    color: muted,
-                                  ),
-                                ),
-                                () => go(6),
-                                tip: '설정 열기',
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          height: 34,
-                          decoration: const BoxDecoration(
-                            color: Color(0xff12142a),
-                            border: Border(bottom: BorderSide(color: line)),
-                          ),
-                          child: Row(
-                            children: [
-                              for (final (i, name) in tabs.indexed)
-                                Expanded(
-                                  child: click(
-                                    Container(
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        border: Border(
-                                          bottom: BorderSide(
-                                            color: tab == i
-                                                ? mint
-                                                : Colors.transparent,
-                                            width: 2,
-                                          ),
-                                        ),
-                                      ),
-                                      child: label(
-                                        name,
-                                        size: 13,
-                                        color: tab == i ? mint : muted,
-                                      ),
-                                    ),
-                                    g.playing || i == 0 || i == 6
-                                        ? () => go(i)
-                                        : null,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
                         Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: KeyedSubtree(
-                              key: ValueKey('$tab/$page'),
-                              child: content(),
+                          child: WindowDragArea(
+                            child: SizedBox.expand(
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.alarm,
+                                    color: mint,
+                                    size: 20,
+                                  ),
+                                  gap(),
+                                  label('포켓타임', size: 16),
+                                ],
+                              ),
                             ),
                           ),
                         ),
+                        if (saveError)
+                          label('저장 실패', color: red, size: 11)
+                        else if (g.playing) ...[
+                          const Icon(
+                            Icons.confirmation_number_rounded,
+                            size: 15,
+                            color: gold,
+                          ),
+                          gap(5),
+                          label('${g.tickets} / 20', size: 12),
+                          gap(12),
+                        ],
+                        click(
+                          const SizedBox(
+                            width: 26,
+                            height: 30,
+                            child: Icon(
+                              Icons.settings_outlined,
+                              size: 18,
+                              color: muted,
+                            ),
+                          ),
+                          () => go(6),
+                          tip: '설정 열기',
+                        ),
+                        gap(4),
+                        const SizedBox(
+                          height: 14,
+                          width: 1,
+                          child: ColoredBox(color: line),
+                        ),
+                        gap(4),
+                        WindowActions(beforeClose: persist),
                       ],
                     ),
                   ),
-                ),
+                  Container(
+                    height: 34,
+                    decoration: const BoxDecoration(
+                      color: Color(0xff12142a),
+                      border: Border(bottom: BorderSide(color: line)),
+                    ),
+                    child: Row(
+                      children: [
+                        for (final (i, name) in tabs.indexed)
+                          Expanded(
+                            child: click(
+                              Container(
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  border: Border(
+                                    bottom: BorderSide(
+                                      color: tab == i
+                                          ? mint
+                                          : Colors.transparent,
+                                      width: 2,
+                                    ),
+                                  ),
+                                ),
+                                child: label(
+                                  name,
+                                  size: 13,
+                                  color: tab == i ? mint : muted,
+                                ),
+                              ),
+                              g.playing || i == 0 || i == 6
+                                  ? () => go(i)
+                                  : null,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: KeyedSubtree(
+                        key: ValueKey('$tab/$page'),
+                        child: content(),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              for (final (x, y, w, h, tip, fn)
-                  in <(double, double, double, double, String, VoidCallback)>[
-                    (
-                      54,
-                      583,
-                      25,
-                      27,
-                      '이전 탭',
-                      () => go(g.playing ? (tab + 6) % 7 : 0),
-                    ),
-                    (
-                      106,
-                      583,
-                      25,
-                      27,
-                      '다음 탭',
-                      () => go(g.playing ? (tab + 1) % 7 : 6),
-                    ),
-                    (79, 558, 26, 26, '홈', () => go(0)),
-                    (79, 610, 26, 26, '도트 관리', () => go(6, 'images')),
-                    (179, 604, 44, 31, '설정', () => go(6)),
-                    (
-                      234,
-                      604,
-                      43,
-                      31,
-                      '집중 시작 / 정지',
-                      () {
-                        if (g.playing) {
-                          go(0);
-                          toggleFocus();
-                        }
-                      },
-                    ),
-                    (306, 581, 44, 44, '뒤로', back),
-                    (362, 560, 45, 46, '배틀 화면', () => go(g.playing ? 4 : 0)),
-                  ])
-                Positioned(
-                  left: x,
-                  top: y,
-                  width: w,
-                  height: h,
-                  child: click(const SizedBox.expand(), fn, tip: tip),
-                ),
-            ],
+            ),
           ),
         ),
-      ),
+        for (final (x, y, w, h, tip, fn)
+            in <(double, double, double, double, String, VoidCallback)>[
+              (
+                54,
+                583,
+                25,
+                27,
+                '이전 탭',
+                () => go(g.playing ? (tab + 6) % 7 : 0),
+              ),
+              (
+                106,
+                583,
+                25,
+                27,
+                '다음 탭',
+                () => go(g.playing ? (tab + 1) % 7 : 6),
+              ),
+              (79, 558, 26, 26, '홈', () => go(0)),
+              (79, 610, 26, 26, '도트 관리', () => go(6, 'images')),
+              (179, 604, 44, 31, '설정', () => go(6)),
+              (
+                234,
+                604,
+                43,
+                31,
+                '집중 시작 / 정지',
+                () {
+                  if (g.playing) {
+                    go(0);
+                    toggleFocus();
+                  }
+                },
+              ),
+              (306, 581, 44, 44, '뒤로', back),
+              (362, 560, 45, 46, '배틀 화면', () => go(g.playing ? 4 : 0)),
+            ])
+          Positioned(
+            left: x,
+            top: y,
+            width: w,
+            height: h,
+            child: click(const SizedBox.expand(), fn, tip: tip),
+          ),
+      ],
     ),
   );
   Widget content() {

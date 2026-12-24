@@ -1,5 +1,11 @@
 #include "flutter_window.h"
 
+#include <flutter_windows.h>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+
+#include <algorithm>
+#include <cstdlib>
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -26,6 +32,49 @@ bool FlutterWindow::OnCreate() {
   }
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
+
+  flutter::MethodChannel<flutter::EncodableValue> channel(
+      flutter_controller_->engine()->messenger(), "pocket_time/window",
+      &flutter::StandardMethodCodec::GetInstance());
+  channel.SetMethodCallHandler([this](const auto& call, auto result) {
+    const auto& method = call.method_name();
+    HWND hwnd = GetHandle();
+    if (method == "close") {
+      PostMessage(hwnd, WM_CLOSE, 0, 0);
+    } else if (method == "minimize") {
+      ShowWindow(hwnd, SW_MINIMIZE);
+    } else if (method == "drag") {
+      if (GetAsyncKeyState(VK_LBUTTON) & 0x8000) {
+        POINT pt{};
+        GetCursorPos(&pt);
+        ReleaseCapture();
+        PostMessage(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, MAKELPARAM(pt.x, pt.y));
+      }
+    } else if (method == "beginResize") {
+      GetWindowRect(hwnd, &resize_frame_);
+      GetCursorPos(&resize_start_);
+    } else if (method == "resize") {
+      POINT pt{};
+      GetCursorPos(&pt);
+      const int dx = pt.x - resize_start_.x;
+      const int dy = pt.y - resize_start_.y;
+      const int delta = std::abs(dx) > std::abs(dy) ? MulDiv(dx, 670, 430) : dy;
+      HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+      MONITORINFO info = {};
+      info.cbSize = sizeof(info);
+      GetMonitorInfo(monitor, &info);
+      const int minimum = MulDiv(500, FlutterDesktopGetDpiForMonitor(monitor), 96);
+      const int available = info.rcWork.bottom - resize_frame_.top;
+      const int target = resize_frame_.bottom - resize_frame_.top + delta;
+      const int height = std::max(minimum, std::min(target, available));
+      SetWindowPos(hwnd, nullptr, 0, 0, MulDiv(height, 430, 670), height,
+                   SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    } else {
+      result->NotImplemented();
+      return;
+    }
+    result->Success();
+  });
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
