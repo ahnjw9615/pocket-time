@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.cache/
+.DS_Store
+.dart_tool/
+.flutter-plugins*
+.fvm/
+.idea/
+*.iml
+build/
+coverage/
+.pub/
+.pub-cache/
+# Previous web experiment and concept drafts, kept locally
+/ui/
+/package.json
+/pnpm-*.yaml
+/design/home-v[123].png
