@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,11 +14,14 @@ import 'console_window.dart';
 import 'game.dart';
 import 'storage.dart';
 import 'shell.dart';
+import 'pixel_art.dart';
 import 'sparkles.dart';
 import 'ui.dart';
 
 part 'screens.dart';
 part 'images.dart';
+part 'dashboard.dart';
+part 'collection.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -102,7 +106,7 @@ class _ConsoleState extends State<Console>
       g.tick(now);
       if (g.playing && previous.$1 != g.last ~/ 30) persist();
       if (tab == 0 ||
-          (tab == 4 && page == 'special') ||
+          (tab == 4 && g.enemy == null) ||
           previous.$2 != g.tickets ||
           previous.$3 != g.points ||
           saveError) {
@@ -238,7 +242,7 @@ class _ConsoleState extends State<Console>
                 children: [
                   Container(
                     height: 36,
-                    color: const Color(0xff151630),
+                    color: panel,
                     padding: const EdgeInsets.only(left: 13, right: 6),
                     child: Row(
                       children: [
@@ -247,13 +251,9 @@ class _ConsoleState extends State<Console>
                             child: SizedBox.expand(
                               child: Row(
                                 children: [
-                                  const Icon(
-                                    Icons.alarm,
-                                    color: mint,
-                                    size: 20,
-                                  ),
+                                  const BallIcon(0, size: 19),
                                   gap(),
-                                  label('포켓타임', size: 16),
+                                  label('포켓타임', size: 15),
                                 ],
                               ),
                             ),
@@ -298,8 +298,14 @@ class _ConsoleState extends State<Console>
                   Container(
                     height: 34,
                     decoration: const BoxDecoration(
-                      color: Color(0xff12142a),
-                      border: Border(bottom: BorderSide(color: line)),
+                      color: panel,
+                      border: Border.symmetric(
+                        horizontal: BorderSide(color: raised),
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
                     ),
                     child: Row(
                       children: [
@@ -309,22 +315,18 @@ class _ConsoleState extends State<Console>
                               Container(
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color: tab == i
-                                          ? mint
-                                          : Colors.transparent,
-                                      width: 2,
-                                    ),
-                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                  color: tab == i
+                                      ? const Color(0xff36374e)
+                                      : Colors.transparent,
                                 ),
                                 child: label(
                                   name,
-                                  size: 13,
-                                  color: tab == i ? mint : muted,
+                                  size: 12,
+                                  color: tab == i ? Colors.white : muted,
                                 ),
                               ),
-                              g.playing || i == 0 || i == 6
+                              g.playing || i == 0 || i == 3 || i == 6
                                   ? () => go(i)
                                   : null,
                             ),
@@ -395,11 +397,11 @@ class _ConsoleState extends State<Console>
   );
   Widget content() {
     if (tab == 6) return settings();
+    if (tab == 3) return dex();
     if (!g.playing) return starter();
     return switch (tab) {
       1 => shop(),
       2 => party(),
-      3 => dex(),
       4 => battle(),
       5 => center(),
       _ => home(),
@@ -412,7 +414,7 @@ class _ConsoleState extends State<Console>
       heading('첫 파트너를 골라 줘'),
       gap(4),
       label('함께 출발할 지방과 한 마리를 선택해.', color: muted, size: 13),
-      gap(16),
+      gap(12),
       regionRow(starterRegion, (v) => setState(() => starterRegion = v)),
       gap(16),
       Row(
@@ -428,7 +430,14 @@ class _ConsoleState extends State<Console>
                         Portrait(lib, boundaries[starterRegion] + 3 * i, 56),
                         gap(),
                         label(speciesName(boundaries[starterRegion] + 3 * i)),
-                        gap(5),
+                        gap(6),
+                        badge(
+                          catalog[boundaries[starterRegion] + 3 * i].types
+                              .split(' · ')
+                              .first,
+                          color: Color([0xff42864e, 0xffc45521, 0xff4077ca][i]),
+                        ),
+                        gap(10),
                         label('선택', color: mint, size: 13),
                       ],
                     ),
@@ -441,7 +450,7 @@ class _ConsoleState extends State<Console>
             ),
         ],
       ),
-      gap(18),
+      gap(13),
       tile(
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -476,189 +485,6 @@ class _ConsoleState extends State<Console>
         ),
     ],
   );
-  Widget home() {
-    if (page == "map") return map();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        tile(
-          Column(
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.star_rounded, color: gold, size: 31),
-                  gap(6),
-                  label('${g.points}', size: 26, color: gold),
-                  gap(6),
-                  label('포인트', size: 13),
-                  const Spacer(),
-                  label(
-                    '${g.badges.reduce((a, b) => a + b)} / 32 배지',
-                    size: 12,
-                  ),
-                ],
-              ),
-              gap(13),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  for (final (n, l) in [
-                    ('${g.sessions}', '집중 횟수'),
-                    ('${g.sessions * 25}분', '집중 시간'),
-                    ('${g.caught.length}종', '도감 등록'),
-                  ])
-                    Column(
-                      children: [
-                        label(n, size: 17),
-                        gap(2),
-                        label(l, color: muted, size: 11),
-                      ],
-                    ),
-                ],
-              ),
-              gap(14),
-              bar(
-                g.tickets == 20 ? 1 : g.ticketTime / 1200,
-                color: gold,
-                height: 5,
-              ),
-              gap(7),
-              Row(
-                children: [
-                  label(
-                    g.tickets == 20
-                        ? '조우권 가득 참'
-                        : '다음 조우권  ${clockText(1200 - g.ticketTime)}',
-                    size: 12,
-                  ),
-                  const Spacer(),
-                  label(g.exploring ? '탐험 중…' : '탐험 정지', color: mint, size: 12),
-                ],
-              ),
-            ],
-          ),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xff262164), Color(0xff10435c)],
-          ),
-        ),
-        gap(),
-        Expanded(
-          child: tile(
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      label(
-                        g.focusing ? '집중 중' : '집중 타이머',
-                        size: 13,
-                        color: muted,
-                      ),
-                      gap(10),
-                      SizedBox.square(
-                        dimension: 93,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned.fill(
-                              child: CircularProgressIndicator(
-                                value: g.focus / 1500,
-                                strokeWidth: 7,
-                                backgroundColor: line,
-                                color: mint,
-                              ),
-                            ),
-                            label(clockText(g.focus), size: 23),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      click(
-                        Portrait(
-                          lib,
-                          g.party.first.id,
-                          battleSize(g.party.first.id),
-                          shiny: g.party.first.shiny,
-                        ),
-                        () => go(2),
-                        tip: '파트너 보기',
-                      ),
-                      gap(4),
-                      label(g.party.first.name),
-                      gap(),
-                      Row(
-                        children: [
-                          click(
-                            const SizedBox(
-                              width: 34,
-                              height: 34,
-                              child: Icon(
-                                Icons.refresh,
-                                size: 20,
-                                color: muted,
-                              ),
-                            ),
-                            () => act(() {
-                              g.focus = 1500;
-                              g.focusing = false;
-                            }),
-                            tip: '타이머 초기화',
-                          ),
-                          gap(4),
-                          Expanded(
-                            child: button(
-                              g.focusing ? '일시 정지' : '집중 시작',
-                              toggleFocus,
-                              primary: true,
-                              height: 34,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            pad: 7,
-          ),
-        ),
-        gap(),
-        Row(
-          children: [
-            Expanded(
-              child: button(
-                '${regions[g.region]} · ${areas[g.area]}  ›',
-                g.gym ? null : () => sub("map"),
-              ),
-            ),
-            gap(),
-            Expanded(
-              child: button(
-                g.enemy != null
-                    ? '배틀 이어가기'
-                    : g.free
-                    ? '첫 조우 무료'
-                    : '야생 조우',
-                () => go(4),
-                primary: true,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
   Widget map() => Column(
     children: [
       heading('탐험 지역', button('돌아가기', back, height: 29)),
@@ -694,17 +520,22 @@ class _ConsoleState extends State<Console>
           ),
         ),
       gap(5),
-      label('이곳에서 만나는 친구들', color: muted, size: 12),
+      label('이 지역에서 발견한 포켓몬', color: muted, size: 12),
       Expanded(
         child: GridView.count(
           key: ValueKey((g.area, g.region)),
           crossAxisCount: 8,
           children: [
             for (final id in pool(g.region, g.area))
-              Tooltip(
-                message: speciesName(id),
-                child: Portrait(lib, id, 28, icon: true),
-              ),
+              if (g.seen.contains(id))
+                Tooltip(
+                  message: speciesName(id),
+                  child: Center(
+                    child: dexPortrait(id, 28, g.caught.contains(id), false),
+                  ),
+                )
+              else
+                const Icon(Icons.help_outline_rounded, color: line, size: 17),
           ],
         ),
       ),

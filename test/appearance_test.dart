@@ -88,7 +88,7 @@ void main() {
     final game = Game(nowSeconds())..start(0, 0);
     await tester.pumpWidget(PocketTime(lib, game));
     await tester.pumpAndSettle();
-    for (final title in ['도감', '리자몽']) {
+    for (final title in ['설정', '도트 관리', '배틀 미리보기']) {
       await tester.tap(find.text(title));
       await tester.pumpAndSettle();
     }

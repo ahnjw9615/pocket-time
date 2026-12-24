@@ -162,6 +162,7 @@ void main() {
       ..start(0, 0)
       ..encounter();
     game.enemy = Member(6, false, 0, List.filled(6, 10));
+    game.register(game.enemy!, owned: true);
     await tester.pumpWidget(PocketTime(lib, game));
     await tester.pumpAndSettle();
     final portraits = tester.widgetList<Portrait>(find.byType(Portrait));

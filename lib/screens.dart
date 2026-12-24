@@ -4,43 +4,89 @@ extension _Screens on _ConsoleState {
   Widget shop() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      heading('상점', label('★ ${g.points} pt', color: gold)),
+      heading('아이템 상점', wallet(g.points)),
       gap(6),
-      for (final (i, title) in ballNames.indexed)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: tile(
+      tile(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Row(
               children: [
-                Icon(
-                  Icons.blur_circular,
-                  size: 32,
-                  color: [mint, gold, red][i],
-                ),
-                gap(12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      label('$title  × ${g.balls[i]}'),
-                      gap(3),
-                      label('포획 보정 ${[1, 1.5, 2][i]}배', size: 12, color: muted),
-                    ],
-                  ),
-                ),
-                button(
-                  '${prices[i]} pt 구매',
-                  g.points >= prices[i] ? () => act(() => g.buy(i)) : null,
-                  height: 34,
-                ),
+                const Icon(Icons.shopping_bag_rounded, size: 18, color: mint),
+                gap(6),
+                label('포획용 볼'),
+                const Spacer(),
+                label('선택하면 1개 구매', size: 11, color: muted),
               ],
             ),
-          ),
+            gap(11),
+            for (int row = 0; row < 2; row++) ...[
+              if (row != 0) gap(),
+              Row(
+                children: [
+                  for (int i = row * 2; i < row * 2 + 2; i++) ...[
+                    if (i.isOdd) gap(),
+                    Expanded(
+                      child: i == 3
+                          ? const SizedBox.shrink()
+                          : tile(
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      BallIcon(i, size: 24),
+                                      gap(6),
+                                      Expanded(
+                                        child: label(ballNames[i], size: 12),
+                                      ),
+                                      label(
+                                        '×${g.balls[i]}',
+                                        color: gold,
+                                        size: 11,
+                                      ),
+                                    ],
+                                  ),
+                                  gap(8),
+                                  label(
+                                    ['기본 포획률', '포획률 1.5배', '포획률 2배'][i],
+                                    size: 11,
+                                    color: muted,
+                                  ),
+                                  gap(8),
+                                  button(
+                                    '${prices[i]} pt',
+                                    g.points >= prices[i]
+                                        ? () => act(() => g.buy(i))
+                                        : null,
+                                    primary: true,
+                                    height: 27,
+                                    icon: Icons.star_rounded,
+                                  ),
+                                ],
+                              ),
+                              pad: 10,
+                              color: raised,
+                            ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ],
         ),
-      gap(4),
-      label('탐험 5분마다 10pt  ·  집중 완료 시 75pt 추가', size: 12, color: muted),
+        pad: 12,
+      ),
+      gap(9),
+      Center(
+        child: label(
+          '탐험 5분마다 10 pt  ·  집중 ${g.focusMinutes}분 완료 시 +${g.focusMinutes * 3} pt',
+          color: muted,
+          size: 11,
+        ),
+      ),
       const Spacer(),
-      button(g.enemy == null ? '배틀로' : '배틀 이어가기', () => go(4), primary: true),
+      button(g.enemy == null ? '배틀로' : '배틀 이어가기', () => go(4), height: 35),
     ],
   );
   Widget memberRow(
@@ -69,7 +115,10 @@ extension _Screens on _ConsoleState {
                     gap(7),
                     label('Lv.${m.level}', size: 11, color: muted),
                     const Spacer(),
-                    if (star) label('★ 파트너', color: gold, size: 11),
+                    if (star)
+                      badge('★ 파트너', textColor: gold, size: 10)
+                    else
+                      types(catalog[m.id].types),
                   ],
                 ),
                 gap(5),
@@ -91,7 +140,7 @@ extension _Screens on _ConsoleState {
       pad: 5,
       stroke: chosen ? mint : Colors.transparent,
       gradient: chosen
-          ? const LinearGradient(colors: [Color(0xff213470), Color(0xff163353)])
+          ? const LinearGradient(colors: [Color(0xff343769), Color(0xff272743)])
           : null,
     );
     return Padding(
@@ -101,114 +150,8 @@ extension _Screens on _ConsoleState {
   }
 
   Widget party() {
-    if (page == 'storage') {
-      return Column(
-        children: [
-          heading('보관함  ${g.box.length}', button('돌아가기', back, height: 30)),
-          gap(),
-          label('교체할 파티원  ·  ${g.party[partySlot].name}', color: mint),
-          gap(6),
-          Row(
-            children: [
-              for (final (i, m) in g.party.indexed)
-                Expanded(
-                  child: click(
-                    tile(
-                      Portrait(lib, m.id, 36, icon: true, shiny: m.shiny),
-                      pad: 4,
-                      stroke: i == partySlot ? mint : line,
-                    ),
-                    () => refresh(() => partySlot = i),
-                  ),
-                ),
-            ],
-          ),
-          gap(),
-          Expanded(
-            child: g.box.isEmpty
-                ? Center(child: label('일곱 번째 친구부터 여기에 와.', color: muted))
-                : ListView.builder(
-                    itemCount: g.box.length,
-                    itemBuilder: (_, i) => memberRow(
-                      g.box[i],
-                      tap: () => act(() {
-                        g.swap(partySlot, i);
-                        page = '';
-                      }),
-                    ),
-                  ),
-          ),
-        ],
-      );
-    }
-    if (page == 'detail') {
-      final m = g.party[partySlot];
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          heading(m.name, button('파티로', back, height: 29)),
-          gap(),
-          tile(
-            Row(
-              children: [
-                Portrait(lib, m.id, battleSize(m.id), shiny: m.shiny),
-                gap(14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      label('Lv.${m.level}   ·   HP ${m.hp}/${m.maxHp}'),
-                      gap(7),
-                      bar(m.hp / m.maxHp),
-                      gap(10),
-                      label('경험치', size: 12, color: muted),
-                      gap(4),
-                      bar(
-                        m.level == 100
-                            ? 1
-                            : (m.xp % Member.levelCost) / Member.levelCost,
-                        color: gold,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          gap(10),
-          label(
-            '친밀도  ${(m.bond ~/ 1800).clamp(0, 255)}   ·   공격 노력치  ${m.effort}',
-            size: 13,
-          ),
-          gap(),
-          label('개체값  ${m.iv.join(" / ")}', color: muted, size: 13),
-          gap(),
-          if (g.enemy != null)
-            label('배틀을 마치면 파티를 바꿀 수 있어.', color: gold, size: 13),
-          const Spacer(),
-          if (m.next != null) ...[
-            button(
-              'Lv.${m.requiredLevel}  ·  ${speciesName(m.next!)}로 진화',
-              g.enemy == null && m.hp > 0 && m.level >= m.requiredLevel
-                  ? () => act(() => g.evolve(m))
-                  : null,
-            ),
-            gap(),
-          ],
-          button(
-            partySlot == 0 ? '현재 파트너' : '파트너로 지정',
-            g.enemy == null && partySlot != 0
-                ? () => act(() {
-                    g.partner(partySlot);
-                    partySlot = 0;
-                    page = '';
-                  })
-                : null,
-            primary: true,
-          ),
-        ],
-      );
-    }
+    if (page == 'storage') return boxView();
+    if (page == 'detail') return stats(g.party[partySlot]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -259,218 +202,226 @@ extension _Screens on _ConsoleState {
     );
   }
 
-  Widget dex() {
-    if (page == 'preview') return preview();
-    final owned = shiny ? g.caughtShiny : g.caught;
-    final seen = shiny ? g.seenShiny : g.seen;
-    final ids = [
-      for (int id = 1; id <= speciesCount; id++)
-        if ((!onlyOwned || owned.contains(id)) &&
-            (number(id).contains(query) ||
-                speciesName(id).contains(query) ||
-                catalog[id].types.contains(query)))
-          id,
-    ];
+  Widget center() {
+    final hp = g.party.fold(0, (v, m) => v + m.hp);
+    final max = g.party.fold(0, (v, m) => v + m.maxHp);
+    final pp = g.party.fold(0, (n, m) => n + m.pp.reduce((a, b) => a + b));
+    final capacity = maxPp.reduce((a, b) => a + b) * g.party.length;
+    final patient = g.party.firstWhere(
+      (m) => m.hurt,
+      orElse: () => g.party.first,
+    );
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading(
-          '도감  ${owned.length} / $speciesCount',
-          button(
-            shiny ? '☆ 이로치' : '일반',
-            () => refresh(() => shiny = !shiny),
-            primary: shiny,
-            height: 29,
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            height: 190,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Positioned.fill(child: CustomPaint(painter: Clinic())),
+                Positioned(
+                  bottom: 55,
+                  child: Portrait(
+                    lib,
+                    patient.id,
+                    38,
+                    shiny: patient.shiny,
+                    onGround: true,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        gap(6),
-        Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 36,
-                child: TextField(
-                  controller: search,
-                  style: const TextStyle(fontSize: 13),
-                  onChanged: (s) => refresh(() => query = s.trim()),
-                  decoration: const InputDecoration(
-                    hintText: '번호 · 이름 · 타입',
-                    border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            gap(),
-            button(
-              onlyOwned ? '등록만' : '전체',
-              () => refresh(() => onlyOwned = !onlyOwned),
-              height: 35,
-              primary: onlyOwned,
-            ),
-          ],
-        ),
-        gap(8),
+        gap(10),
         Expanded(
-          child: ids.isEmpty
-              ? Center(child: label('검색 결과가 없어.', color: muted))
-              : GridView.builder(
-                  key: ValueKey((query, onlyOwned, shiny)),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 6,
-                    crossAxisSpacing: 6,
-                    mainAxisExtent: 83,
-                  ),
-                  itemCount: ids.length,
-                  itemBuilder: (_, i) {
-                    final n = ids[i];
-                    final count = [
-                      ...g.party,
-                      ...g.box,
-                    ].where((m) => m.id == n && (!shiny || m.shiny)).length;
-                    return click(
-                      tile(
-                        Column(
+          child: tile(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.local_hospital_rounded,
+                      size: 19,
+                      color: coral,
+                    ),
+                    gap(6),
+                    label('포켓몬 센터', size: 16),
+                    const Spacer(),
+                    wallet(g.points),
+                  ],
+                ),
+                gap(7),
+                label('파티 전원의 HP와 기술 PP를 모두 회복해.', size: 12, color: muted),
+                const Spacer(),
+                Row(
+                  children: [
+                    for (final (name, value, total, hue) in [
+                      ('HP', hp, max, green),
+                      ('PP', pp, capacity, blue),
+                    ]) ...[
+                      if (name == 'PP') gap(15),
+                      Expanded(
+                        child: Column(
                           children: [
-                            label(
-                              '#${number(n)}',
-                              size: 10,
-                              color: owned.contains(n) ? mint : muted,
+                            Row(
+                              children: [
+                                label(name, color: muted, size: 11),
+                                const Spacer(),
+                                label('$value / $total', size: 12),
+                              ],
                             ),
-                            gap(2),
-                            Portrait(lib, n, 28, shiny: shiny),
-                            gap(4),
-                            label(speciesName(n), size: 11),
-                            label(
-                              owned.contains(n)
-                                  ? '보유 $count'
-                                  : seen.contains(n)
-                                  ? '발견'
-                                  : '미발견',
-                              size: 10,
-                              color: muted,
-                            ),
+                            gap(6),
+                            bar(value / total, color: hue, height: 6),
                           ],
                         ),
-                        pad: 2,
-                        stroke: owned.contains(n) ? mint : line,
                       ),
-                      () {
-                        pickId(n);
-                        pose = shiny ? Pose.shiny : Pose.front;
-                        go(3, 'preview');
-                      },
-                    );
-                  },
+                    ],
+                  ],
                 ),
+                const Spacer(),
+                button(
+                  g.enemy != null
+                      ? '배틀 중에는 치료할 수 없어'
+                      : !g.party.any((m) => m.hurt)
+                      ? '모두 건강해!'
+                      : g.fee == 0
+                      ? '무료 긴급 치료'
+                      : !g.canHeal
+                      ? '회복에 20 pt가 필요해'
+                      : '회복하기  ·  20 pt',
+                  g.canHeal ? () => act(g.heal) : null,
+                  primary: true,
+                  accent: const Color(0xffdf4052),
+                ),
+              ],
+            ),
+            pad: 14,
+          ),
         ),
       ],
     );
   }
 
-  Widget center() => Column(
-    children: [
-      heading('회복 센터', label('★ ${g.points} pt', color: gold)),
-      gap(4),
-      Expanded(
-        child: ListView(children: [for (final m in g.party) memberRow(m)]),
-      ),
-      gap(6),
-      button(
-        g.enemy != null
-            ? '배틀 중에는 치료할 수 없어'
-            : !g.party.any((m) => m.hurt)
-            ? '모두 건강해!'
-            : g.fee == 0
-            ? '무료 긴급 치료'
-            : '파티 HP · PP 회복  20 pt',
-        g.canHeal ? () => act(g.heal) : null,
-        primary: true,
-      ),
-    ],
-  );
-  Widget status(Member m) => SizedBox(
-    width: 148,
-    child: tile(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget combatant(Member m, {required bool opponent}) {
+    final diameter = battleSize(m.id);
+    return tile(
+      Row(
         children: [
-          Row(
-            children: [
-              Expanded(child: label(m.name, size: 13)),
-              label('Lv.${m.level}', size: 11),
-            ],
-          ),
-          gap(4),
-          Row(
-            children: [
-              label('HP', color: gold, size: 10),
-              gap(4),
-              Expanded(child: bar(m.hp / m.maxHp, height: 6)),
-              gap(4),
-              label('${m.hp}', size: 11),
-            ],
+          if (opponent)
+            SizedBox(
+              width: 100,
+              height: 90,
+              child: Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  Portrait(lib, m.id, diameter, shiny: m.shiny),
+                  if (m.shiny)
+                    Positioned(
+                      width: 152,
+                      height: 110,
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: StarBurst(glint, diameter, compact: true),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          if (opponent) gap(8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Row(
+                  children: [
+                    if (opponent) ...[
+                      label(g.gym ? '관장' : '야생', color: muted, size: 11),
+                      gap(5),
+                    ],
+                    Flexible(child: label(m.name, size: 14)),
+                    gap(6),
+                    label('Lv.${m.level}', size: 11, color: muted),
+                    if (!opponent) ...[
+                      const Spacer(),
+                      types(catalog[m.id].types),
+                    ],
+                  ],
+                ),
+                gap(6),
+                bar(m.hp / m.maxHp, height: 7),
+                gap(5),
+                Row(
+                  children: [
+                    label('HP', size: 10, color: muted),
+                    gap(5),
+                    label('${m.hp} / ${m.maxHp}', size: 11, color: muted),
+                    const Spacer(),
+                    if (opponent) types(catalog[m.id].types),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
-      pad: 7,
-      color: const Color(0xda0d1330),
+      pad: opponent ? 6 : 10,
+    );
+  }
+
+  Widget scene(int opponent, bool light) => Container(
+    height: 196,
+    decoration: BoxDecoration(
+      border: Border.all(color: const Color(0xff667aab)),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: CustomPaint(
+      painter: const Meadow(),
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 57,
+            child: Center(
+              child: Portrait(
+                lib,
+                opponent,
+                battleSize(opponent),
+                shiny: light,
+                onGround: true,
+              ),
+            ),
+          ),
+          if (light)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: StarBurst(glint, battleSize(opponent)),
+                ),
+              ),
+            ),
+          Positioned(
+            left: 9,
+            top: 7,
+            child: tile(
+              label(speciesName(opponent), size: 13),
+              pad: 7,
+              color: const Color(0xda0d1330),
+            ),
+          ),
+        ],
+      ),
     ),
   );
-  Widget scene(int opponent, bool light, {Member? mine, Member? theirs}) =>
-      Container(
-        height: 196,
-        decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xff667aab)),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: CustomPaint(
-          painter: const Meadow(),
-          child: Stack(
-            children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 57,
-                child: Center(
-                  child: Portrait(
-                    lib,
-                    opponent,
-                    battleSize(opponent),
-                    shiny: light,
-                    onGround: true,
-                  ),
-                ),
-              ),
-              if (light)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: StarBurst(glint, battleSize(opponent)),
-                    ),
-                  ),
-                ),
-              Positioned(
-                left: 9,
-                top: 7,
-                child: theirs == null
-                    ? tile(
-                        label(speciesName(opponent), size: 13),
-                        pad: 7,
-                        color: const Color(0xda0d1330),
-                      )
-                    : status(theirs),
-              ),
-              if (mine != null)
-                Positioned(right: 9, bottom: 6, child: status(mine)),
-            ],
-          ),
-        ),
-      );
   Widget battle() {
     final foe = g.enemy;
     if (foe == null) {
@@ -490,13 +441,24 @@ extension _Screens on _ConsoleState {
                       child: tile(
                         Row(
                           children: [
-                            Portrait(lib, i, 36),
+                            if (g.unlocked(i) || g.seen.contains(i))
+                              Portrait(lib, i, 36)
+                            else
+                              const Icon(
+                                Icons.lock_outline_rounded,
+                                color: muted,
+                                size: 28,
+                              ),
                             gap(),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  label(speciesName(i)),
+                                  label(
+                                    g.unlocked(i) || g.seen.contains(i)
+                                        ? speciesName(i)
+                                        : '???',
+                                  ),
                                   label(
                                     rankOf(i) == 2 ? '환상' : '전설',
                                     color: gold,
@@ -532,81 +494,100 @@ extension _Screens on _ConsoleState {
           ],
         );
       }
-      final leader = g.party.first;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           heading(
             '${regions[g.region]}  ·  ${areas[g.area]}',
-            label('배지 ${g.badges[g.region]} / 8', color: gold),
+            badge('배지  ${g.badges[g.region]} / 8', textColor: gold),
           ),
-          gap(7),
+          const Spacer(),
+          const Center(
+            child: Icon(Icons.catching_pokemon_rounded, size: 48, color: mint),
+          ),
+          gap(10),
+          Center(
+            child: label(
+              g.wiped
+                  ? '파티가 모두 지쳤어.'
+                  : g.message.isEmpty
+                  ? '야생 포켓몬을 만나러 가자!'
+                  : g.message,
+              size: 14,
+            ),
+          ),
+          gap(8),
+          Center(
+            child: label(
+              '조우권  ${g.tickets} / 20${g.tickets == 20
+                  ? ""
+                  : !g.exploring
+                  ? "   ·   탐험 정지"
+                  : "   ·   다음 ${clockText(1200 - g.ticketTime)}"}',
+              size: 12,
+              color: muted,
+            ),
+          ),
+          gap(14),
+          Center(
+            child: SizedBox(
+              width: 226,
+              child: button(
+                g.wiped
+                    ? '센터로 이동'
+                    : g.free
+                    ? '첫 야생 조우  ·  무료'
+                    : '야생 조우  ·  조우권 1장',
+                g.wiped
+                    ? () => go(5)
+                    : g.canMeet
+                    ? () => act(g.encounter)
+                    : null,
+                primary: true,
+                accent: green,
+              ),
+            ),
+          ),
+          const Spacer(),
           tile(
-            Row(
+            Column(
               children: [
-                Portrait(
-                  lib,
-                  leader.id,
-                  battleSize(leader.id),
-                  shiny: leader.shiny,
-                ),
-                gap(15),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      label('★ ${leader.name}', color: mint, size: 16),
-                      gap(6),
-                      label(
-                        'Lv.${leader.level}   HP ${leader.hp}/${leader.maxHp}',
-                        size: 13,
+                Row(
+                  children: [
+                    Expanded(
+                      child: button(
+                        g.badges[g.region] == 8
+                            ? '체육관 완료'
+                            : '체육관  ·  ${g.badges[g.region] + 1}번째 관장',
+                        g.wiped || g.badges[g.region] == 8
+                            ? null
+                            : () => act(() => g.encounter(trainer: true)),
+                        height: 34,
                       ),
-                      gap(6),
-                      bar(leader.hp / leader.maxHp),
-                    ],
-                  ),
+                    ),
+                    gap(),
+                    Expanded(
+                      child: button(
+                        '전설 · 환상 조우',
+                        () => sub('special'),
+                        height: 34,
+                      ),
+                    ),
+                  ],
+                ),
+                gap(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: button('지역 변경', () => go(0, 'map'), height: 32),
+                    ),
+                    gap(),
+                    Expanded(child: button('센터', () => go(5), height: 32)),
+                  ],
                 ),
               ],
             ),
-          ),
-          gap(12),
-          label(
-            g.message.isEmpty ? '조우권을 쓰면 이 지역의 친구를 만날 수 있어.' : g.message,
-            color: muted,
-            size: 13,
-          ),
-          gap(12),
-          button(
-            g.wiped
-                ? '센터로 이동'
-                : g.free
-                ? '첫 야생 조우  ·  무료'
-                : '야생 조우  ·  조우권 1장',
-            g.wiped
-                ? () => go(5)
-                : g.canMeet
-                ? () => act(g.encounter)
-                : null,
-            primary: true,
-          ),
-          gap(),
-          button(
-            g.badges[g.region] == 8
-                ? '체육관 완료'
-                : '체육관  ·  ${g.badges[g.region] + 1}번째 관장',
-            g.wiped || g.badges[g.region] == 8
-                ? null
-                : () => act(() => g.encounter(trainer: true)),
-          ),
-          gap(),
-          button('전설 · 환상 조우', () => sub('special')),
-          const Spacer(),
-          Row(
-            children: [
-              Expanded(child: button('지역 변경', () => go(0, 'map'))),
-              gap(),
-              Expanded(child: button('센터', () => go(5))),
-            ],
+            pad: 9,
           ),
         ],
       );
@@ -641,36 +622,60 @@ extension _Screens on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        scene(foe.id, foe.shiny, mine: mine, theirs: foe),
-        gap(8),
-        Row(
-          children: [
-            const Icon(Icons.play_arrow_rounded, size: 17, color: mint),
-            gap(3),
-            Expanded(child: label(g.message, size: 13, color: mint)),
-          ],
+        combatant(foe, opponent: true),
+        gap(7),
+        combatant(mine, opponent: false),
+        gap(7),
+        tile(
+          Row(
+            children: [
+              label('턴 ${g.turn}', size: 11, color: mint),
+              gap(9),
+              Expanded(child: label(g.message, size: 12)),
+            ],
+          ),
+          color: ink,
+          stroke: line,
+          pad: 8,
         ),
         gap(8),
         if (page == 'balls') ...[
           for (final (i, v) in ballNames.indexed)
             Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: button(
-                '$v  ×${g.balls[i]}    ·    ${(g.chance(i) * 100).toStringAsFixed(1)}%',
+              padding: const EdgeInsets.only(bottom: 5),
+              child: click(
+                tile(
+                  Row(
+                    children: [
+                      BallIcon(i, size: 22),
+                      gap(8),
+                      label(v, size: 13),
+                      gap(7),
+                      label('×${g.balls[i]}', color: muted, size: 12),
+                      const Spacer(),
+                      label(
+                        '포획 ${(g.chance(i) * 100).toStringAsFixed(1)}%',
+                        color: gold,
+                        size: 12,
+                      ),
+                    ],
+                  ),
+                  pad: 7,
+                ),
                 g.balls[i] > 0
                     ? () => act(() {
                         g.toss(i);
                         page = '';
                       })
                     : null,
-                height: 33,
               ),
             ),
+          const Spacer(),
           Row(
             children: [
-              Expanded(child: button('상점', () => go(1), height: 31)),
+              Expanded(child: button('상점', () => go(1), height: 33)),
               gap(),
-              Expanded(child: button('돌아가기', back, height: 31)),
+              Expanded(child: button('돌아가기', back, height: 33)),
             ],
           ),
         ] else ...[
@@ -679,48 +684,39 @@ extension _Screens on _ConsoleState {
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(
                 children: [
-                  for (int i = r * 2; i < r * 2 + 2; i++)
+                  for (int i = r * 2; i < r * 2 + 2; i++) ...[
+                    if (i.isOdd) gap(6),
                     Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: click(
-                          tile(
-                            Row(
-                              children: [
-                                Icon(
-                                  [
-                                    Icons.flash_on,
-                                    Icons.pets,
-                                    Icons.auto_awesome,
-                                    Icons.add_moderator,
-                                  ][i],
-                                  color: [gold, muted, mint, red][i],
-                                  size: 23,
-                                ),
-                                gap(9),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    label(moves[i], size: 13),
-                                    label(
-                                      'PP ${mine.pp[i]} / ${maxPp[i]}',
-                                      size: 11,
-                                      color: muted,
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            pad: 8,
-                            stroke: line,
+                      child: click(
+                        tile(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  moveTag(i),
+                                  const Spacer(),
+                                  label(
+                                    'PP ${mine.pp[i]}/${maxPp[i]}',
+                                    size: 10,
+                                    color: muted,
+                                  ),
+                                ],
+                              ),
+                              gap(4),
+                              label(moves[i], size: 13),
+                            ],
                           ),
-                          mine.pp[i] > 0 ||
-                                  (i == 0 && mine.pp.every((p) => p == 0))
-                              ? () => act(() => g.attack(i))
-                              : null,
+                          pad: 8,
+                          stroke: moveColors[i],
                         ),
+                        mine.pp[i] > 0 ||
+                                (i == 0 && mine.pp.every((p) => p == 0))
+                            ? () => act(() => g.attack(i))
+                            : null,
                       ),
                     ),
+                  ],
                 ],
               ),
             ),

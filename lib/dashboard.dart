@@ -1,0 +1,336 @@
+part of 'main.dart';
+
+extension _Dashboard on _ConsoleState {
+  Widget history() {
+    final days = [for (int i = 6; i >= 0; i--) g.today - i];
+    final peak = days.fold(
+      1,
+      (int n, day) => math.max(n, g.focusDays[day] ?? 0),
+    );
+    return Row(
+      children: [
+        for (final day in days)
+          Expanded(
+            child: Tooltip(
+              message: '${g.focusDays[day] ?? 0}분',
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Container(
+                    height: 2 + 22 * (g.focusDays[day] ?? 0) / peak,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      color: day == g.today ? gold : const Color(0xffdfb75d),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  gap(4),
+                  label(
+                    '월화수목금토일'[(day + 3) % 7],
+                    size: 10,
+                    color: day == g.today ? gold : Colors.white,
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget summary() {
+    final partner = g.party.first;
+    return tile(
+      Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(Icons.star_rounded, size: 29, color: gold),
+                    gap(5),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: label(digits(g.points), size: 24, color: gold),
+                      ),
+                    ),
+                    gap(5),
+                    label('포인트', size: 12),
+                    gap(5),
+                  ],
+                ),
+              ),
+              click(
+                Row(
+                  children: [
+                    label(partner.name, size: 12),
+                    gap(5),
+                    Portrait(
+                      lib,
+                      partner.id,
+                      34,
+                      icon: true,
+                      shiny: partner.shiny,
+                    ),
+                  ],
+                ),
+                () => go(2),
+                tip: '파트너 보기',
+              ),
+            ],
+          ),
+          gap(8),
+          Row(
+            children: [
+              for (final (icon, hue, n, title, unit) in [
+                (
+                  Icons.timer_rounded,
+                  const Color(0xffffb7a6),
+                  g.sessions,
+                  '집중 횟수',
+                  '회',
+                ),
+                (
+                  Icons.schedule_rounded,
+                  Colors.white,
+                  g.totalMinutes,
+                  '누적 시간',
+                  '분',
+                ),
+                (
+                  Icons.local_fire_department_rounded,
+                  gold,
+                  g.streak,
+                  '연속 집중',
+                  '일',
+                ),
+              ])
+                Expanded(
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(icon, color: hue, size: 16),
+                          gap(4),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: label('${digits(n)}$unit', size: 16),
+                            ),
+                          ),
+                        ],
+                      ),
+                      gap(2),
+                      label(title, size: 11, color: const Color(0xffeeeeff)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          gap(9),
+          const Divider(height: 1, color: Colors.white24),
+          gap(6),
+          SizedBox(height: 42, child: history()),
+        ],
+      ),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xff627de6), Color(0xff804eaa)],
+      ),
+      pad: 12,
+    );
+  }
+
+  Widget focusPanel() {
+    final ready = !g.focusing && g.focus == g.focusMinutes * 60;
+    Widget step(int diff) => Expanded(
+      child: click(
+        Container(
+          height: 25,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: raised,
+            borderRadius: BorderRadius.circular(7),
+          ),
+          child: label(diff > 0 ? '+$diff' : '$diff', size: 12),
+        ),
+        ready && g.focusMinutes + diff >= 5 && g.focusMinutes + diff <= 120
+            ? () => act(() => g.adjustFocus(diff))
+            : null,
+      ),
+    );
+    return tile(
+      Column(
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.timer_outlined, size: 17, color: Colors.white),
+              gap(5),
+              label('집중 모드'),
+              const Spacer(),
+              badge(
+                g.focusing
+                    ? '집중 중'
+                    : ready
+                    ? '대기 중'
+                    : '일시 정지 중',
+                textColor: g.focusing ? red : muted,
+              ),
+            ],
+          ),
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: Center(
+                    child: SizedBox.square(
+                      dimension: 91,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned.fill(
+                            child: CircularProgressIndicator(
+                              value: 1 - g.focus / (g.focusMinutes * 60),
+                              strokeWidth: 7,
+                              backgroundColor: raised,
+                              color: coral,
+                              strokeCap: StrokeCap.round,
+                            ),
+                          ),
+                          label(
+                            clockText(g.focus),
+                            size: g.focus >= 6000 ? 19 : 22,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                gap(12),
+                Expanded(
+                  flex: 6,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          label('${g.focusMinutes}분', size: 14),
+                          label(
+                            '완료 +${g.focusMinutes * 3} pt',
+                            color: gold,
+                            size: 11,
+                          ),
+                        ],
+                      ),
+                      gap(7),
+                      Row(
+                        children: [
+                          step(-5),
+                          gap(4),
+                          step(-1),
+                          gap(4),
+                          step(1),
+                          gap(4),
+                          step(5),
+                        ],
+                      ),
+                      gap(10),
+                      Row(
+                        children: [
+                          click(
+                            const SizedBox.square(
+                              dimension: 33,
+                              child: Icon(
+                                Icons.replay_rounded,
+                                color: muted,
+                                size: 20,
+                              ),
+                            ),
+                            () => act(g.resetFocus),
+                            tip: '타이머 초기화',
+                          ),
+                          gap(4),
+                          Expanded(
+                            child: button(
+                              g.focusing ? '일시 정지' : '집중 시작',
+                              toggleFocus,
+                              icon: g.focusing
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              height: 35,
+                              primary: true,
+                              accent: const Color(0xffdd4c5a),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      pad: 12,
+    );
+  }
+
+  Widget home() {
+    if (page == 'map') return map();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        summary(),
+        gap(8),
+        Expanded(child: focusPanel()),
+        gap(7),
+        Row(
+          children: [
+            label(g.exploring ? '탐험 중…' : '탐험 정지', color: mint, size: 11),
+            const Spacer(),
+            label(
+              g.tickets == 20
+                  ? '조우권 가득 참'
+                  : '다음 조우권  ${clockText(1200 - g.ticketTime)}',
+              size: 11,
+              color: muted,
+            ),
+          ],
+        ),
+        gap(6),
+        Row(
+          children: [
+            Expanded(
+              child: button(
+                '${regions[g.region]} · ${areas[g.area]}  ›',
+                g.gym ? null : () => sub('map'),
+                height: 34,
+              ),
+            ),
+            gap(),
+            Expanded(
+              child: button(
+                g.enemy != null
+                    ? '배틀 이어가기'
+                    : g.free
+                    ? '첫 조우 무료'
+                    : '야생 조우',
+                () => go(4),
+                primary: true,
+                accent: green,
+                height: 34,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

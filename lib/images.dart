@@ -49,6 +49,7 @@ extension _Images on _ConsoleState {
   }
 
   Widget settings() {
+    if (page == 'help') return controls();
     if (page == 'reset') return resetConfirmation();
     if (page == 'preview') return preview();
     if (page == 'images') return editor();
@@ -88,28 +89,6 @@ extension _Images on _ConsoleState {
           pad: 10,
         ),
         gap(8),
-        tile(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (k, v) in [
-                ('◀ ▶   /   ▲ ▼', '탭 이동  /  홈 · 도트 관리'),
-                ('A  B', '배틀 화면 / 뒤로'),
-                ('SELECT  START', '설정 / 집중 타이머'),
-              ])
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      Expanded(child: label(k, color: mint, size: 12)),
-                      label(v, size: 12),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          pad: 9,
-        ),
         gap(),
         tile(
           Column(
@@ -144,16 +123,83 @@ extension _Images on _ConsoleState {
           ),
           pad: 10,
         ),
-        const Spacer(),
-        Row(
-          children: [
-            Expanded(child: label('오프라인 탐험 최대 8시간', size: 12, color: muted)),
-            SizedBox(width: 122, child: button('홈으로', () => go(0), height: 34)),
-          ],
+        gap(),
+        tile(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  label('앱'),
+                  const Spacer(),
+                  label('오프라인 탐험 최대 8시간', size: 11, color: muted),
+                ],
+              ),
+              gap(8),
+              Row(
+                children: [
+                  Expanded(
+                    child: button('조작 방법', () => sub('help'), height: 34),
+                  ),
+                  gap(),
+                  Expanded(
+                    child: button('앱 종료', () => closeGame(persist), height: 34),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          pad: 10,
         ),
+        const Spacer(),
+        button('홈으로', () => go(0), height: 32),
       ],
     );
   }
+
+  Widget controls() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      heading('조작 방법', button('돌아가기', back, height: 30)),
+      gap(8),
+      tile(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (k, v) in [
+              ('◀ ▶   /   ▲ ▼', '탭 이동  /  홈 · 도트 관리'),
+              ('A  B', '배틀 화면 / 뒤로'),
+              ('SELECT  START', '설정 / 집중 타이머'),
+            ])
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(child: label(k, color: mint, size: 12)),
+                    label(v, size: 12),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        pad: 9,
+      ),
+
+      gap(10),
+      tile(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            label('게임기 창', color: mint),
+            gap(9),
+            label('이동  ·  테두리나 포켓타임을 드래그', size: 13),
+            gap(6),
+            label('크기 조절  ·  오른쪽 아래 스피커를 드래그', size: 13),
+          ],
+        ),
+      ),
+    ],
+  );
 
   Widget resetConfirmation() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -405,7 +451,10 @@ extension _Images on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('배틀 미리보기', button(tab == 3 ? '도감으로' : '관리로', back, height: 30)),
+        heading(
+          tab == 3 ? '도감 상세' : '배틀 미리보기',
+          button(tab == 3 ? '도감으로' : '관리로', back, height: 30),
+        ),
         gap(6),
         scene(selected, light),
         gap(8),
@@ -417,12 +466,14 @@ extension _Images on _ConsoleState {
                 size: 16,
               ),
             ),
-            label(catalog[selected].types, size: 13, color: mint),
+            types(catalog[selected].types),
           ],
         ),
         gap(6),
         label(
-          '${battleSize(selected).toInt()}px  ·  ${custom == null ? "내장 도트" : "내 도트"}${light && !shinyImage ? (custom == null ? "  ·  이로치 색상" : "  ·  일반 도트 + 별 표시") : ""}',
+          tab == 3
+              ? '${regions[regionOf(selected)]} 지방  ·  ${g.caughtShiny.contains(selected) ? "이로치 등록 완료" : "이로치 미등록"}'
+              : '${battleSize(selected).toInt()}px  ·  ${custom == null ? "내장 도트" : "내 도트"}${light && !shinyImage ? (custom == null ? "  ·  이로치 색상" : "  ·  일반 도트 + 별 표시") : ""}',
           size: 12,
           color: muted,
         ),
@@ -456,10 +507,12 @@ extension _Images on _ConsoleState {
             Expanded(
               child: button(
                 '이로치',
-                () => refresh(() {
-                  pose = Pose.shiny;
-                  flash();
-                }),
+                tab == 3 && !g.caughtShiny.contains(selected)
+                    ? null
+                    : () => refresh(() {
+                        pose = Pose.shiny;
+                        flash();
+                      }),
                 primary: light,
               ),
             ),
