@@ -2,7 +2,7 @@ part of 'main.dart';
 
 extension _Collection on _ConsoleState {
   Widget dexPortrait(int id, double size, bool owned, bool alternate) {
-    final sprite = Portrait(lib, id, size, shiny: alternate);
+    final sprite = Portrait(lib, id, size, shiny: owned && alternate);
     return owned
         ? sprite
         : ColorFiltered(
@@ -18,16 +18,18 @@ extension _Collection on _ConsoleState {
     if (page == 'preview') return preview();
     final owned = shiny ? g.caughtShiny : g.caught;
     final seen = shiny ? g.seenShiny : g.seen;
-    final ids =
-        (onlyOwned ? owned : seen)
-            .where(
-              (id) =>
-                  number(id).contains(query) ||
-                  speciesName(id).contains(query) ||
-                  catalog[id].types.contains(query),
-            )
-            .toList()
-          ..sort();
+    bool matches(int id) {
+      if (onlyOwned && !owned.contains(id)) return false;
+      if (query.isEmpty || number(id).contains(query)) return true;
+      return seen.contains(id) &&
+          (speciesName(id).contains(query) ||
+              catalog[id].types.contains(query));
+    }
+
+    final ids = [
+      for (int id = 1; id <= speciesCount; id++)
+        if (matches(id)) id,
+    ];
     final counts = <int, int>{};
     for (final m in [...g.party, ...g.box]) {
       if (!shiny || m.shiny) counts[m.id] = (counts[m.id] ?? 0) + 1;
@@ -118,12 +120,24 @@ extension _Collection on _ConsoleState {
               ),
             ),
             gap(6),
-            button(
-              onlyOwned ? '등록만' : '발견 전체',
-              () => refresh(() => onlyOwned = !onlyOwned),
-              height: 34,
-              primary: onlyOwned,
-            ),
+            if (!g.playing)
+              button(
+                '파트너 고르기',
+                () {
+                  search.clear();
+                  query = '';
+                  go(0);
+                },
+                height: 34,
+                primary: true,
+              )
+            else
+              button(
+                onlyOwned ? '등록만' : '전체',
+                () => refresh(() => onlyOwned = !onlyOwned),
+                height: 34,
+                primary: onlyOwned,
+              ),
           ],
         ),
         gap(9),
@@ -142,34 +156,17 @@ extension _Collection on _ConsoleState {
                       ),
                       gap(14),
                       label(
-                        query.isNotEmpty
-                            ? '검색 결과가 없어.'
-                            : onlyOwned
-                            ? '아직 등록한 포켓몬이 없어.'
-                            : shiny
-                            ? '아직 이로치를 만나지 못했어.'
-                            : '아직 도감이 비어 있어.',
+                        query.isNotEmpty ? '검색 결과가 없어.' : '아직 등록한 포켓몬이 없어.',
                         size: 14,
                       ),
                       gap(6),
                       label(
                         query.isNotEmpty
-                            ? '발견한 포켓몬만 검색할 수 있어.'
-                            : !g.playing
-                            ? '첫 파트너를 고르면 도감에 등록돼.'
+                            ? '이름과 타입은 만난 뒤에 검색할 수 있어.'
                             : '포획하면 실루엣이 컬러로 바뀌어.',
                         size: 12,
                         color: muted,
                       ),
-                      if (!g.playing) ...[
-                        gap(14),
-                        button(
-                          '파트너 고르기',
-                          () => go(0),
-                          height: 33,
-                          primary: true,
-                        ),
-                      ],
                     ],
                   ),
                 )
@@ -184,6 +181,7 @@ extension _Collection on _ConsoleState {
                   itemCount: ids.length,
                   itemBuilder: (_, i) {
                     final id = ids[i], has = owned.contains(id);
+                    final discovered = seen.contains(id);
                     final content = tile(
                       Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -194,19 +192,21 @@ extension _Collection on _ConsoleState {
                             color: has ? mint : muted,
                           ),
                           gap(2),
-                          dexPortrait(id, 28, has, shiny),
-                          gap(3),
-                          label(speciesName(id), size: 11),
-                          gap(1),
-                          label(
-                            has
-                                ? (counts[id] == null
-                                      ? '등록 완료'
-                                      : '보유 ${counts[id]}')
-                                : '발견',
-                            size: 10,
-                            color: muted,
-                          ),
+                          dexPortrait(id, discovered ? 28 : 36, has, shiny),
+                          if (discovered) ...[
+                            gap(3),
+                            label(speciesName(id), size: 11),
+                            gap(1),
+                            label(
+                              has
+                                  ? (counts[id] == null
+                                        ? '등록 완료'
+                                        : '보유 ${counts[id]}')
+                                  : '발견',
+                              size: 10,
+                              color: muted,
+                            ),
+                          ],
                         ],
                       ),
                       pad: 1,
@@ -214,7 +214,9 @@ extension _Collection on _ConsoleState {
                     );
                     if (!has) {
                       return Tooltip(
-                        message: '포획하면 상세 정보를 볼 수 있어.',
+                        message: discovered
+                            ? '포획하면 상세 정보를 볼 수 있어.'
+                            : '아직 만나지 못한 포켓몬이야.',
                         child: content,
                       );
                     }

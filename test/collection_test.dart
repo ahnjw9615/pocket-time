@@ -10,7 +10,7 @@ import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 void main() {
   testWidgets(
-    'Dex opens empty, hides unknowns, and separates shiny discoveries',
+    'Dex shows all silhouettes and unlocks names and colors by discovery',
     (tester) async {
       final db = Library(sqlite3.openInMemory());
       addTearDown(db.db.dispose);
@@ -20,40 +20,68 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      Finder shadows() => find.descendant(
-        of: find.byType(GridView),
-        matching: find.byType(ColorFiltered),
+      Finder shadow(int id) => find.descendant(
+        of: find.byType(ColorFiltered),
+        matching: find.byWidgetPredicate((w) => w is Portrait && w.id == id),
       );
+      int? entries() => tester
+          .widget<GridView>(find.byType(GridView))
+          .childrenDelegate
+          .estimatedChildCount;
+      Future<void> search(String query) async {
+        await tester.enterText(find.byType(TextField), query);
+        await tester.pumpAndSettle();
+      }
+
       await tester.pumpWidget(PocketTime(db, g));
       await tester.pumpAndSettle();
       await tap('도감');
       expect(find.text('0 / 493'), findsOneWidget);
+      expect(find.text('발견 0'), findsOneWidget);
+      expect(entries(), 493);
+      expect(find.text('#001'), findsOneWidget);
+      expect(shadow(1), findsOneWidget);
+      expect(find.text('이상해씨'), findsNothing);
+      await search('493');
+      expect(entries(), 1);
+      expect(shadow(493), findsOneWidget);
+      expect(find.text('아르세우스'), findsNothing);
+      await tap('#493');
+      expect(find.text('도감 상세'), findsNothing);
+      await search('불꽃');
       expect(find.byType(Portrait), findsNothing);
       await tap('파트너 고르기');
       await tap('선택');
       await tap('도감');
       expect(find.text('1 / 493'), findsOneWidget);
-      expect(find.byType(Portrait), findsOneWidget);
+      expect(entries(), 493);
+      expect(shadow(1), findsNothing);
+      expect(shadow(6), findsOneWidget);
       expect(find.text('이상해씨'), findsOneWidget);
       expect(find.text('리자몽'), findsNothing);
-      await tester.enterText(find.byType(TextField), '리자몽');
-      await tester.pumpAndSettle();
+      await tap('전체');
+      expect(entries(), 1);
+      await tap('등록만');
+      await search('리자몽');
       expect(find.byType(Portrait), findsNothing);
-      await tester.enterText(find.byType(TextField), '');
-      await tester.pumpAndSettle();
       final wild = Member(6, true, 0, List.filled(6, 4));
       g.register(wild);
       await tap('도감');
-      expect(shadows(), findsOneWidget);
+      expect(entries(), 1);
+      expect(shadow(6), findsOneWidget);
       await tap('리자몽');
       expect(find.text('도감 상세'), findsNothing);
       await tap('☆ 이로치');
       expect(find.text('0 / 493'), findsOneWidget);
-      expect(shadows(), findsOneWidget);
+      expect(entries(), 493);
+      expect(shadow(1), findsOneWidget);
+      expect(shadow(6), findsOneWidget);
+      expect(tester.widget<Portrait>(shadow(6)).shiny, isFalse);
       expect(find.text('이상해씨'), findsNothing);
       g.register(wild, owned: true);
       await tap('도감');
-      expect(shadows(), findsNothing);
+      expect(shadow(6), findsNothing);
+      expect(shadow(1), findsOneWidget);
       expect(find.text('1 / 493'), findsOneWidget);
       await tap('리자몽');
       expect(find.text('도감 상세'), findsOneWidget);
