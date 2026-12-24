@@ -14,9 +14,9 @@ extension _Screens on _ConsoleState {
               children: [
                 const Icon(Icons.shopping_bag_rounded, size: 18, color: mint),
                 gap(6),
-                label('포획용 볼'),
+                label('볼 · 진화 도구'),
                 const Spacer(),
-                label('선택하면 1개 구매', size: 11, color: muted),
+                label('가격을 누르면 1개 구매', size: 11, color: muted),
               ],
             ),
             gap(11),
@@ -28,7 +28,45 @@ extension _Screens on _ConsoleState {
                     if (i.isOdd) gap(),
                     Expanded(
                       child: i == 3
-                          ? const SizedBox.shrink()
+                          ? click(
+                              tile(
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.auto_awesome,
+                                          size: 24,
+                                          color: gold,
+                                        ),
+                                        gap(6),
+                                        label('진화 도구', size: 12),
+                                      ],
+                                    ),
+                                    gap(8),
+                                    label(
+                                      '진화의 돌 · 통신케이블',
+                                      size: 11,
+                                      color: muted,
+                                    ),
+                                    gap(8),
+                                    Container(
+                                      height: 27,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: line,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: label('둘러보기  ›', size: 12),
+                                    ),
+                                  ],
+                                ),
+                                pad: 10,
+                                color: raised,
+                              ),
+                              () => sub('tools'),
+                            )
                           : tile(
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -151,6 +189,8 @@ extension _Screens on _ConsoleState {
 
   Widget party() {
     if (page == 'storage') return boxView();
+    if (page == 'branches') return branches(g.party[partySlot]);
+    if (page == 'evolve') return evolutionPreview(g.party[partySlot]);
     if (page == 'detail') return stats(g.party[partySlot]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

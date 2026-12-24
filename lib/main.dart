@@ -22,6 +22,7 @@ part 'screens.dart';
 part 'images.dart';
 part 'dashboard.dart';
 part 'collection.dart';
+part 'evolution_screens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -81,6 +82,8 @@ class _ConsoleState extends State<Console>
   int tab = 0, selected = 1, starterRegion = 0, partySlot = 0;
   String page = '', query = '', notice = '';
   bool shiny = false, importing = false, onlyOwned = false;
+  late Evolution selectedRoute;
+  bool addShedinja = false;
   Pose pose = Pose.front;
   final search = TextEditingController();
   final idField = TextEditingController(text: '1');
@@ -107,6 +110,10 @@ class _ConsoleState extends State<Console>
       if (g.playing && previous.$1 != g.last ~/ 30) persist();
       if (tab == 0 ||
           (tab == 4 && g.enemy == null) ||
+          (tab == 2 &&
+              page.isNotEmpty &&
+              page != 'storage' &&
+              previous.$1 != g.last ~/ 30) ||
           previous.$2 != g.tickets ||
           previous.$3 != g.points ||
           saveError) {
@@ -193,6 +200,14 @@ class _ConsoleState extends State<Console>
     if (name == 'preview' && pose.isShiny) flash();
   });
   void back() {
+    if (page == 'evolve' || page == 'branches') {
+      sub(
+        page == 'evolve' && g.party[partySlot].routes.length > 1
+            ? 'branches'
+            : 'detail',
+      );
+      return;
+    }
     if (page == 'preview') {
       sub(tab == 3 ? '' : 'images');
       return;
@@ -400,7 +415,7 @@ class _ConsoleState extends State<Console>
     if (tab == 3) return dex();
     if (!g.playing) return starter();
     return switch (tab) {
-      1 => shop(),
+      1 => page == 'tools' ? evolutionShop() : shop(),
       2 => party(),
       4 => battle(),
       5 => center(),

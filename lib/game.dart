@@ -4,6 +4,9 @@ import 'dart:math';
 import 'catalog.dart';
 import 'stat_data.dart';
 
+part 'evolution.dart';
+part 'evolution_data.dart';
+
 const speciesCount = 493;
 const regions = ['관동', '성도', '호연', '신오'];
 const areas = ['들판', '숲길', '강가', '동굴', '호수', '협곡', '능선', '유적', '정상'];
@@ -47,9 +50,15 @@ enum Stat {
 }
 
 class Member {
-  Member(this.id, this.shiny, this.xp, this.iv, {this.nature = 0})
-    : pp = [...maxPp],
-      ev = List.filled(6, 0);
+  Member(
+    this.id,
+    this.shiny,
+    this.xp,
+    this.iv, {
+    this.nature = 0,
+    this.personality = 0,
+  }) : pp = [...maxPp],
+       ev = List.filled(6, 0);
   factory Member.roll(int id, Random rng, {int level = 1, bool wild = true}) =>
       Member(
         id,
@@ -57,11 +66,13 @@ class Member {
         (level - 1) * levelCost,
         List.generate(6, (_) => rng.nextInt(32)),
         nature: rng.nextInt(natures.length),
+        personality: rng.nextInt(80),
       );
   static const levelCost = 168 * 3600 * 2 ~/ 99;
   int id, xp;
   final bool shiny;
-  final int nature;
+  final int nature, personality;
+  int beautySeconds = 0;
   final List<int> iv, ev;
   List<int> pp;
   int damage = 0, bond = 0;
@@ -107,8 +118,6 @@ class Member {
   }
 
   String get name => '${shiny ? "☆ " : ""}${speciesName(id)}';
-  int? get next => catalog[id].next;
-  int get requiredLevel => catalog[id].level;
   Map<String, dynamic> toJson() => {
     'id': id,
     'shiny': shiny,
@@ -118,6 +127,8 @@ class Member {
     'pp': pp,
     'bond': bond,
     'nature': nature,
+    'personality': personality,
+    'beautySeconds': beautySeconds,
     'ev': ev,
   };
   Member.read(Map<String, dynamic> m, {required bool legacy})
@@ -129,6 +140,10 @@ class Member {
       damage = m['damage'],
       bond = m['bond'],
       nature = legacy ? 0 : m['nature'],
+      personality =
+          m['personality'] ??
+          ((m['iv'][0] as int) % 8 + (m['iv'][1] as int) % 10 * 8),
+      beautySeconds = m['beautySeconds'] ?? 0,
       ev = legacy
           ? [0, m['effort'] as int, 0, 0, 0, 0]
           : List<int>.from(m['ev']) {
@@ -200,6 +215,7 @@ class Game {
       seenShiny = <int>{},
       caughtShiny = <int>{};
   final retries = <int, int>{};
+  final evolutionStock = <int, int>{};
   final fixed = <int, Member>{};
   final completed = <int>{};
   final _gymParticipants = <int>{};
@@ -244,6 +260,9 @@ class Game {
       m.xp = min(99 * Member.levelCost, m.xp + gain);
       if (fainted) m.damage = m.maxHp;
       m.bond += gain;
+      if (m.id == 349 && (area == 2 || area == 4)) {
+        m.beautySeconds = min(255 * 300, m.beautySeconds + seconds);
+      }
     }
     if (focusing) {
       focus -= seconds;
@@ -281,17 +300,6 @@ class Game {
     final old = party[slot];
     party[slot] = box[stored];
     box[stored] = old;
-  }
-
-  void evolve(Member m) {
-    if (enemy != null ||
-        m.next == null ||
-        m.level < m.requiredLevel ||
-        m.hp == 0) {
-      return;
-    }
-    m.id = m.next!;
-    register(m, owned: true);
   }
 
   int specialCost(int id) => fixed.containsKey(id)
@@ -470,7 +478,8 @@ class Game {
   }
 
   String encode() => jsonEncode({
-    'version': 2,
+    'version': 3,
+    'evolutionStock': evolutionStock.map((k, v) => MapEntry('$k', v)),
     'gymParticipants': _gymParticipants.toList(),
     'last': last,
     'region': region,
@@ -508,7 +517,7 @@ class Game {
   factory Game.read(String text) {
     final m = jsonDecode(text) as Map<String, dynamic>;
     final legacy = m['version'] == 1;
-    if (!legacy && m['version'] != 2) {
+    if (!legacy && m['version'] != 2 && m['version'] != 3) {
       throw const FormatException('지원하지 않는 저장 버전');
     }
     Member member(Map<String, dynamic> data) =>
@@ -547,6 +556,9 @@ class Game {
       ..completed.addAll(ints('completed'));
     if (g.gym) {
       g._gymParticipants.addAll(legacy ? [g.active] : ints('gymParticipants'));
+    }
+    for (final e in (m['evolutionStock'] as Map? ?? {}).entries) {
+      g.evolutionStock[int.parse(e.key)] = e.value;
     }
     for (final e in (m['focusDays'] as Map? ?? {}).entries) {
       g.focusDays[int.parse(e.key)] = e.value;

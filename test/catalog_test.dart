@@ -134,8 +134,8 @@ void main() {
         greaterThanOrEqualTo(3),
       );
     }
-    expect(catalog[3].next, isNull);
-    expect(catalog[4].next, 5);
+    expect(evolutions[3], isNull);
+    expect(evolutions[4]!.single.target, 5);
   });
   test('Legacy artwork left intact and selected form retained', () {
     final db = sqlite3.openInMemory();

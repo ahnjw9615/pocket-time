@@ -429,7 +429,7 @@ extension _Collection on _ConsoleState {
           children: [
             label('성격  ${m.natureName}', size: 12),
             const Spacer(),
-            label('친밀도  ${(m.bond ~/ 1800).clamp(0, 255)}', size: 12),
+            label('친밀도  ${m.friendship}', size: 12),
             const Spacer(),
             label('노력치  ${m.totalEv} / 510', size: 12),
           ],
@@ -443,13 +443,16 @@ extension _Collection on _ConsoleState {
         ],
         Row(
           children: [
-            if (m.next != null) ...[
+            if (m.routes.isNotEmpty) ...[
               Expanded(
                 child: button(
-                  'Lv.${m.requiredLevel}  ·  ${speciesName(m.next!)}로 진화',
-                  g.enemy == null && m.hp > 0 && m.level >= m.requiredLevel
-                      ? () => act(() => g.evolve(m))
-                      : null,
+                  m.routes.length > 1
+                      ? '진화 경로  ·  ${m.routes.length}종'
+                      : '진화 조건 보기',
+                  () => m.routes.length > 1
+                      ? sub('branches')
+                      : previewEvolution(m.routes.single),
+                  primary: m.routes.any((route) => g.canEvolve(m, route)),
                   height: 33,
                 ),
               ),
