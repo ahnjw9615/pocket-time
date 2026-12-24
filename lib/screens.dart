@@ -167,6 +167,10 @@ extension _Screens on _ConsoleState {
                 Row(
                   children: [
                     Expanded(child: bar(m.hp / m.maxHp)),
+                    if (m.status != Status.healthy) ...[
+                      gap(6),
+                      label(m.status.label, size: 10, color: gold),
+                    ],
                     gap(9),
                     label('${m.hp} / ${m.maxHp}', size: 12),
                   ],
@@ -302,7 +306,7 @@ extension _Screens on _ConsoleState {
                   ],
                 ),
                 gap(7),
-                label('파티 HP와 교체해 둔 기술까지 PP를 모두 회복해.', size: 12, color: muted),
+                label('파티 전체의 HP·PP와 상태 이상을 치료해.', size: 12, color: muted),
                 const Spacer(),
                 Row(
                   children: [
@@ -355,6 +359,10 @@ extension _Screens on _ConsoleState {
 
   Widget combatant(Member m, {required bool opponent}) {
     final diameter = battleSize(m.id);
+    final side = opponent ? g.field.opponent : g.field.player;
+    final trait = side.active.has(Effect.suppression)
+        ? '특성 봉인'
+        : (side.copied ?? m.ability).label;
     return tile(
       Row(
         children: [
@@ -395,9 +403,13 @@ extension _Screens on _ConsoleState {
                     Flexible(child: label(m.name, size: 14)),
                     gap(6),
                     label('Lv.${m.level}', size: 11, color: muted),
+                    if (m.status != Status.healthy) ...[
+                      gap(5),
+                      label(m.status.label, size: 11, color: gold),
+                    ],
                     if (!opponent) ...[
                       const Spacer(),
-                      types(catalog[m.id].types),
+                      types(g.battleTypes(opponent)),
                     ],
                   ],
                 ),
@@ -410,9 +422,24 @@ extension _Screens on _ConsoleState {
                     gap(5),
                     label('${m.hp} / ${m.maxHp}', size: 11, color: muted),
                     const Spacer(),
-                    if (opponent) types(catalog[m.id].types),
+                    if (opponent)
+                      types(g.battleTypes(opponent))
+                    else
+                      label(
+                        '$trait   ·   스피드 ${g.battleSpeed(false)}',
+                        size: 11,
+                        color: mint,
+                      ),
                   ],
                 ),
+                if (opponent) ...[
+                  gap(6),
+                  label(
+                    '$trait   ·   스피드 ${g.battleSpeed(true)}',
+                    size: 11,
+                    color: mint,
+                  ),
+                ],
               ],
             ),
           ),
@@ -468,6 +495,95 @@ extension _Screens on _ConsoleState {
       ),
     ),
   );
+  Widget battleInfo() {
+    final field = g.field;
+    Widget sideCard(Member m, BattleSide side, bool opponent) {
+      final effects = [
+        if (m.status != Status.healthy) m.status.label,
+        ...side.labels,
+      ];
+      return tile(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                label(
+                  opponent ? '상대' : '우리',
+                  size: 11,
+                  color: opponent ? coral : mint,
+                ),
+                gap(8),
+                Expanded(child: label(m.name, size: 13)),
+                label('스피드 ${g.battleSpeed(opponent)}', size: 11, color: muted),
+              ],
+            ),
+            gap(7),
+            Wrap(
+              spacing: 6,
+              runSpacing: 5,
+              children: [
+                badge(
+                  side.active.has(Effect.suppression)
+                      ? '특성 봉인'
+                      : (side.copied ?? m.ability).label,
+                  textColor: mint,
+                ),
+                for (final text in effects) badge(text, textColor: gold),
+              ],
+            ),
+          ],
+        ),
+        pad: 10,
+      );
+    }
+
+    return Column(
+      children: [
+        heading('배틀 상황', button('돌아가기', back, height: 29)),
+        gap(),
+        Expanded(
+          child: ListView(
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 5,
+                children: [
+                  badge('턴 ${g.turn}', textColor: mint),
+                  badge(field.forecast, textColor: gold),
+                  for (final effect in field.global.labels) badge(effect),
+                ],
+              ),
+              gap(10),
+              sideCard(g.enemy!, field.opponent, true),
+              gap(7),
+              sideCard(g.party[g.active], field.player, false),
+              gap(14),
+              label(g.turn == 1 ? '등장 기록' : '지난 턴 기록', size: 13, color: mint),
+              gap(6),
+              tile(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final entry
+                        in field.log.isEmpty ? [g.message] : field.log)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: label(entry, size: 12),
+                      ),
+                  ],
+                ),
+                pad: 9,
+                color: ink,
+                stroke: line,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget battle() {
     final foe = g.enemy;
     if (foe == null) {
@@ -643,6 +759,7 @@ extension _Screens on _ConsoleState {
         ],
       );
     }
+    if (page == 'battleInfo') return battleInfo();
     if (page == 'switch') {
       return Column(
         children: [
@@ -682,17 +799,43 @@ extension _Screens on _ConsoleState {
               label('턴 ${g.turn}', size: 11, color: mint),
               gap(9),
               Expanded(
-                child: Tooltip(
-                  message: g.message,
-                  child: label(g.message, size: 12),
+                child: click(
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: label(g.message, size: 12),
+                  ),
+                  () => sub('battleInfo'),
+                  tip: g.message,
                 ),
               ),
-              if (page != 'balls' && mine.moves.needsStruggle)
+              if (page != 'balls' && g.needsStruggle)
                 click(
                   label('발버둥', color: gold, size: 12),
                   () => act(g.useStruggle),
                   tip: '공격 기술이 없을 때 사용 · 무속성 위력 50 · 최대 HP의 ¼ 반동',
                 ),
+              gap(6),
+              click(
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    label(
+                      g.field.weather == Weather.clear
+                          ? '상세'
+                          : g.field.forecast,
+                      size: 11,
+                      color: mint,
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: mint,
+                      size: 15,
+                    ),
+                  ],
+                ),
+                () => sub('battleInfo'),
+                tip: '배틀 상황과 턴 기록',
+              ),
             ],
           ),
           color: ink,
@@ -740,7 +883,31 @@ extension _Screens on _ConsoleState {
             ],
           ),
         ] else ...[
-          moveGrid(mine, target: foe),
+          if (g.lockedTurn)
+            SizedBox(
+              height: 114,
+              child: tile(
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    label(
+                      g.resting
+                          ? '반동으로 한 턴 쉬어야 해.'
+                          : '${g.forcedMove!.name} 준비 중',
+                      color: gold,
+                    ),
+                    gap(12),
+                    button(
+                      g.resting ? '한 턴 쉬기' : '기술 이어가기',
+                      () => act(g.continueTurn),
+                      primary: true,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            moveGrid(mine, target: foe),
           const Spacer(),
           Row(
             children: [
@@ -748,19 +915,14 @@ extension _Screens on _ConsoleState {
                 flex: 4,
                 child: button(
                   '볼 던지기',
-                  g.gym ? null : () => sub('balls'),
+                  g.gym || g.lockedTurn ? null : () => sub('balls'),
                   primary: true,
                 ),
               ),
               gap(),
               Expanded(
                 flex: 3,
-                child: button(
-                  '교체',
-                  g.party.where((m) => m.hp > 0).length > 1
-                      ? () => sub('switch')
-                      : null,
-                ),
+                child: button('교체', g.canSwitch ? () => sub('switch') : null),
               ),
               gap(),
               Expanded(

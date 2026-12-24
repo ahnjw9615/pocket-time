@@ -431,7 +431,16 @@ extension _Collection on _ConsoleState {
           ),
           ('HP', '${m.hp} / ${m.maxHp}', m.hp / m.maxHp, null),
         ]) ...[
-          label('$key   $amount', size: 11, color: muted),
+          Row(
+            children: [
+              label('$key   $amount', size: 11, color: muted),
+              const Spacer(),
+              if (key == 'EXP')
+                label('특성  ${m.ability.label}', size: 11, color: mint),
+              if (key == 'HP' && m.status != Status.healthy)
+                label(m.status.label, size: 11, color: gold),
+            ],
+          ),
           gap(4),
           bar(val, color: tint, height: 6),
           gap(8),

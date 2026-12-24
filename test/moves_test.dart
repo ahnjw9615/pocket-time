@@ -9,6 +9,8 @@ import 'package:pocket_time/main.dart';
 import 'package:pocket_time/storage.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
+import 'battle_fixture.dart';
+
 Member mon(int id, [int level = 1]) =>
     Member(id, false, (level - 1) * Member.levelCost, List.filled(6, 15));
 
@@ -77,7 +79,7 @@ void main() {
   });
 
   test('Both sides lose PP on immunity and resume on the same turn', () {
-    final m = mon(143), foe = mon(92);
+    final m = mon(143), foe = battler(92, [122], level: 1);
     final g = Game(0)
       ..party.add(m)
       ..enemy = foe;
@@ -98,7 +100,7 @@ void main() {
   test(
     'Actual damage combines the IV stat formula with STAB and dual types',
     () {
-      final user = mon(25, 10), foe = mon(130, 60);
+      final user = mon(25, 10), foe = battler(130, [43], level: 60);
       final g = Game(0, random: Random(123))
         ..party.add(user)
         ..enemy = foe;
@@ -109,7 +111,9 @@ void main() {
               foe.stat(Stat.spDefense) ~/
               50) +
           2;
-      final roll = base * (85 + Random(123).nextInt(16)) ~/ 100;
+      final rolls = Random(g.field.seed);
+      expect(rolls.nextInt(48), greaterThanOrEqualTo(3));
+      final roll = base * (85 + rolls.nextInt(16)) ~/ 100;
       g.attack(0);
       expect(foe.damage, (roll * 3 ~/ 2) * 4);
       expect(user.moves.pp(84), moveDex[84]!.maxPp - 1);
@@ -196,7 +200,7 @@ void main() {
   });
 
   test('Struggle is neutral with recoil, zero PP never spends a turn', () {
-    final m = mon(143, 1), foe = mon(92);
+    final m = mon(143, 1), foe = battler(92, [122], level: 1);
     final g = Game(0)
       ..party.add(m)
       ..enemy = foe;
@@ -264,7 +268,7 @@ void main() {
       expect(m.moves.pp(m.moves[1].id), (m.moves[1].maxPp * 12 / 25).ceil());
       expect(m.moves.pp(m.moves[2].id), m.moves[2].maxPp);
     }
-    expect(jsonDecode(result.encode())['version'], 4);
+    expect(jsonDecode(result.encode())['version'], 5);
     expect(Game.read(result.encode()).encode(), result.encode());
   });
 

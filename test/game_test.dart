@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_time/game.dart';
 
+import 'battle_fixture.dart';
+
 void main() {
   Game start() => Game(0, random: Random(11))..start(0, 0);
   test('Time, cap, focus, pause, no automatic encounters', () {
@@ -37,8 +39,9 @@ void main() {
       ..free = false
       ..tickets = 2
       ..points = 20
-      ..encounter()
-      ..attack(0);
+      ..encounter();
+    g.enemy = battler(19, [10], level: 2);
+    g.attack(0);
     final restored = Game.read(g.encode())
       ..encounter()
       ..heal();
@@ -99,6 +102,7 @@ void main() {
       g.encounter(trainer: true);
       g.toss(0);
       expect(g.balls[0], 5);
+      g.party.first.earn(Member.levelCost * 10);
       g.enemy!.damage = g.enemy!.maxHp - 1;
       g.attack(0);
       expect(g.badges, [1, 0, 0, 0]);

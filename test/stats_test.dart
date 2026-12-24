@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_time/game.dart';
 import 'package:pocket_time/stat_data.dart';
 
+import 'battle_fixture.dart';
+
 Member member(int id, {int level = 100, int nature = 0}) => Member(
   id,
   false,
@@ -124,9 +126,15 @@ void main() {
 
   test('Gym participants survive switching, fainting and resuming', () {
     final g = Game(0, random: Random(42))
-      ..party.addAll([member(1), member(4), member(7), member(10)])
+      ..party.addAll([
+        member(1),
+        member(4),
+        battler(7, [55], level: 100),
+        member(10),
+      ])
       ..encounter(trainer: true);
-    final enemy = g.enemy!;
+    final enemy = battler(g.enemy!.id, [10], level: 3);
+    g.enemy = enemy;
     final yieldEv = speciesStats[enemy.id].yieldEv;
     g.party[1].damage = g.party[1].maxHp - 1;
     g.switchTo(1);

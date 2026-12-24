@@ -18,17 +18,26 @@ extension _MoveScreens on _ConsoleState {
         );
       }
       final move = m.moves[index];
-      final type = move.typeFor(m);
+      final type = target == null ? move.typeFor(m) : g.battleType(move);
       final pp = m.moves.pp(move.id);
-      final factor = target != null && move.damaging
-          ? move.effectiveness(m, target)
-          : null;
+      final factor = target != null && move.damaging ? g.matchup(move) : null;
       final bonus =
           move.sameType(m) && move.fixedDamage(m, target ?? m) == null;
       final detail = [
         '${move.name} · $type · ${move.kind.label}',
         move.detail(m, target),
-        if (bonus) '자속 ×1.5',
+        if (bonus) m.ability == Ability.adaptability ? '자속 ×2' : '자속 ×1.5',
+        if (target != null)
+          '명중 ${g.hitChance(move)}%'
+        else if (move.accuracy > 0)
+          '명중 ${move.accuracy}%',
+        if (move.priority != 0)
+          '우선도 ${move.priority > 0 ? "+" : ""}${move.priority}',
+        if (move.hits > 1) move.hits == 5 ? '2~5회 공격' : '${move.hits}회 공격',
+        if (move.charge) '첫 턴 준비',
+        if (move.recharge) '다음 턴 휴식',
+        if (move.chance > 0 && move.ailment > 0 && move.ailment <= 5)
+          '${move.summary} ${move.chance}%',
         if (factor != null) '상성 ×${_multiplier(factor)}',
       ].join(' · ');
       final body = tile(
@@ -61,17 +70,8 @@ extension _MoveScreens on _ConsoleState {
                         ? red
                         : muted,
                   ),
-                if (target != null && move.support != null)
-                  label(
-                    switch (move.support!) {
-                      Support.recover => '회복',
-                      Support.protect => '방어',
-                      Support.soften => '피해 ½',
-                      Support.splash => '효과 없음',
-                    },
-                    size: 10,
-                    color: mint,
-                  ),
+                if (target != null && !move.damaging)
+                  label(move.summary, size: 10, color: mint),
                 if (target == null && bonus) label('자속', size: 10, color: mint),
               ],
             ),
@@ -83,7 +83,7 @@ extension _MoveScreens on _ConsoleState {
       if (target == null) return Tooltip(message: detail, child: body);
       return click(
         body,
-        pp == 0 ? null : () => act(() => g.attack(index)),
+        !g.canUse(move) ? null : () => act(() => g.attack(index)),
         tip: detail,
       );
     }

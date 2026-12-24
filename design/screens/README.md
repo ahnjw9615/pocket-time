@@ -30,6 +30,10 @@
 | --- | --- | --- |
 | ![조우](lobby.png) | ![전투](battle.png) | ![포획](balls.png) |
 
+| 날씨와 상태 이상 | 능력 변화와 지난 턴 기록 |
+| --- | --- |
+| ![비와 마비](conditions.png) | ![배틀 상황](battle_info.png) |
+
 | 이로치 등장 | 센터 | 설정 |
 | --- | --- | --- |
 | ![별 효과](spark.png) | ![센터](clinic.png) | ![설정](settings.png) |

@@ -38,9 +38,15 @@ macOS와 Windows용 Flutter 데스크톱 게임 프로토타입이다. 작업하
 - 탐험과 배틀로 레벨이 오르면 빈 칸부터 자동으로 채운다. 네 칸이 차면 **새 기술** 표시가 뜬다. 배틀을 마친 뒤 교체 가능한 목록에서 넣을 기술을 고르고, 뺄 기술을 선택해 [교체 확정](design/screens/replace.png)을 누른다. 취소하면 기존 구성을 유지한다.
 - 기술을 빼거나 진화해도 배운 기술과 남은 PP가 유지된다. 센터에서 파티 전원의 대기 중인 기술까지 회복한다. PP가 남은 공격 기술이 없으면 턴 표시 옆의 **발버둥**을 쓸 수 있다. 최대 HP의 ¼만큼 반동을 받는다.
 - [배틀 카드](design/screens/battle.png)에는 기술 타입·분류·PP와 상대에게 적용되는 배율이 보인다. 마우스를 올리면 위력 또는 현재 효과와 자속 보정을 확인한다. 같은 타입의 일반 공격 기술은 위력이 1.5배가 된다. 복합 타입의 상성은 곱해서 계산한다. 예를 들어 물·비행 타입에게 전기 공격은 4배다.
-- 상대는 PP가 남은 첫 공격 기술로 반격한다. 현재 회복·방어·튀어오르기 외의 변화기는 해당 턴의 반격 피해를 절반으로 줄인다. 명중, 상태 이상과 특성 등은 5차 범위다. [현재 세부 규칙](PLAN.md#기술과-타입-4차-구현)
 
-**세이브 호환성** — 버전 1~3에서 넘어오면 파티와 보관함, 배틀 상대, 재도전 개체별로 현재 종과 레벨에 맞는 기술을 배치한다. 기존 각 칸의 남은 PP 비율을 새 최대 PP에 맞춰 올림하며 0은 유지한다. 버전 4로 저장한 뒤에는 구버전 앱에서 열 수 없다. 이전 앱으로 돌아갈 계획이 있다면 업데이트 전에 앱을 닫고 앱 지원 폴더의 `pocket-time.db`를 따로 보관한다.
+## 배틀 상황 확인하기
+
+- 양쪽 카드에서 특성, 이번 턴의 스피드와 상태 이상을 확인한다. 기술에 마우스를 올리면 명중률과 우선도가 표시된다. 교체가 먼저 처리되고, 기술은 우선도와 스피드 순으로 진행된다. 예를 들어 마비로 스피드가 내려가도 전광석화로 일반 공격보다 먼저 움직일 수 있다.
+- 턴 메시지나 오른쪽 **상세**를 누르면 [배틀 상황](design/screens/battle_info.png)이 열린다. 날씨가 있으면 상세 버튼에 [날씨와 남은 턴](design/screens/conditions.png)이 보인다. 능력 변화, 필드 효과, 지난 턴의 행동 순서와 피해량을 확인한 뒤 돌아가도 턴은 지나가지 않는다.
+- 구멍파기처럼 준비가 필요한 기술은 **기술 이어가기**로 마무리한다. 파괴광선을 맞힌 뒤에는 **한 턴 쉬기**를 누른다. 저장하고 다시 열어도 같은 턴에서 이어지며 PP를 두 번 쓰지 않는다.
+- 독·맹독·화상·마비·잠듦·얼음은 배틀이 끝나도 남을 수 있다. 탐험 중에는 상태 이상으로 피해를 받지 않는다. 센터에서 HP·PP와 함께 치료한다. [전투 규칙과 예외](PLAN.md#배틀과-특성-5차-구현)
+
+**세이브 호환성** — 버전 1~3은 현재 종과 레벨에 맞게 기술을 배치하고 각 칸의 남은 PP 비율을 올림해 옮긴다. 0은 유지한다. 버전 4는 기술과 PP를 그대로 가져온다. 버전 1~4의 특성은 기존 스피드 개체값의 홀짝으로 정한다. 진행 중인 배틀은 턴과 출전 기록을 유지하며 등장 특성을 다시 발동하지 않는다. **버전 5로 저장한 파일은 구버전 앱에서 열 수 없다.** 이전 앱으로 돌아갈 계획이라면 업데이트 전에 앱을 닫고 앱 지원 폴더의 `pocket-time.db`를 따로 보관한다.
 
 ## 혼자서 진화하기
 
@@ -117,8 +123,8 @@ fvm flutter test
 - `lib/main.dart`, `lib/dashboard.dart`, `lib/screens.dart`, `lib/collection.dart`, `lib/images.dart`에서 게임 화면과 도트 관리를 제공한다. `lib/sprite.dart`는 원본 파일을 변경하지 않고 외곽과 연결된 흰 배경을 화면에서 가린다. 윤곽 안쪽의 빈틈은 `lib/sprite_gaps.dart`에 기록한 좌표에서 이어지는 흰색만 투명하게 처리한다. 일반과 이로치에 같은 마스크를 원본 크기에서 적용한 뒤 확대한다. 직접 등록한 이미지에는 적용하지 않는다.
 - [PokéAPI 데이터](https://github.com/PokeAPI/pokeapi/tree/acf7a9d3a061c6865648e8dc6ce970ae664962fc/data/v2/csv)에서 가져온 한국어 이름·4세대 기본 타입·전설 및 환상 구분·진화 관계를 사용한다. 일반 야생 출현 종은 버전별 출현 기록에서 선정했다. 진화는 1~4세대 기본 모습 기준이며 추가 모습은 표시용이다.
 - `lib/catalog.dart`와 `assets/partners/`는 빌드에 포함된다. 카탈로그 재생성 시 위 CSV 경로의 pokemon_species, pokemon_species_names, pokemon_types, pokemon_types_past, type_names CSV를 `.cache/dex/`에 놓고 `python3 tools/catalog.py <ZIP경로>`와 `fvm dart format lib/catalog.dart`를 실행한다. 이 과정은 일반 빌드에는 필요 없다.
-- [기술 데이터](lib/move_data.dart)는 같은 커밋의 `moves.csv`, `move_changelog.csv`, `move_names.csv`, `pokemon_moves.csv`, `version_groups.csv`, `type_names.csv`, `type_efficacy.csv`, `type_efficacy_past.csv`를 `.cache/dex/`에 두고 `python3 tools/moves.py`로 재생성한다. 플래티나 이후의 변경을 역순으로 되돌려 기술 타입, 위력과 PP를 구한다. [개체별 기술](lib/moves.dart)과 [배틀 계산](lib/battle.dart)은 [기술 테스트](test/moves_test.dart)에서 확인한다.
+- [기술](lib/move_data.dart)과 [특성](lib/ability_data.dart)은 같은 커밋의 CSV를 `.cache/dex/`에 두고 `python3 tools/moves.py`로 재생성한다. 필요한 파일은 `moves`, `move_changelog`, `move_names`, `move_flag_map`, `move_meta`, `move_meta_stat_changes`, `pokemon_moves`, `version_groups`, `type_names`, `type_efficacy`, `type_efficacy_past`, `pokemon`, `abilities`, `ability_names`, `pokemon_abilities`, `pokemon_abilities_past`의 각 `.csv`다. 플래티나 이후의 변경을 역순으로 되돌리고 4세대의 일반 특성 슬롯을 사용한다. [기술 테스트](test/moves_test.dart)와 [배틀 테스트](test/battle_test.dart)에서 확인한다.
 - [야생 출현표](lib/region_data.dart)는 같은 커밋의 `encounters.csv`, `encounter_slots.csv`, `locations.csv`, `location_areas.csv`, `pokemon_species.csv`, `pokemon_species_names.csv`를 `.cache/dex/`에 두고 `python3 tools/regions.py`로 검증하고 재생성한다. 출현표 문서와 원작 대조표도 함께 갱신된다. 일반 빌드와 플레이에는 CSV가 필요 없다.
 - [진화 데이터](lib/evolution_data.dart)는 같은 커밋의 `pokemon_species.csv`, `pokemon_evolution.csv`, `pokemon_moves.csv`, `item_names.csv`를 `.cache/dex/`에 두고 `python3 tools/evolutions.py`로 재생성한다. [진화 조건과 도구 처리](lib/evolution.dart)는 [진화 테스트](test/evolution_test.dart)에서 검증한다.
 - [능력치 데이터](lib/stat_data.dart)는 위와 같은 PokéAPI 커밋의 `pokemon_stats.csv`, `pokemon_stats_past.csv`, `natures.csv`, `nature_names.csv`를 `.cache/dex/`에 두고 `python3 tools/stats.py`로 재생성한다. 493종 기본 모습의 [종족값](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_base_stats_%28Generation_IV%29)과 [쓰러뜨렸을 때 주는 노력치](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_effort_value_yield_in_Generation_IV)를 4세대 자료와 대조했다. 과거 종족값은 해당 값이 적용된 마지막 세대를 기준으로 되돌린다. 노력치는 현재 표와 다른 야도킹의 특수방어만 과거 값 3을 사용한다.
-- 관장전은 한 마리씩 출전하는 간이 규칙이다. 선공 판정, 특성, 상태 이상, 바탕화면 펫과 트레이, 설치 패키지 제작은 남아 있다. 목표 사양은 [기획서](PLAN.md)에 정리했다.
+- 관장전은 상대가 한 마리인 간이 규칙이다. 종별 포획률과 상태 보정, 지닌 도구, 관장별 팀, 바탕화면 펫과 트레이, 설치 패키지는 [로드맵](ROADMAP.md)에 따라 진행한다.

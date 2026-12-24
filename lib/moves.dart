@@ -21,34 +21,104 @@ double typeEffectiveness(String type, int target) {
       .fold<double>(1, (factor, defense) => factor * (row[defense] ?? 1));
 }
 
-enum Support { recover, protect, soften, splash }
-
 class Move {
-  const Move(this.id, this.name, this.type, this.kind, this.power, this.maxPp);
+  const Move(
+    this.id,
+    this.name,
+    this.type,
+    this.kind,
+    this.power,
+    this.maxPp, {
+    this.accuracy = 0,
+    this.priority = 0,
+    this.ailment = 0,
+    this.chance = 0,
+    this.flinch = 0,
+    this.critical = 0,
+    this.drain = 0,
+    this.healing = 0,
+    this.hits = 0,
+    this.statChance = 0,
+    this.changes = const {},
+    this.targetsSelf = false,
+    this.boostsUser = false,
+    this.contact = false,
+    this.charge = false,
+    this.recharge = false,
+    this.punch = false,
+    this.sound = false,
+    this.thaws = false,
+  });
   final int id, power, maxPp;
   final String name, type;
   final MoveKind kind;
+  final int accuracy,
+      priority,
+      ailment,
+      chance,
+      flinch,
+      critical,
+      drain,
+      healing,
+      hits,
+      statChance;
+  final Map<Stage, int> changes;
+  final bool targetsSelf,
+      boostsUser,
+      contact,
+      charge,
+      recharge,
+      punch,
+      sound,
+      thaws;
   bool get damaging => kind != MoveKind.status;
-
-  // One-turn support until the full status/field system in phase 5.
-  Support? get support => damaging
-      ? null
-      : switch (id) {
-          105 ||
-          135 ||
-          156 ||
-          208 ||
-          234 ||
-          235 ||
-          236 ||
-          256 ||
-          303 ||
-          355 ||
-          456 => Support.recover,
-          182 || 197 => Support.protect,
-          150 => Support.splash,
-          _ => Support.soften,
-        };
+  bool get knockout => const {12, 32, 90, 329}.contains(id);
+  bool get retaliation => const {68, 117, 243, 368}.contains(id);
+  bool get protective => const {182, 197, 203}.contains(id);
+  bool get requiresItem => const {271, 278, 363, 373, 374, 415}.contains(id);
+  Weather? get weather => const {
+    201: Weather.sand,
+    240: Weather.rain,
+    241: Weather.sun,
+    258: Weather.hail,
+  }[id];
+  Effect? get fieldEffect => const {
+    54: Effect.mist,
+    113: Effect.screen,
+    115: Effect.reflect,
+    191: Effect.spikes,
+    219: Effect.safeguard,
+    273: Effect.wish,
+    300: Effect.mud,
+    346: Effect.water,
+    356: Effect.gravity,
+    366: Effect.tailwind,
+    381: Effect.lucky,
+    390: Effect.toxicSpikes,
+    433: Effect.room,
+    446: Effect.rocks,
+  }[id];
+  String get summary {
+    if (weather != null) return weather!.label;
+    if (fieldEffect != null) return '필드';
+    if (protective) return '방어';
+    if (healing > 0 || id == 156) return '회복';
+    if (requiresItem) return '도구 필요';
+    if (ailment > 0 && ailment <= 5) {
+      return id == 92 ? '맹독' : Status.values[ailment].label;
+    }
+    if (changes.isNotEmpty) {
+      return '${changes.keys.first.label}${changes.values.first > 0 ? "↑" : "↓"}';
+    }
+    return switch (id) {
+      150 => '효과 없음',
+      73 => '흡수',
+      116 => '급소↑',
+      215 || 287 || 312 => '치료',
+      114 => '초기화',
+      _ => ailment == 6 ? '혼란' : '변화',
+    };
+  }
 
   // Hidden Power reads the low two IV bits in HP/Atk/Def/Spe/SpA/SpD order.
   int _ivBits(Member user, int bit) {
@@ -120,25 +190,62 @@ class Move {
       1 + 25 * target.stat(Stat.speed) ~/ user.stat(Stat.speed),
     ),
     378 || 462 when target != null => 1 + 120 * target.hp ~/ target.maxHp,
-    _ => damaging && power == 0 ? 60 : power,
+    67 => switch (battleSpecies[target?.id ?? user.id].weight) {
+      < 100 => 20,
+      < 250 => 40,
+      < 500 => 60,
+      < 1000 => 80,
+      < 2000 => 100,
+      _ => 120,
+    },
+    376 => switch (user.moves.pp(id)) {
+      <= 1 => 200,
+      2 => 80,
+      3 => 60,
+      4 => 50,
+      _ => 40,
+    },
+    217 => 80,
+    222 => 70,
+    255 => 100,
+    _ => damaging ? max(1, power) : power,
   };
 
-  String detail(Member user, [Member? target]) => switch (support) {
-    Support.recover => '최대 HP의 절반 회복',
-    Support.protect => '이번 턴 반격 차단',
-    Support.soften => '이번 턴 반격 피해 절반',
-    Support.splash => '효과 없음',
-    null => switch (id) {
+  String detail(Member user, [Member? target]) {
+    if (!damaging) {
+      if (changes.isNotEmpty) {
+        return changes.entries
+            .map((e) => '${e.key.label} ${e.value > 0 ? "+" : ""}${e.value}')
+            .join(' · ');
+      }
+      if (weather != null) return '${weather!.label} 5턴';
+      if (fieldEffect != null) return fieldEffect!.label;
+      if (healing > 0) return '최대 HP의 $healing% 회복';
+      return switch (id) {
+        73 => '매 턴 상대 HP 흡수',
+        156 => '잠들고 HP 전부 회복',
+        182 || 197 => '이번 턴 공격 차단',
+        203 => '이번 턴 HP 1로 버팀',
+        281 => '다음 턴이 끝나면 잠듦',
+        _ => summary,
+      };
+    }
+    if (knockout) return '일격기';
+    if (retaliation) return '받은 피해에 비례';
+    if (requiresItem) return '도구 필요';
+    return switch (id) {
       49 => '고정 피해 20',
       82 => '고정 피해 40',
       69 || 101 => '고정 피해 ${user.level}',
+      149 => '레벨에 비례한 무작위 피해',
       162 => '상대 HP의 절반 피해',
       283 => '상대 HP를 내 HP까지 낮춤',
       206 => '위력 $power · HP 1 남김',
-      360 || 378 || 462 when target == null => '상대에 따라 위력 변화',
+      217 || 222 || 255 || 376 || 386 => '조건에 따라 위력 변화',
+      67 || 360 || 378 || 462 when target == null => '상대에 따라 위력 변화',
       _ => '위력 ${powerFor(user, target)}',
-    },
-  };
+    };
+  }
 }
 
 /// The PP pool belongs to the learned move, including while it is unequipped.

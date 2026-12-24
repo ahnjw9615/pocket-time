@@ -10,7 +10,11 @@ part 'regions.dart';
 part 'region_data.dart';
 part 'moves.dart';
 part 'move_data.dart';
+part 'ability_data.dart';
+part 'battle_state.dart';
 part 'battle.dart';
+part 'battle_rules.dart';
+part 'battle_effects.dart';
 
 const speciesCount = 493;
 const regions = ['관동', '성도', '호연', '신오'];
@@ -51,6 +55,7 @@ class Member {
     this.iv, {
     this.nature = 0,
     this.personality = 0,
+    this.abilitySlot = 0,
   }) : ev = List.filled(6, 0) {
     moves = MoveSet.atLevel(id, level);
   }
@@ -62,12 +67,25 @@ class Member {
         List.generate(6, (_) => rng.nextInt(32)),
         nature: rng.nextInt(natures.length),
         personality: rng.nextInt(80),
+        abilitySlot: rng.nextInt(2),
       );
   static const levelCost = 168 * 3600 * 2 ~/ 99;
   int id, _xp;
   int get xp => _xp;
   final bool shiny;
-  final int nature, personality;
+  final int nature, personality, abilitySlot;
+  Ability get ability {
+    final choices = battleSpecies[id].abilities;
+    return choices[abilitySlot % choices.length];
+  }
+
+  Status status = Status.healthy;
+  int sleepTurns = 0;
+  void cure() {
+    status = Status.healthy;
+    sleepTurns = 0;
+  }
+
   int beautySeconds = 0;
   final List<int> iv, ev;
   late final MoveSet moves;
@@ -114,9 +132,10 @@ class Member {
     if (fainted) damage = maxHp;
   }
 
-  bool get hurt => damage > 0 || moves.depleted;
+  bool get hurt => damage > 0 || moves.depleted || status != Status.healthy;
   void heal() {
     damage = 0;
+    cure();
     moves._heal();
   }
 
@@ -131,6 +150,9 @@ class Member {
     'bond': bond,
     'nature': nature,
     'personality': personality,
+    'abilitySlot': abilitySlot,
+    'status': status.name,
+    'sleepTurns': sleepTurns,
     'beautySeconds': beautySeconds,
     'ev': ev,
   };
@@ -142,6 +164,7 @@ class Member {
       damage = m['damage'],
       bond = m['bond'],
       nature = version == 1 ? 0 : m['nature'],
+      abilitySlot = version < 5 ? (m['iv'][5] as int) % 2 : m['abilitySlot'],
       personality =
           m['personality'] ??
           ((m['iv'][0] as int) % 8 + (m['iv'][1] as int) % 10 * 8),
@@ -149,6 +172,10 @@ class Member {
       ev = version == 1
           ? [0, m['effort'] as int, 0, 0, 0, 0]
           : List<int>.from(m['ev']) {
+    if (version >= 5) {
+      status = Status.values.byName(m['status']);
+      sleepTurns = m['sleepTurns'];
+    }
     moves = version < 4
         ? MoveSet.migrate(id, level, List<int>.from(m['pp']))
         : MoveSet.read(m['moves']);
@@ -215,6 +242,7 @@ class Game {
   List<int> badges = [0, 0, 0, 0], balls = [5, 0, 0];
   List<Member> party = [], box = [];
   Member? enemy;
+  BattleField field = BattleField(0);
   final seen = <int>{},
       caught = <int>{},
       seenShiny = <int>{},
@@ -378,6 +406,8 @@ class Game {
     if (gym) _gymParticipants.add(active);
     register(enemy!);
     message = trainer ? '관장에게 도전했어!' : '야생 ${enemy!.name} 등장!';
+    field = BattleField(rng.nextInt(1 << 30));
+    _Turn(this).enter();
   }
 
   void finish(String text, {bool captured = false}) {
@@ -391,7 +421,9 @@ class Game {
         retries[foe.id] = last + 3600 * (rankOf(foe.id) == 1 ? 24 : 72);
       }
     }
+    if (party[active].ability == Ability.naturalCure) party[active].cure();
     enemy = null;
+    field = BattleField(0);
     _gymParticipants.clear();
     special = gym = false;
     active = 0;
@@ -402,13 +434,6 @@ class Game {
     if (enemy != null) finish('배틀을 종료했어.');
   }
 
-  void switchTo(int slot) {
-    if (enemy == null || slot == active || party[slot].hp == 0) return;
-    active = slot;
-    if (gym) _gymParticipants.add(active);
-    counter('교체했어');
-  }
-
   double chance(int i) {
     final m = enemy!;
     final rate = [0.87, 0.18, 0.12][rankOf(m.id)];
@@ -416,10 +441,18 @@ class Game {
   }
 
   void toss(int i) {
-    if (enemy == null || gym || balls[i] <= 0) return;
+    if (enemy == null ||
+        gym ||
+        i < 0 ||
+        i >= balls.length ||
+        balls[i] <= 0 ||
+        lockedTurn) {
+      return;
+    }
+    final action = _Turn(this);
     balls[i]--;
-    if (rng.nextDouble() >= chance(i)) {
-      counter('볼에서 나왔어!');
+    if (action.random.nextDouble() >= chance(i)) {
+      action.resolve(missedBall: true);
       return;
     }
     final m = enemy!;
@@ -430,7 +463,8 @@ class Game {
   }
 
   String encode() => jsonEncode({
-    'version': 4,
+    'version': 5,
+    if (enemy != null) 'field': field,
     'wildHistory': _wildHistory.map(
       (key, v) => MapEntry(key, {'id': v.id, 'repeat': v.repeat}),
     ),
@@ -472,7 +506,7 @@ class Game {
   factory Game.read(String text) {
     final m = jsonDecode(text) as Map<String, dynamic>;
     final version = m['version'];
-    if (version is! int || version < 1 || version > 4) {
+    if (version is! int || version < 1 || version > 5) {
       throw const FormatException('지원하지 않는 저장 버전');
     }
     Member member(Map<String, dynamic> data) =>
@@ -531,6 +565,12 @@ class Game {
     }
     for (final v in members('fixed')) {
       g.fixed[v.id] = v;
+    }
+    if (g.enemy != null) {
+      g.field = version >= 5
+          ? BattleField.read(m['field'])
+          : BattleField(g.last ^ g.enemy!.id ^ g.turn);
+      if (g.special) g.fixed[g.enemy!.id] = g.enemy!;
     }
     return g;
   }
