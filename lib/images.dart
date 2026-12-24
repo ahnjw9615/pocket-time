@@ -49,12 +49,32 @@ extension _Images on _ConsoleState {
   }
 
   Widget settings() {
+    if (page == 'reset') return resetConfirmation();
     if (page == 'preview') return preview();
     if (page == 'images') return editor();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('설정'),
+        heading(
+          '설정',
+          g.playing
+              ? click(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 7,
+                      horizontal: 6,
+                    ),
+                    child: label('데이터 초기화', size: 12, color: red),
+                  ),
+                  importing
+                      ? null
+                      : () {
+                          resetError = false;
+                          sub('reset');
+                        },
+                )
+              : null,
+        ),
         gap(4),
         tile(
           ShellPicker(
@@ -124,6 +144,67 @@ extension _Images on _ConsoleState {
       ],
     );
   }
+
+  Widget resetConfirmation() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      heading('게임을 처음부터 시작할까?'),
+      gap(8),
+      tile(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            label('삭제되는 기록', color: red),
+            gap(),
+            label('파티와 보관함 · 일반 및 이로치 도감', size: 13),
+            gap(4),
+            label('포인트 · 조우권 · 몬스터볼 · 배지', size: 13),
+            gap(4),
+            label('탐험과 집중 기록 · 진행 중인 배틀과 재도전 기록', size: 13),
+          ],
+        ),
+      ),
+      gap(10),
+      tile(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            label('유지되는 설정', color: mint),
+            gap(),
+            label('본체 색상 · 직접 등록한 도트 · 선택한 모습', size: 13),
+          ],
+        ),
+      ),
+      const Spacer(),
+      if (resetError) ...[
+        label('저장에 실패해서 기존 기록을 유지했어.', color: red, size: 13),
+        gap(),
+      ],
+      label('초기화하면 이전 기록을 되돌릴 수 없어.', color: gold, size: 13),
+      gap(12),
+      Row(
+        children: [
+          Expanded(child: button('취소', back, primary: true)),
+          gap(),
+          Expanded(
+            child: click(
+              Container(
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: red.withValues(alpha: .1),
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: red),
+                ),
+                child: label('기록 지우고 새로 시작', size: 13, color: red),
+              ),
+              resetProgress,
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
 
   Widget byPose(Pose v, double size) => Portrait(
     lib,

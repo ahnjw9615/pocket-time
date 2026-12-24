@@ -72,7 +72,7 @@ class _ConsoleState extends State<Console>
   late Shell shell;
   static const tabs = ['홈', '상점', '파티', '도감', '배틀', '센터', '설정'];
   Library get lib => widget.library;
-  Game get g => widget.game;
+  late Game g = widget.game;
   late final Timer timer;
   int tab = 0, selected = 1, starterRegion = 0, partySlot = 0;
   String page = '', query = '', notice = '';
@@ -128,6 +128,32 @@ class _ConsoleState extends State<Console>
   }
 
   bool saveError = false;
+  bool resetError = false;
+
+  void resetProgress() {
+    if (!g.playing || importing || tab != 6 || page != 'reset') return;
+    final fresh = Game(nowSeconds());
+    // Replace the single save atomically before switching the autosave timer
+    // to the new game. An unsuccessful write must leave the old run playable.
+    try {
+      lib.save(fresh.encode());
+    } on SqliteException {
+      setState(() => resetError = true);
+      return;
+    }
+    setState(() {
+      g = fresh;
+      saveError = resetError = false;
+      glint.reset();
+      tab = starterRegion = partySlot = 0;
+      page = query = notice = '';
+      shiny = onlyOwned = false;
+      pose = Pose.front;
+      search.clear();
+      pickId(1);
+    });
+  }
+
   void persist() {
     try {
       lib.save(g.encode());
