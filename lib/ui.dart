@@ -95,6 +95,20 @@ Widget button(
   ),
   action,
 );
+Widget dangerButton(String title, VoidCallback? action) => click(
+  Container(
+    height: 38,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: const Color(0xff3a1d2a),
+      borderRadius: BorderRadius.circular(9),
+      border: Border.all(color: const Color(0xff8d3947)),
+    ),
+    child: label(title, size: 13, color: red),
+  ),
+  action,
+);
+
 Widget bar(double value, {Color? color, double height = 7}) => ClipRRect(
   borderRadius: BorderRadius.circular(6),
   child: LinearProgressIndicator(

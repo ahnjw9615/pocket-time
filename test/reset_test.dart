@@ -72,7 +72,9 @@ void main() {
         '1020',
       );
       await tap(tester, '설정');
-      expect(find.text('데이터 초기화'), findsNothing);
+      expect(find.text('진행 기록 없음'), findsOneWidget);
+      await tap(tester, '데이터 초기화');
+      expect(find.text('기록 지우고 새로 시작'), findsNothing);
       await tap(tester, '홈');
       await tap(tester, '선택');
       final restarted = Game.read(lib.saved!);

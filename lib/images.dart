@@ -55,27 +55,6 @@ extension _Images on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading(
-          '설정',
-          g.playing
-              ? click(
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 7,
-                      horizontal: 6,
-                    ),
-                    child: label('데이터 초기화', size: 12, color: red),
-                  ),
-                  importing
-                      ? null
-                      : () {
-                          resetError = false;
-                          sub('reset');
-                        },
-                )
-              : null,
-        ),
-        gap(4),
         tile(
           ShellPicker(
             selected: shell,
@@ -131,16 +110,47 @@ extension _Images on _ConsoleState {
           ),
           pad: 9,
         ),
-        const Spacer(),
-        label(
-          saveError
-              ? '저장 실패 · 디스크 공간을 확인해 줘.'
-              : '이 기기에 자동 저장  ·  오프라인 탐험 최대 8시간',
-          size: 12,
-          color: saveError ? red : muted,
-        ),
         gap(),
-        button('홈으로', () => go(0)),
+        tile(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  label('데이터 관리'),
+                  const Spacer(),
+                  label(
+                    saveError
+                        ? '저장 실패 · 디스크 공간 확인'
+                        : !g.playing
+                        ? '진행 기록 없음'
+                        : '이 기기에 자동 저장',
+                    size: 12,
+                    color: saveError ? red : muted,
+                  ),
+                ],
+              ),
+              gap(),
+              dangerButton(
+                '데이터 초기화',
+                !g.playing || importing
+                    ? null
+                    : () {
+                        resetError = false;
+                        sub('reset');
+                      },
+              ),
+            ],
+          ),
+          pad: 10,
+        ),
+        const Spacer(),
+        Row(
+          children: [
+            Expanded(child: label('오프라인 탐험 최대 8시간', size: 12, color: muted)),
+            SizedBox(width: 122, child: button('홈으로', () => go(0), height: 34)),
+          ],
+        ),
       ],
     );
   }
@@ -186,21 +196,7 @@ extension _Images on _ConsoleState {
         children: [
           Expanded(child: button('취소', back, primary: true)),
           gap(),
-          Expanded(
-            child: click(
-              Container(
-                height: 38,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: red.withValues(alpha: .1),
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: red),
-                ),
-                child: label('기록 지우고 새로 시작', size: 13, color: red),
-              ),
-              resetProgress,
-            ),
-          ),
+          Expanded(child: dangerButton('기록 지우고 새로 시작', resetProgress)),
         ],
       ),
     ],
