@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' show AppExitResponse;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,7 @@ import 'art.dart';
 import 'badge_sprites.dart';
 import 'catalog.dart';
 import 'console_window.dart';
+import 'desktop.dart';
 import 'game.dart';
 import 'storage.dart';
 import 'shell.dart';
@@ -42,7 +44,7 @@ Future<void> main() async {
     );
     final data = library.saved;
     final game = data == null ? Game(nowSeconds()) : Game.read(data);
-    runApp(PocketTime(library, game));
+    runApp(PocketTime(library, game, desktop: DesktopPartner(library)));
   } catch (e) {
     runApp(
       MaterialApp(
@@ -53,7 +55,8 @@ Future<void> main() async {
 }
 
 class PocketTime extends StatelessWidget {
-  const PocketTime(this.library, this.game, {super.key});
+  const PocketTime(this.library, this.game, {super.key, this.desktop});
+  final DesktopPartner? desktop;
   final Library library;
   final Game game;
   @override
@@ -67,12 +70,13 @@ class PocketTime extends StatelessWidget {
       fontFamily: Platform.isMacOS ? 'Apple SD Gothic Neo' : 'Malgun Gothic',
       fontFamilyFallback: const ['Apple SD Gothic Neo', 'Malgun Gothic'],
     ),
-    home: Console(library, game),
+    home: Console(library, game, desktop: desktop),
   );
 }
 
 class Console extends StatefulWidget {
-  const Console(this.library, this.game, {super.key});
+  const Console(this.library, this.game, {super.key, this.desktop});
+  final DesktopPartner? desktop;
   final Library library;
   final Game game;
   @override
@@ -85,6 +89,8 @@ class _ConsoleState extends State<Console>
   late Shell shell;
   static const tabs = ['홈', '상점', '파티', '도감', '배틀', '센터', '설정'];
   Library get lib => widget.library;
+  DesktopPartner? get desktop => widget.desktop;
+  bool gameVisible = true;
   late Game g = widget.game;
   late final Timer timer;
   int tab = 0, selected = 1, starterRegion = 0, partySlot = 0;
@@ -129,6 +135,16 @@ class _ConsoleState extends State<Console>
         Shell.values.where((s) => s.name == savedShell).firstOrNull ??
         Shell.charcoal;
     WidgetsBinding.instance.addObserver(this);
+    desktop?.listen(
+      window: (visible) {
+        gameVisible = visible;
+        g.tick(nowSeconds());
+        persist();
+        if (visible) refresh(() {});
+      },
+      action: desktopAction,
+      onSaveError: () => refresh(() => saveError = true),
+    );
     g.tick(nowSeconds());
     if (g.enemy != null) tab = 4;
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -137,6 +153,7 @@ class _ConsoleState extends State<Console>
       final previous = (g.last ~/ 30, g.tickets, g.points);
       g.tick(now);
       if (g.playing && previous.$1 != g.last ~/ 30) persist();
+      if (!gameVisible) return;
       if (tab == 0 ||
           (tab == 4 && g.enemy == null) ||
           (tab == 2 &&
@@ -158,8 +175,21 @@ class _ConsoleState extends State<Console>
   }
 
   @override
+  Future<AppExitResponse> didRequestAppExit() async {
+    g.tick(nowSeconds());
+    persist();
+    if (!saveError) return AppExitResponse.exit;
+    refresh(() {});
+    if (desktop != null) {
+      await DesktopPartner.channel.invokeMethod<void>('show');
+    }
+    return AppExitResponse.cancel;
+  }
+
+  @override
   void dispose() {
     timer.cancel();
+    desktop?.dispose();
     glint.dispose();
     WidgetsBinding.instance.removeObserver(this);
     search.dispose();
@@ -170,6 +200,24 @@ class _ConsoleState extends State<Console>
 
   bool saveError = false;
   bool resetError = false;
+
+  void desktopAction(String action, {int? size}) {
+    if (action == 'quit') {
+      g.tick(nowSeconds());
+      persist();
+      if (saveError) refresh(() {});
+      unawaited(
+        DesktopPartner.channel.invokeMethod<void>(saveError ? 'show' : 'quit'),
+      );
+      return;
+    }
+    try {
+      desktop?.change(action, size: size);
+    } on SqliteException {
+      saveError = true;
+    }
+    refresh(() {});
+  }
 
   void resetProgress() {
     if (!g.playing || importing || tab != 6 || page != 'reset') return;
@@ -321,7 +369,12 @@ class _ConsoleState extends State<Console>
     g.focusing = !g.focusing;
   });
   @override
-  Widget build(BuildContext context) => ConsoleWindow(
+  Widget build(BuildContext context) {
+    desktop?.sync(g, reduced: MediaQuery.disableAnimationsOf(context));
+    return consoleWindow();
+  }
+
+  Widget consoleWindow() => ConsoleWindow(
     child: Stack(
       children: [
         Positioned.fill(child: WindowDragArea(child: shell.frame())),

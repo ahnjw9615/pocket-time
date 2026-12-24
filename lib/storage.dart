@@ -83,6 +83,15 @@ class Library {
     "INSERT OR REPLACE INTO preferences VALUES('shell',?)",
     [name],
   );
+  String? get desktopSettings =>
+      db
+              .select("SELECT value FROM preferences WHERE key='desktop'")
+              .firstOrNull?['value']
+          as String?;
+  set desktopSettings(String value) => db.execute(
+    "INSERT OR REPLACE INTO preferences VALUES('desktop',?)",
+    [value],
+  );
 
   final variants = <int, int>{};
   int variant(int id) => variants[id] ?? 0;

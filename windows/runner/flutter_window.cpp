@@ -34,6 +34,8 @@ bool FlutterWindow::OnCreate() {
   }
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
+  desktop_ = std::make_unique<DesktopPartner>(
+      GetHandle(), flutter_controller_->engine()->messenger());
 
   flutter::MethodChannel<flutter::EncodableValue> channel(
       flutter_controller_->engine()->messenger(), "pocket_time/window",
@@ -100,6 +102,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  desktop_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -111,6 +114,14 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == DesktopPartner::kQuitGame) {
+    DestroyWindow(hwnd);
+    return 0;
+  }
+  if (desktop_) {
+    auto handled = desktop_->HandleMessage(message, wparam, lparam);
+    if (handled) return *handled;
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

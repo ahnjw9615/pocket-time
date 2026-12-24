@@ -7,6 +7,24 @@
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  // Keep the lock for the process lifetime, including when hidden in the tray.
+  HANDLE single = CreateMutexW(nullptr, FALSE, L"Local\\dev.h0ng95.PocketTime");
+  if (!single) return EXIT_FAILURE;
+  if (GetLastError() == ERROR_ALREADY_EXISTS) {
+    for (int i = 0; i < 50; ++i) {
+      HWND game = FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Pocket Time");
+      if (game) {
+        DWORD pid = 0;
+        GetWindowThreadProcessId(game, &pid);
+        AllowSetForegroundWindow(pid);
+        PostMessage(game, DesktopPartner::kOpenGame, 0, 0);
+        break;
+      }
+      Sleep(50);
+    }
+    CloseHandle(single);
+    return EXIT_SUCCESS;
+  }
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {
@@ -39,5 +57,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   }
 
   ::CoUninitialize();
+  CloseHandle(single);
   return EXIT_SUCCESS;
 }

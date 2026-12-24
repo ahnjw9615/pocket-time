@@ -8,6 +8,7 @@ project(runner LANGUAGES CXX)
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
+  "desktop_partner.cpp"
   "main.cpp"
   "utils.cpp"
   "win32_window.cpp"
@@ -33,8 +34,17 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # Add dependency libraries and include directories. Add any application-specific
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
-target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "shell32.lib")
+target_compile_options(${BINARY_NAME} PRIVATE /utf-8)
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+# Exercise the real layered window without starting a game or opening SQLite.
+add_executable(desktop_partner_test EXCLUDE_FROM_ALL
+  "desktop_partner_test.cpp" "desktop_partner.cpp" "Runner.rc" "runner.exe.manifest")
+apply_standard_settings(desktop_partner_test)
+target_compile_definitions(desktop_partner_test PRIVATE NOMINMAX)
+target_compile_options(desktop_partner_test PRIVATE /utf-8)
+target_link_libraries(desktop_partner_test PRIVATE flutter flutter_wrapper_app "shell32.lib")

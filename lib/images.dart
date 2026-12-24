@@ -49,6 +49,7 @@ extension _Images on _ConsoleState {
   }
 
   Widget settings() {
+    if (page == 'desktop') return desktopSettings();
     if (page == 'help') return controls();
     if (page == 'reset') return resetConfirmation();
     if (page == 'preview') return preview();
@@ -77,18 +78,33 @@ extension _Images on _ConsoleState {
                 color: muted,
               ),
               gap(8),
-              button(
-                '도트 관리',
-                () => sub('images'),
-                height: 32,
-                primary: true,
-                icon: Icons.collections_outlined,
+              Row(
+                children: [
+                  Expanded(
+                    child: button(
+                      '도트 관리',
+                      () => sub('images'),
+                      height: 34,
+                      icon: Icons.collections_outlined,
+                    ),
+                  ),
+                  gap(),
+                  Expanded(
+                    flex: 2,
+                    child: button(
+                      '바탕화면 파트너',
+                      () => sub('desktop'),
+                      height: 34,
+                      primary: true,
+                      icon: Icons.desktop_windows_rounded,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
           pad: 10,
         ),
-        gap(8),
         gap(),
         tile(
           Column(
@@ -132,7 +148,11 @@ extension _Images on _ConsoleState {
                 children: [
                   label('앱'),
                   const Spacer(),
-                  label('오프라인 탐험 최대 8시간', size: 11, color: muted),
+                  label(
+                    '창 닫기  ·  ${Platform.isMacOS ? '메뉴 막대' : '트레이'}에서 계속 실행',
+                    size: 11,
+                    color: muted,
+                  ),
                 ],
               ),
               gap(8),
@@ -143,7 +163,11 @@ extension _Images on _ConsoleState {
                   ),
                   gap(),
                   Expanded(
-                    child: button('앱 종료', () => closeGame(persist), height: 34),
+                    child: button(
+                      '앱 종료',
+                      () => desktopAction('quit'),
+                      height: 34,
+                    ),
                   ),
                 ],
               ),
@@ -153,6 +177,127 @@ extension _Images on _ConsoleState {
         ),
         const Spacer(),
         button('홈으로', () => go(0), height: 32),
+      ],
+    );
+  }
+
+  Widget desktopSettings() {
+    final member = g.party.firstOrNull;
+    final visible = desktop?.visible ?? true;
+    final pinned = desktop?.pinned ?? false;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        heading('바탕화면 파트너', button('돌아가기', back, height: 30)),
+        gap(),
+        tile(
+          Column(
+            children: [
+              Row(
+                children: [
+                  if (member != null) ...[
+                    Portrait(lib, member.id, 62, shiny: member.shiny),
+                    gap(12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        label(member?.name ?? '첫 파트너를 선택해 줘.', size: 16),
+                        gap(5),
+                        label(
+                          !visible
+                              ? '숨김'
+                              : member == null
+                              ? '선택하면 바탕화면에 표시'
+                              : pinned
+                              ? '위치 고정'
+                              : '바탕화면에 표시 중',
+                          size: 12,
+                          color: mint,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (member != null && g.exploring)
+                    badge('탐험 중', textColor: const Color(0xff87efb3)),
+                ],
+              ),
+              gap(12),
+              Row(
+                children: [
+                  Expanded(
+                    child: button(
+                      visible ? '파트너 숨기기' : '파트너 표시',
+                      () => desktopAction('visibility'),
+                      height: 34,
+                      primary: !visible,
+                      icon: visible
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                  ),
+                  gap(),
+                  Expanded(
+                    child: button(
+                      pinned ? '고정 해제' : '위치 고정',
+                      () => desktopAction('pin'),
+                      height: 34,
+                      primary: pinned,
+                      icon: Icons.push_pin_outlined,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        gap(),
+        Row(
+          children: [
+            label('표시 크기', size: 13, color: muted),
+            for (final option in DesktopPartner.sizes.entries) ...[
+              gap(7),
+              Expanded(
+                child: button(
+                  option.value,
+                  () => desktopAction('size', size: option.key),
+                  primary: (desktop?.scale ?? 100) == option.key,
+                  height: 32,
+                ),
+              ),
+            ],
+          ],
+        ),
+        gap(),
+        tile(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              label('파트너 조작', color: mint),
+              gap(7),
+              label('클릭하면 게임이 열리고 우클릭하면 메뉴가 떠.', size: 12),
+              gap(5),
+              label('드래그로 옮길 수 있어. 고정하면 산책도 멈춰.', size: 12),
+              gap(5),
+              label('창을 닫거나 파트너를 숨겨도 탐험은 계속돼.', size: 12),
+              gap(5),
+              label(
+                Platform.isMacOS
+                    ? '메뉴 막대에서 파트너를 다시 표시할 수 있어.'
+                    : '트레이 아이콘을 우클릭하면 다시 표시할 수 있어.',
+                size: 12,
+              ),
+            ],
+          ),
+        ),
+        const Spacer(),
+        button(
+          '위치 초기화',
+          () => desktopAction('reset'),
+          height: 34,
+          icon: Icons.my_location_rounded,
+        ),
       ],
     );
   }

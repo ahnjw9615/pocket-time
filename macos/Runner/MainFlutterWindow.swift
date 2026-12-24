@@ -6,9 +6,25 @@ class MainFlutterWindow: NSWindow {
   private var mouseDownEvent: NSEvent?
   private var resizeFrame = NSRect.zero
   private var resizeStart = NSPoint.zero
+  private var desktop: DesktopPartner?
 
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { true }
+
+  func openGame() {
+    NSApp.activate(ignoringOtherApps: true)
+    if isMiniaturized { deminiaturize(nil) }
+    makeKeyAndOrderFront(nil)
+    desktop?.windowChanged(true)
+  }
+
+  override func close() {
+    guard desktop?.ready == true else { super.close(); return }
+    orderOut(nil)
+    desktop?.windowChanged(false)
+  }
+
+  override func performClose(_ sender: Any?) { close() }
 
   override func sendEvent(_ event: NSEvent) {
     if event.type == .leftMouseDown { mouseDownEvent = event }
@@ -17,6 +33,15 @@ class MainFlutterWindow: NSWindow {
   }
 
   override func awakeFromNib() {
+    // Finder reopens the existing instance. Also guard a second direct launch
+    // of the bundle's executable before constructing a Flutter engine.
+    if let id = Bundle.main.bundleIdentifier,
+       let other = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+         .first(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier &&
+           ($0.launchDate ?? .distantPast) < (NSRunningApplication.current.launchDate ?? .distantFuture) }) {
+      other.activate(options: [.activateIgnoringOtherApps])
+      exit(0)
+    }
     let controller = FlutterViewController()
     styleMask = [.borderless, .miniaturizable, .closable]
     isOpaque = false
@@ -31,6 +56,7 @@ class MainFlutterWindow: NSWindow {
     center()
 
     RegisterGeneratedPlugins(registry: controller)
+    desktop = DesktopPartner(game: self, messenger: controller.engine.binaryMessenger)
     let channel = FlutterMethodChannel(
       name: "pocket_time/window", binaryMessenger: controller.engine.binaryMessenger)
     channel.setMethodCallHandler { [weak self] call, result in
