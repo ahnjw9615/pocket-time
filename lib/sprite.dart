@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -58,7 +59,15 @@ class Sprite {
         if (pixels == null) throw FormatException(path);
         final stem = path.split('/').last.split('.').first;
         final silhouette = mask(pixels, img.width, img.height, stem: stem);
-        return Sprite._(_rasterize(img, silhouette), silhouette, stem, pixels);
+        final sprite = Sprite._(
+          _rasterize(img, silhouette),
+          silhouette,
+          stem,
+          pixels,
+        );
+        // Re-entering battle or switching tabs should draw cached art on frame one.
+        _cache[path] = SynchronousFuture(sprite);
+        return sprite;
       } finally {
         img.dispose();
       }

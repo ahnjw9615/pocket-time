@@ -86,6 +86,11 @@ class WindowDragArea extends StatelessWidget {
   );
 }
 
+void closeGame(VoidCallback save) {
+  save();
+  _channel.invokeMethod<void>('close');
+}
+
 class WindowActions extends StatelessWidget {
   const WindowActions({super.key, required this.beforeClose});
   final VoidCallback beforeClose;
@@ -104,8 +109,11 @@ class WindowActions extends StatelessWidget {
             child: Icon(icon, size: 17, color: muted),
           ),
           () {
-            if (method == 'close') beforeClose();
-            _channel.invokeMethod<void>(method);
+            if (method == 'close') {
+              closeGame(beforeClose);
+            } else {
+              _channel.invokeMethod<void>(method);
+            }
           },
           tip: tip,
         ),

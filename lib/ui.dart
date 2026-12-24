@@ -1,12 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
-const ink = Color(0xff0c0d20),
-    panel = Color(0xff1a1e37),
-    line = Color(0xff363c5e),
-    mint = Color(0xff67ffcb),
-    gold = Color(0xffffd655),
-    muted = Color(0xffb4bad6),
-    red = Color(0xffff7c85);
+const ink = Color(0xff10101e),
+    panel = Color(0xff1b1c30),
+    raised = Color(0xff292a40),
+    line = Color(0xff393b56),
+    mint = Color(0xffa8b7ff),
+    blue = Color(0xff657de9),
+    green = Color(0xff48af61),
+    coral = Color(0xffff686b),
+    gold = Color(0xffffdf48),
+    muted = Color(0xffadaec6),
+    red = Color(0xffff8184);
+String digits(int value) => value.toString().replaceAllMapped(
+  RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+  (m) => '${m[1]},',
+);
+
 Widget label(
   String value, {
   double size = 14,
@@ -69,12 +78,13 @@ Widget button(
   bool primary = false,
   double height = 38,
   IconData? icon,
+  Color? accent,
 }) => click(
   Container(
     height: height,
     decoration: BoxDecoration(
-      color: primary ? mint : panel,
-      border: Border.all(color: primary ? mint : line),
+      color: accent ?? (primary ? blue : panel),
+      border: Border.all(color: accent ?? (primary ? blue : line)),
       borderRadius: BorderRadius.circular(9),
     ),
     padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -84,12 +94,10 @@ Widget button(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 17, color: primary ? ink : mint),
+          Icon(icon, size: 17, color: primary ? Colors.white : mint),
           gap(5),
         ],
-        Flexible(
-          child: label(title, size: 13, color: primary ? ink : Colors.white),
-        ),
+        Flexible(child: label(title, size: 13)),
       ],
     ),
   ),
@@ -121,7 +129,7 @@ Widget bar(double value, {Color? color, double height = 7}) => ClipRRect(
             ? red
             : value < .5
             ? gold
-            : mint),
+            : const Color(0xff58bf69)),
   ),
 );
 Widget heading(String title, [Widget? right]) => SizedBox(
@@ -133,3 +141,71 @@ Widget heading(String title, [Widget? right]) => SizedBox(
     ],
   ),
 );
+
+Widget badge(
+  String text, {
+  Color color = raised,
+  Color textColor = Colors.white,
+  double size = 11,
+}) => Container(
+  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+  decoration: BoxDecoration(
+    color: color,
+    borderRadius: BorderRadius.circular(7),
+  ),
+  child: label(text, size: size, color: textColor),
+);
+
+const affinity = {
+  '노말': 0xff756f66,
+  '불꽃': 0xffc45521,
+  '물': 0xff4077ca,
+  '풀': 0xff42864e,
+  '전기': 0xffb7810e,
+  '얼음': 0xff358a9a,
+  '격투': 0xffab493c,
+  '독': 0xff974caa,
+  '땅': 0xffaa723c,
+  '비행': 0xff6d84cf,
+  '에스퍼': 0xffc34a7a,
+  '벌레': 0xff7a9028,
+  '바위': 0xff987e44,
+  '고스트': 0xff6650a5,
+  '드래곤': 0xff7451d0,
+  '악': 0xff635062,
+  '강철': 0xff636f90,
+  '페어리': 0xffb95591,
+};
+
+Widget types(String names) => Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    for (final name in names.split(' · '))
+      Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: badge(
+          name,
+          color: Color(affinity[name] ?? 0xff53587c),
+          size: 10,
+        ),
+      ),
+  ],
+);
+
+Widget wallet(int points) => Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    const Icon(Icons.star_rounded, color: gold, size: 20),
+    gap(3),
+    label(digits(points), color: gold),
+  ],
+);
+
+const moveKinds = ['공격', '약공격', '강공격', '회복'];
+const moveColors = [
+  Color(0xffbc602f),
+  Color(0xff5474ba),
+  Color(0xff8652ca),
+  Color(0xff30936c),
+];
+Widget moveTag(int i) => badge(moveKinds[i], color: moveColors[i], size: 10);
