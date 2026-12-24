@@ -2,7 +2,7 @@
 
 macOS와 Windows용 Flutter 데스크톱 게임 프로토타입이다. 작업하는 동안 파티가 탐험하고, 직접 조우를 시작하면 전투하고 친구를 잡을 수 있다. 플레이에는 인터넷 연결이 필요 없다.
 
-[주요 결정과 이유](PLAN.md#주요-결정과-이유) · [기획서와 구현 범위](PLAN.md) · [홈, 파티, 도감 등 화면 둘러보기](design/screens/README.md)
+[1~10차 개발 순서](ROADMAP.md) · [주요 결정과 이유](PLAN.md#주요-결정과-이유) · [기획서와 구현 범위](PLAN.md) · [홈, 파티, 도감 등 화면 둘러보기](design/screens/README.md)
 
 ## 처음 플레이하기
 
@@ -13,6 +13,14 @@ macOS와 Windows용 Flutter 데스크톱 게임 프로토타입이다. 작업하
 5. 체육관에서 승리하면 그 지방의 배지와 새 구역을 얻는다. 지방별 배지 여덟 개가 목표다.
 
 집중 타이머를 끝내면 1분당 3pt를 추가로 받는다. 홈 그래프는 완료한 날을 기준으로 최근 7일의 집중 시간을 보여준다. 막대 위에 마우스를 올리면 분 단위로 확인할 수 있다. 이전 저장본은 완료 횟수에 25분을 곱해 누적 시간을 복원한다. 일별 그래프와 연속 일수는 업데이트 이후 기록부터 계산한다.
+
+## 파티에서 능력치 확인하기
+
+파티에서 한 마리를 누르면 [상세 화면](design/screens/stats.png)에 종족값, 개체값, 노력치, 실제 능력치가 나란히 표시된다. 빨간 ↑는 성격으로 10% 오른 항목이고 파란 ↓는 10% 내린 항목이다. 성격 25종 가운데 5종은 보정이 없다. 도트의 모습만 바꾸면 능력치는 그대로다.
+
+- 야생 상대를 쓰러뜨리면 파티 전원, 관장전에서는 출전한 멤버만 상대 종에 따른 노력치를 받는다. 포획·도주·탐험에서는 얻지 않는다. 항목당 최대 255, 총 510이다.
+- 돌진과 살짝 치기에는 공격·방어, 별빛탄에는 특수공격·특수방어가 적용된다. 현재 반격은 물리 공격이다. 스피드로 선공을 정하는 기능은 5차에서 다룬다.
+- 기존 세이브는 읽을 때 공격 노력치와 개체값을 이어받고 보정이 없는 ‘노력’ 성격을 적용한다. 새 최대 HP에 맞춰 남은 체력 비율을 올림해 기절 상태와 생존을 유지한다. 진행 중이던 관장전은 이전 출전 기록이 없어 현재 전투 중인 멤버부터 집계한다. 새로 저장한 버전 2 데이터는 구버전 앱에서 열 수 없다.
 
 ## 처음부터 다시 시작하기
 
@@ -78,6 +86,7 @@ fvm flutter test
 - `lib/game.dart`에 탐험, 파티, 전투, 도감, 진화와 재도전 규칙이 있다. 종료 중 탐험은 최대 8시간까지 반영한다.
 - `lib/storage.dart`에서 진행 상태와 도트를 SQLite에 따로 저장한다. PNG를 검사한 뒤 일괄 반영하며 최근 사용한 이미지 32장의 원본 바이트를 메모리에 보관한다.
 - `lib/main.dart`, `lib/dashboard.dart`, `lib/screens.dart`, `lib/collection.dart`, `lib/images.dart`에서 게임 화면과 도트 관리를 제공한다. `lib/sprite.dart`는 원본 파일을 변경하지 않고 외곽과 연결된 흰 배경을 화면에서 가린다. 윤곽 안쪽의 빈틈은 `lib/sprite_gaps.dart`에 기록한 좌표에서 이어지는 흰색만 투명하게 처리한다. 일반과 이로치에 같은 마스크를 원본 크기에서 적용한 뒤 확대한다. 직접 등록한 이미지에는 적용하지 않는다.
-- [PokéAPI 데이터](https://github.com/PokeAPI/pokeapi/tree/acf7a9d3a061c6865648e8dc6ce970ae664962fc/data/v2/csv)에서 가져온 한국어 이름·기본 타입·전설 및 환상 구분·진화 관계를 사용한다. 출현 구역 배치와 능력치는 테스트용이다. 현재 진화는 추가 조건이 없는 단일 레벨 진화만 지원한다.
+- [PokéAPI 데이터](https://github.com/PokeAPI/pokeapi/tree/acf7a9d3a061c6865648e8dc6ce970ae664962fc/data/v2/csv)에서 가져온 한국어 이름·기본 타입·전설 및 환상 구분·진화 관계를 사용한다. 출현 구역 배치와 공통 기술의 위력은 테스트용이다. 현재 진화는 추가 조건이 없는 단일 레벨 진화만 지원한다.
 - `lib/catalog.dart`와 `assets/partners/`는 빌드에 포함된다. 카탈로그 재생성 시 위 CSV 경로의 pokemon_species, pokemon_species_names, pokemon_types, type_names, pokemon_evolution CSV를 `.cache/dex/`에 놓고 `python3 tools/catalog.py <ZIP경로>`와 `fvm dart format lib/catalog.dart`를 실행한다. 이 과정은 일반 빌드에는 필요 없다.
+- [능력치 데이터](lib/stat_data.dart)는 위와 같은 PokéAPI 커밋의 `pokemon_stats.csv`, `pokemon_stats_past.csv`, `natures.csv`, `nature_names.csv`를 `.cache/dex/`에 두고 `python3 tools/stats.py`로 재생성한다. 493종 기본 모습의 [종족값](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_base_stats_%28Generation_IV%29)과 [쓰러뜨렸을 때 주는 노력치](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_effort_value_yield_in_Generation_IV)를 4세대 자료와 대조했다. 과거 종족값은 해당 값이 적용된 마지막 세대를 기준으로 되돌린다. 노력치는 현재 표와 다른 야도킹의 특수방어만 과거 값 3을 사용한다.
 - 관장전은 한 마리씩 출전하는 간이 규칙이다. 상세 상성, 개별 기술과 특성, 바탕화면 펫과 트레이, 설치 패키지 제작은 남아 있다. 목표 사양은 [기획서](PLAN.md)에 정리했다.
