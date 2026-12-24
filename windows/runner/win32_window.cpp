@@ -53,34 +53,87 @@ void EnableFullDpiSupportIfAvailable(HWND hwnd) {
   FreeLibrary(user32_module);
 }
 
-// The Win32 host of a Flutter texture is opaque. Cut the native window
-// to the same contour as ShellOutline so clicks outside reach the desktop.
-void ApplyShellRegion(HWND hwnd, int width, int height) {
-  if (width <= 0 || height <= 0) return;
-  HDC dc = CreateCompatibleDC(nullptr);
-  if (!dc) return;
-  auto x = [width](int v) { return MulDiv(v, width, 430); };
-  auto y = [height](int v) { return MulDiv(v, height, 670); };
-  const POINT right[] = {{x(423), 0}, {width, y(7)}, {width, y(22)}};
-  const POINT bottom[] = {
-      {width, y(644)}, {x(421), y(652)}, {x(402), y(655)},
-      {x(298), y(675)}, {x(132), y(675)}, {x(28), y(655)},
-      {x(9), y(652)}, {0, y(644)}, {0, y(625)}};
-  const POINT left[] = {{0, y(7)}, {x(7), 0}, {x(22), 0}};
-  BeginPath(dc);
-  MoveToEx(dc, x(22), 0, nullptr);
-  LineTo(dc, x(408), 0);
-  PolyBezierTo(dc, right, 3);
-  LineTo(dc, width, y(625));
-  PolyBezierTo(dc, bottom, 9);
-  LineTo(dc, 0, y(22));
-  PolyBezierTo(dc, left, 3);
-  CloseFigure(dc);
-  EndPath(dc);
-  HRGN region = PathToRegion(dc);
-  DeleteDC(dc);
-  // The system owns a successfully applied region.
-  if (region && !SetWindowRgn(hwnd, region, TRUE)) DeleteObject(region);
+// Let DWM blend Flutter's premultiplied edge pixels with the desktop.
+bool EnableShellAlpha(HWND hwnd) {
+  HRGN empty = CreateRectRgn(0, 0, 0, 0);
+  if (!empty) return false;
+  DWM_BLURBEHIND blur{};
+  blur.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
+  blur.fEnable = TRUE;
+  blur.hRgnBlur = empty;
+  const HRESULT result = DwmEnableBlurBehindWindow(hwnd, &blur);
+  DeleteObject(empty);
+  return SUCCEEDED(result);
+}
+
+// A region can only include or exclude whole pixels. Keep every pixel
+// intersecting ShellOutline, so DWM can blend the partially covered ones.
+// The left edge is monotone within each cubic. Mirror it for the right edge.
+double ShellInset(double y) {
+  if (y >= 22 && y <= 625) return 0;
+
+  struct Cubic {
+    double a, b, c, d;
+    double At(double t) const {
+      const double s = 1 - t;
+      return s * s * (s * a + 3 * t * b) + t * t * (3 * s * c + t * d);
+    }
+  };
+  struct Edge {
+    Cubic x, y;
+  };
+  constexpr Edge top{{22, 7, 0, 0}, {0, 0, 7, 22}};
+  constexpr Edge corner{{0, 0, 9, 28}, {625, 644, 652, 655}};
+  // Left half of the bottom curve, split at its midpoint.
+  constexpr Edge base{{28, 80, 147.5, 215}, {655, 665, 670, 670}};
+  const Edge& edge = y < 22 ? top : (y < 655 ? corner : base);
+  double lo = 0, hi = 1;
+  for (int i = 0; i < 24; ++i) {
+    const double mid = (lo + hi) / 2;
+    if (edge.y.At(mid) < y) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return edge.x.At((lo + hi) / 2);
+}
+
+HRGN CreateShellRegion(int width, int height, bool alpha) {
+  if (width <= 0 || height <= 0) return nullptr;
+  HRGN region = CreateRectRgn(0, 0, 0, 0);
+  if (!region) return nullptr;
+  HRGN band = CreateRectRgn(0, 0, 0, 0);
+  if (!band) {
+    DeleteObject(region);
+    return nullptr;
+  }
+
+  const double scale_y = 670.0 / height;
+  // Allow for subpixel rounding of the path by the rasterizer. A fraction
+  // of a pixel in Y matters especially along the nearly flat bottom edge.
+  constexpr double tolerance = 1.0 / 16;
+  int start = 0, inset = 0;
+  for (int row = 0; row < height; ++row) {
+    // For alpha, sample the wider end of the pixel row. Without a compositor,
+    // clip to pixel centers instead so there is no opaque fringe.
+    const bool top = row * scale_y < 22;
+    const double sample = alpha ? (top ? 1 + tolerance : -tolerance) : 0.5;
+    const double x = ShellInset((row + sample) * scale_y) * width / 430.0;
+    const int next = static_cast<int>(x + (alpha ? -tolerance : 0.5));
+    if (next != inset) {
+      if (row > start) {
+        SetRectRgn(band, inset, start, width - inset, row);
+        CombineRgn(region, region, band, RGN_OR);
+      }
+      start = row;
+      inset = next;
+    }
+  }
+  SetRectRgn(band, inset, start, width - inset, height);
+  CombineRgn(region, region, band, RGN_OR);
+  DeleteObject(band);
+  return region;
 }
 
 }  // namespace
@@ -185,6 +238,7 @@ bool Win32Window::Create(const std::wstring& title,
   }
 
   UpdateTheme(window);
+  UpdateShell(true);
 
   return OnCreate();
 }
@@ -239,11 +293,7 @@ Win32Window::MessageHandler(HWND hwnd,
     }
     case WM_SIZE: {
       RECT rect = GetClientArea();
-      if (wparam != SIZE_MINIMIZED &&
-          (rect.right != region_size_.cx || rect.bottom != region_size_.cy)) {
-        region_size_ = {rect.right, rect.bottom};
-        ApplyShellRegion(hwnd, rect.right, rect.bottom);
-      }
+      if (wparam != SIZE_MINIMIZED) UpdateShell(false);
       if (child_content_ != nullptr) {
         // Size and position the child window.
         MoveWindow(child_content_, rect.left, rect.top, rect.right - rect.left,
@@ -258,12 +308,33 @@ Win32Window::MessageHandler(HWND hwnd,
       }
       return 0;
 
+    case WM_DWMCOMPOSITIONCHANGED:
+      UpdateShell(true);
+      return 0;
+
     case WM_DWMCOLORIZATIONCOLORCHANGED:
       UpdateTheme(hwnd);
       return 0;
   }
 
   return DefWindowProc(window_handle_, message, wparam, lparam);
+}
+
+void Win32Window::UpdateShell(bool reset_composition) {
+  const RECT frame = GetClientArea();
+  if (reset_composition) {
+    shell_alpha_ = EnableShellAlpha(window_handle_);
+  } else if (frame.right == region_size_.cx && frame.bottom == region_size_.cy) {
+    return;
+  }
+  HRGN region = CreateShellRegion(frame.right, frame.bottom, shell_alpha_);
+  if (!region) return;
+  // Cache the size before SetWindowRgn, which can re-enter WM_SIZE.
+  region_size_ = {frame.right, frame.bottom};
+  if (!SetWindowRgn(window_handle_, region, TRUE)) {
+    DeleteObject(region);  // The system takes ownership only on success.
+    region_size_ = {};
+  }
 }
 
 void Win32Window::Destroy() {

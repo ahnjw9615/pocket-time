@@ -5,8 +5,10 @@
 #include <flutter/standard_method_codec.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdlib>
 #include <optional>
+#include <vector>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -50,12 +52,21 @@ bool FlutterWindow::OnCreate() {
         ReleaseCapture();
         PostMessage(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, MAKELPARAM(pt.x, pt.y));
       }
-    } else if (method == "beginResize") {
-      GetWindowRect(hwnd, &resize_frame_);
-      GetCursorPos(&resize_start_);
-    } else if (method == "resize") {
-      POINT pt{};
-      GetCursorPos(&pt);
+    } else if (method == "beginResize" || method == "resize") {
+      // Resizing anchors the top left. Use physical client coordinates at
+      // event time, even if the mouse has moved again before this call.
+      const auto* point = std::get_if<std::vector<int32_t>>(call.arguments());
+      if (!point || point->size() != 2) {
+        result->Error("invalid_position", "Expected a pair of coordinates");
+        return;
+      }
+      const POINT pt{(*point)[0], (*point)[1]};
+      if (method == "beginResize") {
+        GetWindowRect(hwnd, &resize_frame_);
+        resize_start_ = pt;
+        result->Success();
+        return;
+      }
       const int dx = pt.x - resize_start_.x;
       const int dy = pt.y - resize_start_.y;
       const int delta = std::abs(dx) > std::abs(dy) ? MulDiv(dx, 670, 430) : dy;

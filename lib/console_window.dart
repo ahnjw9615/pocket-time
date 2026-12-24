@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +24,7 @@ class ConsoleWindow extends StatelessWidget {
           height: 670,
           child: ClipPath(
             clipper: const ShellOutline(),
+            clipBehavior: Clip.antiAliasWithSaveLayer,
             child: Stack(
               children: [
                 Positioned(
@@ -64,6 +67,15 @@ class WindowDragArea extends StatelessWidget {
   const WindowDragArea({super.key, required this.child, this.resize = false});
   final Widget child;
   final bool resize;
+
+  void _resize(BuildContext context, String method, PointerEvent event) {
+    final point = event.position * View.of(context).devicePixelRatio;
+    _channel.invokeMethod<void>(
+      method,
+      Int32List.fromList([point.dx.round(), point.dy.round()]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => MouseRegion(
     cursor: resize
@@ -72,13 +84,16 @@ class WindowDragArea extends StatelessWidget {
     child: Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: (event) {
-        if (event.buttons == 1) {
-          _channel.invokeMethod<void>(resize ? 'beginResize' : 'drag');
+        if (event.buttons != 1) return;
+        if (resize) {
+          _resize(context, 'beginResize', event);
+        } else {
+          _channel.invokeMethod<void>('drag');
         }
       },
       onPointerMove: resize
           ? (event) {
-              if (event.buttons == 1) _channel.invokeMethod<void>('resize');
+              if (event.buttons == 1) _resize(context, 'resize', event);
             }
           : null,
       child: child,
