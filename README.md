@@ -14,6 +14,15 @@ macOS와 Windows용 Flutter 데스크톱 게임 프로토타입이다. 작업하
 
 집중 타이머를 끝내면 1분당 3pt를 추가로 받는다. 홈 그래프는 완료한 날을 기준으로 최근 7일의 집중 시간을 보여준다. 막대 위에 마우스를 올리면 분 단위로 확인할 수 있다. 이전 저장본은 완료 횟수에 25분을 곱해 누적 시간을 복원한다. 일별 그래프와 연속 일수는 업데이트 이후 기록부터 계산한다.
 
+## 탐험 지도와 연구소
+
+홈의 지역 이름을 누르면 [탐험 지도](design/screens/map.png)가 열린다. 관동·성도·호연·신오는 처음부터 이동할 수 있다. 각 지방의 첫 구역 외에 해당 지방의 배지 하나당 한 구역씩 열린다. 이전 세이브의 지방, 구역 순번과 적립 시간은 유지된다.
+
+- 구역당 10종의 실루엣과 등록 수, 주요 타입을 보여준다. 도트 위에 마우스를 올리면 다음 일반 야생 조우에서의 출현 확률이 표시된다. 포획 성공률은 배틀에서 볼을 고를 때 확인한다.
+- 원작의 여러 장소를 대표 지점별로 묶었다. 시간대와 낚시 등 원작 조건은 통합했다. [36구역 출현표](docs/ENCOUNTERS.md)와 [종별 원작 장소 대조표](docs/ENCOUNTER_SOURCES.csv)에는 미발견 종의 이름도 나온다.
+- **배틀 → 연구소**에서 지방 배지 2개부터 해당 지방의 스타팅 3종, 4개부터 추가 후보까지 만난다. 열린 후보 중 한 마리가 무작위로 나타나며 조우권 1장을 쓴다. 직접 볼을 던져 잡는다. 첫 무료 야생 조우와 별개다.
+- 물방울이 있는 구역에서는 빈티나의 아름다움이 오른다. 신오의 영원의숲, 천관산, 217번도로에서는 해당 지역의 진화 조건을 충족할 수 있다.
+
 ## 파티에서 능력치 확인하기
 
 파티에서 한 마리를 누르면 [상세 화면](design/screens/stats.png)에 종족값, 개체값, 노력치, 실제 능력치가 나란히 표시된다. 빨간 ↑는 성격으로 10% 오른 항목이고 파란 ↓는 10% 내린 항목이다. 성격 25종 가운데 5종은 보정이 없다. 도트의 모습만 바꾸면 능력치는 그대로다.
@@ -95,8 +104,9 @@ fvm flutter test
 - `lib/game.dart`에 탐험, 파티, 전투, 도감, 진화와 재도전 규칙이 있다. 종료 중 탐험은 최대 8시간까지 반영한다.
 - `lib/storage.dart`에서 진행 상태와 도트를 SQLite에 따로 저장한다. PNG를 검사한 뒤 일괄 반영하며 최근 사용한 이미지 32장의 원본 바이트를 메모리에 보관한다.
 - `lib/main.dart`, `lib/dashboard.dart`, `lib/screens.dart`, `lib/collection.dart`, `lib/images.dart`에서 게임 화면과 도트 관리를 제공한다. `lib/sprite.dart`는 원본 파일을 변경하지 않고 외곽과 연결된 흰 배경을 화면에서 가린다. 윤곽 안쪽의 빈틈은 `lib/sprite_gaps.dart`에 기록한 좌표에서 이어지는 흰색만 투명하게 처리한다. 일반과 이로치에 같은 마스크를 원본 크기에서 적용한 뒤 확대한다. 직접 등록한 이미지에는 적용하지 않는다.
-- [PokéAPI 데이터](https://github.com/PokeAPI/pokeapi/tree/acf7a9d3a061c6865648e8dc6ce970ae664962fc/data/v2/csv)에서 가져온 한국어 이름·기본 타입·전설 및 환상 구분·진화 관계를 사용한다. 출현 구역 배치와 공통 기술의 위력은 테스트용이다. 진화는 1~4세대 기본 모습 기준이며 추가 모습은 표시용이다.
+- [PokéAPI 데이터](https://github.com/PokeAPI/pokeapi/tree/acf7a9d3a061c6865648e8dc6ce970ae664962fc/data/v2/csv)에서 가져온 한국어 이름·기본 타입·전설 및 환상 구분·진화 관계를 사용한다. 일반 야생 출현 종은 버전별 출현 기록에서 선정했다. 공통 기술의 위력은 테스트용이다. 진화는 1~4세대 기본 모습 기준이며 추가 모습은 표시용이다.
 - `lib/catalog.dart`와 `assets/partners/`는 빌드에 포함된다. 카탈로그 재생성 시 위 CSV 경로의 pokemon_species, pokemon_species_names, pokemon_types, type_names CSV를 `.cache/dex/`에 놓고 `python3 tools/catalog.py <ZIP경로>`와 `fvm dart format lib/catalog.dart`를 실행한다. 이 과정은 일반 빌드에는 필요 없다.
+- [야생 출현표](lib/region_data.dart)는 같은 커밋의 `encounters.csv`, `encounter_slots.csv`, `locations.csv`, `location_areas.csv`, `pokemon_species.csv`, `pokemon_species_names.csv`를 `.cache/dex/`에 두고 `python3 tools/regions.py`로 검증하고 재생성한다. 출현표 문서와 원작 대조표도 함께 갱신된다. 일반 빌드와 플레이에는 CSV가 필요 없다.
 - [진화 데이터](lib/evolution_data.dart)는 같은 커밋의 `pokemon_species.csv`, `pokemon_evolution.csv`, `pokemon_moves.csv`, `move_names.csv`, `item_names.csv`를 `.cache/dex/`에 두고 `python3 tools/evolutions.py`로 재생성한다. [진화 조건과 도구 처리](lib/evolution.dart)는 [진화 테스트](test/evolution_test.dart)에서 검증한다.
 - [능력치 데이터](lib/stat_data.dart)는 위와 같은 PokéAPI 커밋의 `pokemon_stats.csv`, `pokemon_stats_past.csv`, `natures.csv`, `nature_names.csv`를 `.cache/dex/`에 두고 `python3 tools/stats.py`로 재생성한다. 493종 기본 모습의 [종족값](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_base_stats_%28Generation_IV%29)과 [쓰러뜨렸을 때 주는 노력치](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_effort_value_yield_in_Generation_IV)를 4세대 자료와 대조했다. 과거 종족값은 해당 값이 적용된 마지막 세대를 기준으로 되돌린다. 노력치는 현재 표와 다른 야도킹의 특수방어만 과거 값 3을 사용한다.
 - 관장전은 한 마리씩 출전하는 간이 규칙이다. 상세 상성, 개별 기술과 특성, 바탕화면 펫과 트레이, 설치 패키지 제작은 남아 있다. 목표 사양은 [기획서](PLAN.md)에 정리했다.
