@@ -607,8 +607,7 @@ extension _Screens on _ConsoleState {
                     tap: m.hp == 0 || i == g.active
                         ? null
                         : () => act(() {
-                            g.active = i;
-                            g.counter('교체했어');
+                            g.switchTo(i);
                             page = '';
                           }),
                   ),

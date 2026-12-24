@@ -48,6 +48,20 @@ void main() {
     }
     await tap('파티');
     await tap('이상해씨');
+    final starter = game.party.first;
+    expect(find.text('성격  ${starter.natureName}'), findsOneWidget);
+    for (final title in ['종족값', '개체값', '노력치', '실제']) {
+      expect(find.text(title), findsOneWidget);
+    }
+    for (final stat in Stat.values) {
+      final arrow = switch (starter.natureEffect(stat)) {
+        1 => '↑',
+        -1 => '↓',
+        _ => '',
+      };
+      expect(find.text(stat.label), findsWidgets);
+      expect(find.text('${starter.stat(stat)}$arrow'), findsWidgets);
+    }
     await tap('파티로');
     await tap('보관함  ›');
     await tap('돌아가기');

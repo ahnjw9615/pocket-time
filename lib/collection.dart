@@ -308,6 +308,77 @@ extension _Collection on _ConsoleState {
     ],
   );
 
+  Widget statTable(Member m) {
+    const colors = [
+      Color(0xffff646b),
+      Color(0xffffa56b),
+      Color(0xffffe18a),
+      Color(0xff91b2ff),
+      Color(0xff80d482),
+      Color(0xffff81a8),
+    ];
+    Widget cell(String text, {Color color = muted, double size = 11}) =>
+        SizedBox(
+          width: 43,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: label(text, size: size, color: color),
+          ),
+        );
+
+    Widget row(Stat stat) {
+      final i = stat.index;
+      final value = m.stat(stat);
+      final effect = m.natureEffect(stat);
+      final tint = switch (effect) {
+        1 => red,
+        -1 => mint,
+        _ => Colors.white,
+      };
+      return SizedBox(
+        height: 20,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 61,
+              child: label(stat.label, size: 12, color: tint),
+            ),
+            Expanded(child: bar(m.base[i] / 255, color: colors[i], height: 6)),
+            cell('${m.base[i]}'),
+            cell('${m.iv[i]}'),
+            cell('${m.ev[i]}'),
+            cell(
+              '$value${effect > 0
+                  ? "↑"
+                  : effect < 0
+                  ? "↓"
+                  : ""}',
+              color: tint,
+              size: 13,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return tile(
+      Column(
+        children: [
+          Row(
+            children: [
+              label('능력치', size: 13),
+              const Spacer(),
+              for (final title in ['종족값', '개체값', '노력치', '실제']) cell(title),
+            ],
+          ),
+          gap(5),
+          for (final stat in Stat.values) row(stat),
+        ],
+      ),
+      pad: 10,
+    );
+  }
+
   Widget stats(Member m) {
     final progress = m.xp % Member.levelCost;
     return ListView(
@@ -356,70 +427,16 @@ extension _Collection on _ConsoleState {
         ],
         Row(
           children: [
+            label('성격  ${m.natureName}', size: 12),
+            const Spacer(),
             label('친밀도  ${(m.bond ~/ 1800).clamp(0, 255)}', size: 12),
             const Spacer(),
-            label('공격 노력치  ${m.effort}', size: 12),
+            label('노력치  ${m.totalEv} / 510', size: 12),
           ],
         ),
-        gap(10),
-        tile(
-          Column(
-            children: [
-              Row(
-                children: [
-                  label('개체값', size: 13),
-                  const Spacer(),
-                  label('최대 31', size: 10, color: muted),
-                ],
-              ),
-              gap(5),
-              for (final (i, stat) in [
-                'HP',
-                '공격',
-                '방어',
-                '특수공격',
-                '특수방어',
-                '스피드',
-              ].indexed)
-                SizedBox(
-                  height: 17,
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 62,
-                        child: label(stat, size: 11, color: muted),
-                      ),
-                      Expanded(
-                        child: bar(
-                          m.iv[i] / 31,
-                          height: 6,
-                          color: Color(
-                            [
-                              0xffff646b,
-                              0xffffa56b,
-                              0xffffe18a,
-                              0xff91b2ff,
-                              0xff80d482,
-                              0xffff81a8,
-                            ][i],
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 28,
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: label('${m.iv[i]}', size: 11),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          pad: 10,
-        ),
-        gap(10),
+        gap(9),
+        statTable(m),
+        gap(9),
         if (g.enemy != null) ...[
           label('배틀을 마치면 파티를 바꿀 수 있어.', color: gold, size: 12),
           gap(7),

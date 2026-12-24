@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'catalog.dart';
+import 'stat_data.dart';
 
 const speciesCount = 493;
 const regions = ['관동', '성도', '호연', '신오'];
@@ -33,23 +34,70 @@ List<int> pool(int region, int area) => [
     if (rankOf(i) == 0) i,
 ];
 
+enum Stat {
+  hp('HP'),
+  attack('공격'),
+  defense('방어'),
+  spAttack('특수공격'),
+  spDefense('특수방어'),
+  speed('스피드');
+
+  const Stat(this.label);
+  final String label;
+}
+
 class Member {
-  Member(this.id, this.shiny, this.xp, this.iv) : pp = [...maxPp];
+  Member(this.id, this.shiny, this.xp, this.iv, {this.nature = 0})
+    : pp = [...maxPp],
+      ev = List.filled(6, 0);
   factory Member.roll(int id, Random rng, {int level = 1, bool wild = true}) =>
       Member(
         id,
         wild && rng.nextInt(256) == 0,
         (level - 1) * levelCost,
         List.generate(6, (_) => rng.nextInt(32)),
+        nature: rng.nextInt(natures.length),
       );
   static const levelCost = 168 * 3600 * 2 ~/ 99;
   int id, xp;
   final bool shiny;
-  final List<int> iv;
+  final int nature;
+  final List<int> iv, ev;
   List<int> pp;
-  int damage = 0, bond = 0, effort = 0;
+  int damage = 0, bond = 0;
   int get level => min(100, 1 + xp ~/ levelCost);
-  int get maxHp => 32 + level * 3 + iv[0] ~/ 4;
+  String get natureName => natures[nature].name;
+  List<int> get base => speciesStats[id].base;
+  int get totalEv => ev.fold(0, (sum, value) => sum + value);
+
+  int natureEffect(Stat stat) {
+    final n = natures[nature];
+    if (n.up == n.down) return 0;
+    if (n.up == stat.index) return 1;
+    if (n.down == stat.index) return -1;
+    return 0;
+  }
+
+  int stat(Stat stat) {
+    final i = stat.index;
+    final scaled = (2 * base[i] + iv[i] + ev[i] ~/ 4) * level ~/ 100;
+    if (stat == Stat.hp) return id == 292 ? 1 : scaled + level + 10;
+    return (scaled + 5) * (10 + natureEffect(stat)) ~/ 10;
+  }
+
+  void train(int defeatedId) {
+    final fainted = hp == 0;
+    final gains = speciesStats[defeatedId].yieldEv;
+    var remaining = 510 - totalEv;
+    for (int i = 0; i < gains.length && remaining > 0; i++) {
+      final gain = min(remaining, min(gains[i], 255 - ev[i]));
+      ev[i] += gain;
+      remaining -= gain;
+    }
+    if (fainted) damage = maxHp;
+  }
+
+  int get maxHp => stat(Stat.hp);
   int get hp => max(0, maxHp - damage);
   bool get hurt =>
       damage > 0 || List.generate(4, (i) => pp[i] != maxPp[i]).any((v) => v);
@@ -69,9 +117,10 @@ class Member {
     'damage': damage,
     'pp': pp,
     'bond': bond,
-    'effort': effort,
+    'nature': nature,
+    'ev': ev,
   };
-  Member.read(Map<String, dynamic> m)
+  Member.read(Map<String, dynamic> m, {required bool legacy})
     : id = m['id'],
       shiny = m['shiny'],
       xp = m['xp'],
@@ -79,7 +128,16 @@ class Member {
       pp = List<int>.from(m['pp']),
       damage = m['damage'],
       bond = m['bond'],
-      effort = m['effort'];
+      nature = legacy ? 0 : m['nature'],
+      ev = legacy
+          ? [0, m['effort'] as int, 0, 0, 0, 0]
+          : List<int>.from(m['ev']) {
+    if (legacy) {
+      // Preserve the old HP fraction, including knockouts and survivors at 1 HP.
+      final oldMax = 32 + level * 3 + iv[0] ~/ 4;
+      damage = min(oldMax, damage) * maxHp ~/ oldMax;
+    }
+  }
 }
 
 class Game {
@@ -144,6 +202,7 @@ class Game {
   final retries = <int, int>{};
   final fixed = <int, Member>{};
   final completed = <int>{};
+  final _gymParticipants = <int>{};
   bool get playing => party.isNotEmpty;
   bool get wiped => party.every((m) => m.hp == 0);
   int get fee => wiped && points < 20 ? 0 : 20;
@@ -295,6 +354,7 @@ class Game {
     gym = trainer;
     special = target != null;
     active = party.indexWhere((m) => m.hp > 0);
+    if (gym) _gymParticipants.add(active);
     register(enemy!);
     message = trainer ? '관장에게 도전했어!' : '야생 ${enemy!.name} 등장!';
   }
@@ -311,6 +371,7 @@ class Game {
       }
     }
     enemy = null;
+    _gymParticipants.clear();
     special = gym = false;
     active = 0;
     message = text;
@@ -320,10 +381,26 @@ class Game {
     if (enemy != null) finish('배틀을 종료했어.');
   }
 
+  void switchTo(int slot) {
+    if (enemy == null || slot == active || party[slot].hp == 0) return;
+    active = slot;
+    if (gym) _gymParticipants.add(active);
+    counter('교체했어');
+  }
+
+  // Temporary common moves. Use the matching offensive and defensive stats.
+  int _hit(Member attacker, Member target, int power, {bool special = false}) {
+    final offense = attacker.stat(special ? Stat.spAttack : Stat.attack);
+    final defense = target.stat(special ? Stat.spDefense : Stat.defense);
+    final raw =
+        (2 * attacker.level ~/ 5 + 2) * power * offense ~/ defense ~/ 50 + 2;
+    return max(1, raw * (85 + rng.nextInt(16)) ~/ 100);
+  }
+
   void counter(String text) {
     turn++;
     final m = party[active];
-    final hit = 4 + enemy!.level + rng.nextInt(4);
+    final hit = _hit(enemy!, m, 40);
     m.damage = min(m.maxHp, m.damage + hit);
     message = '$text  ·  HP −$hit';
     if (m.hp == 0) {
@@ -332,6 +409,7 @@ class Game {
         return;
       }
       active = party.indexWhere((v) => v.hp > 0);
+      if (gym) _gymParticipants.add(active);
       message = '${party[active].name} 출전!';
     }
   }
@@ -350,14 +428,18 @@ class Game {
       counter('체력 회복');
       return;
     }
-    final power = [8, 5, 13][index] + m.level + m.iv[1] ~/ 6 + m.effort ~/ 32;
-    final hit = min(foe.hp - (index == 1 ? 1 : 0), power + rng.nextInt(5));
+    final hit = min(
+      foe.hp - (index == 1 ? 1 : 0),
+      _hit(m, foe, const [50, 30, 65][index], special: index == 2),
+    );
     foe.damage += hit;
     if (foe.hp > 0) {
       counter('${moves[index]} $hit 피해');
       return;
     }
-    m.effort = min(252, m.effort + 2);
+    for (final (slot, member) in party.indexed) {
+      if (!gym || _gymParticipants.contains(slot)) member.train(foe.id);
+    }
     m.xp = min(99 * Member.levelCost, m.xp + 360);
     if (gym) badges[region]++;
     finish(
@@ -388,7 +470,8 @@ class Game {
   }
 
   String encode() => jsonEncode({
-    'version': 1,
+    'version': 2,
+    'gymParticipants': _gymParticipants.toList(),
     'last': last,
     'region': region,
     'area': area,
@@ -424,10 +507,15 @@ class Game {
   });
   factory Game.read(String text) {
     final m = jsonDecode(text) as Map<String, dynamic>;
-    if (m['version'] != 1) throw const FormatException('지원하지 않는 저장 버전');
+    final legacy = m['version'] == 1;
+    if (!legacy && m['version'] != 2) {
+      throw const FormatException('지원하지 않는 저장 버전');
+    }
+    Member member(Map<String, dynamic> data) =>
+        Member.read(data, legacy: legacy);
     List<int> ints(String key) => List<int>.from(m[key]);
     List<Member> members(String key) =>
-        (m[key] as List).map((v) => Member.read(v)).toList();
+        (m[key] as List).map((v) => member(v)).toList();
     final g = Game(m['last'])
       ..region = m['region']
       ..area = m['area']
@@ -451,12 +539,15 @@ class Game {
       ..balls = ints('balls')
       ..party = members('party')
       ..box = members('box')
-      ..enemy = m['enemy'] == null ? null : Member.read(m['enemy'])
+      ..enemy = m['enemy'] == null ? null : member(m['enemy'])
       ..seen.addAll(ints('seen'))
       ..caught.addAll(ints('caught'))
       ..seenShiny.addAll(ints('seenShiny'))
       ..caughtShiny.addAll(ints('caughtShiny'))
       ..completed.addAll(ints('completed'));
+    if (g.gym) {
+      g._gymParticipants.addAll(legacy ? [g.active] : ints('gymParticipants'));
+    }
     for (final e in (m['focusDays'] as Map? ?? {}).entries) {
       g.focusDays[int.parse(e.key)] = e.value;
     }
