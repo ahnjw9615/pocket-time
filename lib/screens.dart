@@ -272,7 +272,15 @@ extension _Screens on _ConsoleState {
                 Row(
                   children: [
                     if (opponent) ...[
-                      label(g.gym ? '관장' : '야생', color: muted, size: 11),
+                      label(
+                        g.match != null
+                            ? '${g.match!.leader.name}  ${g.match!.remaining}/${g.match!.capacity}'
+                            : g.gym
+                            ? '관장'
+                            : '야생',
+                        color: muted,
+                        size: 11,
+                      ),
                       gap(5),
                     ],
                     Flexible(child: label(m.name, size: 14)),
@@ -375,6 +383,7 @@ extension _Screens on _ConsoleState {
     Widget sideCard(Member m, BattleSide side, bool opponent) {
       final effects = [
         if (m.held != null) m.held!.label,
+        if (opponent && g.match?.item != null) g.match!.item!.label,
         if (m.status != Status.healthy) m.status.label,
         ...side.labels,
       ];
@@ -431,6 +440,14 @@ extension _Screens on _ConsoleState {
                 ],
               ),
               gap(10),
+              if (g.match case final match?) ...[
+                label(
+                  '${match.leader.name} 관장  ·  ${match.leader.tactic}',
+                  size: 11,
+                  color: mint,
+                ),
+                gap(),
+              ],
               sideCard(g.enemy!, field.opponent, true),
               gap(7),
               sideCard(g.party[g.active], field.player, false),
@@ -463,6 +480,14 @@ extension _Screens on _ConsoleState {
   Widget battle() {
     final foe = g.enemy;
     if (foe == null) {
+      if (page == 'gyms') return gymPreview();
+      if (page == 'badges') return badgeCase();
+      if (page == 'badgeArt') return badgeEditor();
+      if (page == 'roster') return gymRoster();
+      if (page == 'lineup') return gymLineup();
+      if (page == 'gymResult' && g.gymResult != null) {
+        return gymResult(g.gymResult!);
+      }
       if (page == 'research') return research();
       if (page == 'special') {
         return Column(
@@ -545,16 +570,23 @@ extension _Screens on _ConsoleState {
             child: Icon(Icons.catching_pokemon_rounded, size: 48, color: mint),
           ),
           gap(10),
-          Center(
-            child: label(
-              g.wiped
-                  ? '파티가 모두 지쳤어.'
-                  : g.message.isEmpty
-                  ? '야생 포켓몬을 만나러 가자!'
-                  : g.message,
-              size: 14,
+          if (g.gymResult?.leader.region == g.region)
+            click(
+              Center(child: label('${g.message}  ›', size: 14, color: mint)),
+              () => sub('gymResult'),
+              tip: '지난 관장전 결과',
+            )
+          else
+            Center(
+              child: label(
+                g.wiped
+                    ? '파티가 모두 지쳤어.'
+                    : g.message.isEmpty
+                    ? '야생 포켓몬을 만나러 가자!'
+                    : g.message,
+                size: 14,
+              ),
             ),
-          ),
           gap(8),
           Center(
             child: label(
@@ -596,11 +628,9 @@ extension _Screens on _ConsoleState {
                     Expanded(
                       child: button(
                         g.badges[g.region] == 8
-                            ? '체육관 완료'
+                            ? '체육관  ·  재대결'
                             : '체육관  ·  ${g.badges[g.region] + 1}번째 관장',
-                        g.wiped || g.badges[g.region] == 8
-                            ? null
-                            : () => act(() => g.encounter(trainer: true)),
+                        () => openGyms(),
                         height: 34,
                       ),
                     ),
@@ -635,6 +665,7 @@ extension _Screens on _ConsoleState {
         ],
       );
     }
+    if (page == 'teams' && g.gym) return gymTeams();
     if (page == 'battleInfo') return battleInfo();
     if (page == 'switch') {
       return Column(
@@ -644,11 +675,11 @@ extension _Screens on _ConsoleState {
           Expanded(
             child: ListView(
               children: [
-                for (final (i, m) in g.party.indexed)
+                for (final i in g.combatSlots)
                   memberRow(
-                    m,
+                    g.party[i],
                     chosen: g.active == i,
-                    tap: m.hp == 0 || i == g.active
+                    tap: g.party[i].hp == 0 || i == g.active
                         ? null
                         : () => act(() {
                             g.switchTo(i);
@@ -678,7 +709,12 @@ extension _Screens on _ConsoleState {
                 child: click(
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: label(g.message, size: 12),
+                    child: label(
+                      moveDex[g.field.opponent.pending]?.charge == true
+                          ? '상대 ${moveDex[g.field.opponent.pending]!.name} 준비 중'
+                          : g.message,
+                      size: 12,
+                    ),
                   ),
                   () => sub('battleInfo'),
                   tip: g.message,
@@ -819,11 +855,13 @@ extension _Screens on _ConsoleState {
             children: [
               Expanded(
                 flex: 4,
-                child: button(
-                  '볼 던지기',
-                  g.gym || g.lockedTurn ? null : () => sub('balls'),
-                  primary: true,
-                ),
+                child: g.gym
+                    ? button('출전 현황', () => sub('teams'))
+                    : button(
+                        '볼 던지기',
+                        g.lockedTurn ? null : () => sub('balls'),
+                        primary: true,
+                      ),
               ),
               gap(),
               Expanded(

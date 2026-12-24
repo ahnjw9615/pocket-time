@@ -7,6 +7,18 @@ import 'battle_fixture.dart';
 
 void main() {
   Game start() => Game(0, random: Random(11))..start(0, 0);
+  test('A clinic prompt does not persist after recovery or migration', () {
+    final g = start()..message = '모두 지쳤어. 센터에서 치료해 줘.';
+    final next = Game.read(g.encode());
+    expect(next.message, isEmpty);
+    next.enemy = battler(25, [98], level: 80);
+    next.attack(0);
+    expect(next.wiped, isTrue);
+    next.heal();
+    expect(next.wiped, isFalse);
+    expect(next.message, isEmpty);
+  });
+
   test('Time, cap, focus, pause, no automatic encounters', () {
     final g = start()
       ..focusing = true
@@ -99,10 +111,14 @@ void main() {
       g.toss(2);
       expect(g.box.length, 1);
       expect(g.caught, contains(g.box.single.id));
+      g.party.first.earn(Member.levelCost * 10);
       g.encounter(trainer: true);
       g.toss(0);
       expect(g.balls[0], 5);
-      g.party.first.earn(Member.levelCost * 10);
+      g.enemy!.damage = g.enemy!.maxHp - 1;
+      g.attack(0);
+      expect(g.badges, [0, 0, 0, 0]);
+      expect(g.match!.remaining, 1);
       g.enemy!.damage = g.enemy!.maxHp - 1;
       g.attack(0);
       expect(g.badges, [1, 0, 0, 0]);

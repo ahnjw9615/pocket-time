@@ -359,7 +359,7 @@ extension _Rules on _Actor {
             : const [2, 2, 2, 3, 3, 3, 4, 5][turn.random.nextInt(8)],
       6 =>
         player
-            ? game.party
+            ? game.combatTeam
                   .where((p) => p.hp > 0 && p.status == Status.healthy)
                   .length
             : 1,
@@ -406,7 +406,7 @@ extension _Rules on _Actor {
         if (crit && defender == Ability.angerPoint) {
           other.change(Stage.attack, 12, self: true);
         }
-        if (other.alive) secondary(move);
+        if (other.alive || move.boostsUser) secondary(move);
         if (move.contact) contact();
         if (other.alive &&
             defender == Ability.colorChange &&
@@ -443,7 +443,10 @@ extension _Rules on _Actor {
     }
     if (element(move) == '전기') side.active[Effect.charge] = 0;
     if (move.recharge) side.active[Effect.recharge] = 2;
-    if (id == 369 && player && alive && other.alive && game.canSwitch) {
+    if (id == 369 &&
+        alive &&
+        other.alive &&
+        (player ? game.canSwitch : canLeave)) {
       switchNext();
     }
   }

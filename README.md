@@ -53,13 +53,29 @@ macOS와 Windows용 Flutter 데스크톱 게임 프로토타입이다. 작업하
 - **상점 → [기술머신](design/screens/machines.png) → 학습**에서 칼등치기·전기자석파·방어를 배울 파티원을 고른다. 기술 칸이 가득 찼다면 교체할 기술을 선택한다. [학습 확정](design/screens/teach.png) 시 기술머신 1개를 쓴다. 이미 배운 기술은 기술 관리에서 남은 PP 그대로 다시 넣는다.
 - **파티 → 멤버 선택 → [지닌 도구](design/screens/equipment.png)**에서 한 마리당 하나를 장착한다. 교체하거나 해제한 도구는 가방으로 돌아온다. 힘의머리띠와 박식안경은 각각 물리·특수 기술의 위력을 10% 올린다. 먹다남은음식은 턴이 끝날 때 최대 HP의 1/16을 회복한다. 관장전에서도 효과가 적용된다. 기술 학습과 도구 교체는 배틀을 마친 뒤에 할 수 있다.
 
+## 체육관에 도전하기
+
+**배틀 → 체육관** 또는 **탐험 지역 → 체육관**에서 [지방과 관장](design/screens/gyms.png)을 고른다. 지방을 바꾸면 해당 지방의 첫 탐험 구역으로 이동한다. 관장별 최고 레벨과 전술, 우리 팀의 정원과 레벨 상한을 보고 **출전 준비**를 누른다.
+
+- [기술 보기](design/screens/gym_roster.png)에서 각 상대의 레벨·타입·특성·지닌 도구와 기술을 확인한다. 지방별 기준 작품과 전원 명단은 [체육관 가이드](docs/GYMS.md)에 정리했다. 풍&란을 포함해 한 번에 한 마리씩 싸운다.
+- [배지함](design/screens/gym_badges_full.png)에서 다른 지방의 배지를 눌러도 탐험 지역은 유지된다. 기본 문양은 제공된 배지 표의 관동·성도·호연·신오 그림 32개다.
+- **배지함 → [그림 변경](design/screens/gym_badge_editor.png)**에서 선택한 배지의 PNG를 교체하거나 폴더를 불러온다. 한 장은 파일명이 자유롭다. 폴더는 `badge_01.png`부터 `badge_32.png`까지 관동·성도·호연·신오 순으로 8장씩 인식한다. 한 장당 512×512 이하, 1MB 이하의 정지 PNG를 사용한다. 정상 파일만 앱에 복사한다. 기본 그림으로 복원해도 원본 파일과 획득 기록은 유지된다.
+
+1. [출전 순서](design/screens/lineup.png)에서 기절하지 않은 친구를 원하는 순서로 고른다. 첫 번째가 선발이다. 관장 팀의 인원에 따라 최대 2~5마리를 고른다. 한 마리로도 도전할 수 있다.
+2. [관장전](design/screens/gym_battle.png)에서는 관장 최고 레벨보다 5 높은 값이 임시 상한이다. 탐험 경험치는 계속 쌓인다. [출전 현황](design/screens/gym_teams.png)에서 양쪽의 남은 멤버를 확인한다. 직접 교체하면 한 턴을 쓰며, 기절하면 선택한 순서에 따라 다음 멤버가 바로 나온다.
+3. 이기면 [첫 승리 보상](design/screens/gym_result.png)으로 지방 배지와 125~300pt를 받고 다음 탐험 구역이 열린다. 획득한 배지를 누르면 재대결할 수 있다. 배지와 첫 승리 포인트는 한 번만 받는다.
+
+도전과 재대결에는 참가비나 조우권이 들지 않는다. 경기가 끝나면 원래 파티 순서로 돌아온다. HP와 PP, 상태 이상은 기권해도 남는다. [체육관 32곳의 상대 명단과 추천 동료](docs/GYMS.md)에는 아직 만나지 않은 종의 이름이 나온다.
+
 ## 세이브 호환성
 
-**버전 6으로 저장한 파일은 구버전 앱에서 열 수 없다.** 이전 앱으로 돌아갈 계획이라면 업데이트 전에 앱을 닫고 앱 지원 폴더의 `pocket-time.db`를 따로 보관한다.
+**버전 7로 저장한 파일은 구버전 앱에서 열 수 없다.** 이전 앱으로 돌아갈 계획이라면 업데이트 전에 앱을 닫고 앱 지원 폴더의 `pocket-time.db`를 따로 보관한다.
 
 - 버전 1~3은 현재 종과 레벨에 맞게 기술을 배치하고 각 칸의 남은 PP 비율을 올림해 옮긴다. 0은 유지한다. 버전 4부터는 기술과 PP를 그대로 가져온다.
 - 버전 1~4의 특성은 기존 스피드 개체값의 홀짝으로 정한다. 진행 중인 배틀은 턴과 출전 기록을 유지하며 등장 특성을 다시 발동하지 않는다.
 - 버전 5의 특성, 상태 이상, 진행 중인 턴과 필드 효과를 유지한다. 버전 1~5는 기술머신과 지닌 도구를 0개로 시작한다. 기존 볼과 진화 도구의 수량은 그대로다.
+- 버전 1~6에서 진행하던 관장전은 그 경기까지 기존의 상대 한 마리와 이어서 싸운다. 획득한 배지는 유지하고 소급 보상은 지급하지 않는다. 새로 도전한 경기부터 양쪽 출전 명단과 레벨 상한을 저장한다.
+- 이전 버전 7에서 시작한 관장전은 저장된 팀과 레벨 제한으로 마친다. 이후 도전부터 새 명단이 적용된다. 배지는 지방과 순서대로 유지된다. 새 관장전 기록은 업데이트한 실행 파일로 열어야 한다.
 
 ## 혼자서 진화하기
 
@@ -141,4 +157,5 @@ fvm flutter test
 - [진화 데이터](lib/evolution_data.dart)는 같은 커밋의 `pokemon_species.csv`, `pokemon_evolution.csv`, `pokemon_moves.csv`, `item_names.csv`를 `.cache/dex/`에 두고 `python3 tools/evolutions.py`로 재생성한다. [진화 조건과 도구 처리](lib/evolution.dart)는 [진화 테스트](test/evolution_test.dart)에서 검증한다.
 - [능력치 데이터](lib/stat_data.dart)는 위와 같은 PokéAPI 커밋의 `pokemon_stats.csv`, `pokemon_stats_past.csv`, `natures.csv`, `nature_names.csv`를 `.cache/dex/`에 두고 `python3 tools/stats.py`로 재생성한다. 493종 기본 모습의 [종족값](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_base_stats_%28Generation_IV%29)과 [쓰러뜨렸을 때 주는 노력치](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_effort_value_yield_in_Generation_IV)를 4세대 자료와 대조했다. 과거 종족값은 해당 값이 적용된 마지막 세대를 기준으로 되돌린다. 노력치는 현재 표와 다른 야도킹의 특수방어만 과거 값 3을 사용한다.
 - [포획 수치와 기술머신 호환 목록](lib/item_data.dart)은 같은 커밋의 `pokemon_species.csv`, `pokemon_moves.csv`를 `.cache/dex/`에 두고 [`python3 tools/items.py`](tools/items.py)로 재생성한다. [포획 판정과 도구](lib/items.dart), [상점](lib/shop_screens.dart)은 [포획·도구 테스트](test/items_test.dart)에서 확인한다.
-- 관장전은 상대가 한 마리인 간이 규칙이다. 관장별 팀, 도감·보관함 확장, 바탕화면 펫과 트레이, 설치 패키지는 [로드맵](ROADMAP.md)에 따라 진행한다.
+- [관장별 팀과 전술](lib/gym_data.dart), [출전 및 보상 규칙](lib/gyms.dart), [경기 화면](lib/gym_screens.dart)은 [관장전 테스트](test/gyms_test.dart)에서 확인한다.
+- 도감·보관함 확장, 바탕화면 펫과 트레이, 설치 패키지는 [로드맵](ROADMAP.md)에 따라 진행한다.

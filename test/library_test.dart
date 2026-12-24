@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:pocket_time/game.dart';
 import 'package:pocket_time/storage.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -19,6 +20,37 @@ Future<List<int>> swatch(int color) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'Badge PNGs stay independent of progress, invalid files and partner art',
+    () async {
+      final temp = await Directory.systemTemp.createTemp('pt_badge');
+      addTearDown(() => temp.delete(recursive: true));
+      final path = p.join(temp.path, 'test.db');
+      final lib = Library(sqlite3.open(path))..save('unaltered');
+      final a = await swatch(0xff22cc88), b = await swatch(0xff7654ef);
+      final single = File(p.join(temp.path, '001.png'))..writeAsBytesSync(a);
+      await lib.importBadges(Stream.value(single), single: gyms[8]);
+      expect(lib.badgeImage(gyms[8]), a);
+      for (final n in ['00', '01', '32', '33']) {
+        await File(p.join(temp.path, 'badge_$n.png')).writeAsBytes(b);
+      }
+      await File(p.join(temp.path, 'badge_09.png')).writeAsBytes([0, 1]);
+      final result = await lib.importBadges(temp.list());
+      expect(result.added, 2);
+      expect(result.invalid, ['badge_09.png']);
+      expect(lib.badgeImage(gyms[8]), a);
+      expect(lib.badgeImage(gyms.last), b);
+      expect(lib.image(1, Pose.front), isNull);
+      lib.removeBadgeImage(gyms[8]);
+      lib.db.dispose();
+      final copy = Library(sqlite3.open(path));
+      expect(copy.badgeImage(gyms[8]), isNull);
+      expect(copy.badgeImage(gyms.first), b);
+      expect(copy.badgeImage(gyms.last), b);
+      expect(copy.saved, 'unaltered');
+      copy.db.dispose();
+    },
+  );
   test('Filename contract for all appearance slots', () {
     for (int i = 1; i <= 493; i++) {
       for (final pose in Pose.values) {

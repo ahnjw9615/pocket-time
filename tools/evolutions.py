@@ -89,11 +89,11 @@ for item, (name, price) in sorted(inventory.items()):
 out.extend(['};', '', 'const evolutions = <int, List<Evolution>>{'])
 for source, rules in sorted(graph.items()):
     out.append(f"  {source}: [{', '.join(rules)}],")
-out.extend(['};', '', '// Female probability in eighths for species with sex-specific routes.',
-            'const _femaleRates = <int, int>{'])
-for source in sorted(graph):
-    if any('female:' in rule for rule in graph[source]):
-        out.append(f"  {source}: {species[source]['gender_rate']},")
-out.extend(['};', '// dart format on', ''])
+out.extend(['};', '', '// Female probability in eighths for evolution and battle. -1 is genderless.',
+            'const _femaleRates = <int>[', '  -1,'])
+for start in range(1, 494, 20):
+    values = ', '.join(str(species[i]['gender_rate']) for i in range(start, min(start + 20, 494)))
+    out.append(f'  {values}, // {start:03d}')
+out.extend(['];', '// dart format on', ''])
 (ROOT / 'lib/evolution_data.dart').write_text('\n'.join(out), encoding='utf-8')
 print(len(graph), 'sources,', len(routes), 'targets,', len(inventory), 'items')

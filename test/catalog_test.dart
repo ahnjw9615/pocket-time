@@ -6,6 +6,7 @@ import 'package:pocket_time/sprite.dart';
 import 'package:pocket_time/sprite_gaps.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_time/art.dart';
+import 'package:pocket_time/badge_sprites.dart';
 import 'package:pocket_time/catalog.dart';
 import 'package:pocket_time/game.dart';
 import 'package:pocket_time/main.dart';
@@ -14,6 +15,43 @@ import 'package:sqlite3/sqlite3.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('All four regions have distinct badges with clear borders', () async {
+    final badges = await BadgeSprite.load();
+    expect(badges, hasLength(gyms.length));
+    expect(await BadgeSprite.load(), same(badges));
+    final seen = <int>{};
+    for (final gym in gyms) {
+      final image = badges[gym.id];
+      final data = (await image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      ))!;
+      expect(
+        seen.add(Object.hashAll(Uint8List.sublistView(data))),
+        isTrue,
+        reason: gym.badge,
+      );
+      int solid = 0, soft = 0;
+      for (int y = 0; y < image.height; y++) {
+        for (int x = 0; x < image.width; x++) {
+          final alpha = data.getUint8((y * image.width + x) * 4 + 3);
+          if (x == 0 ||
+              y == 0 ||
+              x == image.width - 1 ||
+              y == image.height - 1) {
+            expect(alpha, 0, reason: gym.badge);
+          }
+          if (alpha == 255) solid++;
+          if (alpha > 0 && alpha < 255) soft++;
+        }
+      }
+      expect(solid, greaterThan(150), reason: gym.badge);
+      expect(soft, greaterThan(12), reason: gym.badge);
+      int alphaAt(int x, int y) => data.getUint8((y * image.width + x) * 4 + 3);
+      if (gym.badge == '레인') expect(alphaAt(18, 26), 0);
+      if (gym.badge == '오렌지') expect(alphaAt(32, 29), 255);
+      if (gym.badge == '글레이셔') expect(alphaAt(21, 27), 255);
+    }
+  });
   test('All forms decode from bundled PNGs, 493 unique slots', () async {
     final paths = <String>{};
     final unchanged = <String>[];

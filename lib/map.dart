@@ -202,6 +202,12 @@ extension _ExplorationScreens on _ConsoleState {
               ),
             ),
             gap(7),
+            if (g.enemy == null) ...[
+              Expanded(
+                child: button('체육관', () => openGyms(fromMap: true), height: 33),
+              ),
+              gap(7),
+            ],
             Expanded(
               child: button(
                 g.enemy == null ? '배틀로' : '배틀 이어가기',

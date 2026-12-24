@@ -355,10 +355,18 @@ extension _Support on _Actor {
   }
 
   bool switchNext({bool pass = false}) {
-    if (!player) return false;
-    final next = game.party.indexWhere((p) => p != m && p.hp > 0);
-    if (next < 0) return false;
+    if (!player) {
+      if (game._match?._bench.isNotEmpty != true) return false;
+      turn.replaceFoe(0, pass: pass);
+      acted = true;
+      return true;
+    }
+    final next = game.combatSlots
+        .where((i) => i != game.active && game.party[i].hp > 0)
+        .firstOrNull;
+    if (next == null) return false;
     turn.replace(next, pass: pass);
+    acted = true;
     return true;
   }
 
@@ -536,7 +544,7 @@ extension _Support on _Actor {
           success = other.canAttract;
           if (success) b[Effect.infatuation] = -1;
         case 215 || 312:
-          for (final p in player ? game.party : [m]) {
+          for (final p in player ? game.combatTeam : game.opposingTeam) {
             p.cure();
           }
         case 220:
@@ -576,7 +584,7 @@ extension _Support on _Actor {
         case 357:
           b[Effect.miracle] = -1;
         case 361 || 461:
-          if (player && game.party.any((p) => p != m && p.hp > 0)) {
+          if (player && game.combatTeam.any((p) => p != m && p.hp > 0)) {
             hurt(m.hp);
             switchNext();
             m.cure();
@@ -632,7 +640,7 @@ extension _Support on _Actor {
             214 => m.moves.equipped.where((v) => v.id != id && v.id != 156),
             267 => [moveDex[89]!],
             274 =>
-              game.party
+              game.combatTeam
                   .where((p) => p != m && player)
                   .expand((p) => p.moves.equipped),
             382 => [

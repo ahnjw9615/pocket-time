@@ -129,12 +129,13 @@ void main() {
       ..party.addAll([
         member(1),
         member(4),
-        battler(7, [55], level: 100),
+        battler(28, [98], level: 100),
         member(10),
-      ])
-      ..encounter(trainer: true);
-    final enemy = battler(g.enemy!.id, [10], level: 3);
-    g.enemy = enemy;
+      ]);
+    // The third gym allows three entrants. The fourth stays outside.
+    g.badges[0] = 2;
+    g.encounter(trainer: true);
+    final enemy = g.enemy!;
     final yieldEv = speciesStats[enemy.id].yieldEv;
     g.party[1].damage = g.party[1].maxHp - 1;
     g.switchTo(1);

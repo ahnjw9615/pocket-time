@@ -74,7 +74,7 @@ extension EvolutionMember on Member {
   int get beauty => min(255, beautySeconds ~/ 300);
   bool? get female {
     final rate = _femaleRates[id];
-    return rate == null ? null : personality % 8 < rate;
+    return rate < 0 ? null : personality % 8 < rate;
   }
 
   bool get silcoon => personality ~/ 8 % 10 < 5;

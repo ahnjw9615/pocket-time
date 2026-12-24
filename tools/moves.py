@@ -153,7 +153,10 @@ def generate():
         lines.append(f"  '{types[attack]}': {{{', '.join(values)}}},")
     lines.extend(['};', '', 'const _moveList = <Move>['])
     kinds = {'1': 'status', '2': 'physical', '3': 'special'}
-    for i in sorted(ids | {165}):  # Struggle isn't a learnable move.
+    # Taught/HM moves on first-challenge leader teams. These must never
+    # appear in a player's level-up lessons.
+    gym_moves = {57, 70, 315, 409, 411, 446, 447}
+    for i in sorted(ids | gym_moves | {165}):  # Struggle isn't a learnable move.
         r = data[i]
         t = int(r['type_id'])
         pp = int(r['pp'])

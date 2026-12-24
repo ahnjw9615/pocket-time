@@ -38,6 +38,20 @@
 | --- | --- | --- |
 | ![조우](lobby.png) | ![전투](battle.png) | ![포획](balls.png) |
 
+| 관장 선택 | 출전 순서 | 관장전 |
+| --- | --- | --- |
+| ![관동 첫 관장](gyms.png) | ![파트너와 별도로 선발 지정](lineup.png) | ![관장과 배틀](gym_battle.png) |
+
+| 양쪽 출전 현황 | 첫 승리 보상 | 신오 마지막 관장 |
+| --- | --- | --- |
+| ![출전과 대기](gym_teams.png) | ![배지와 구역 해금](gym_result.png) | ![신오 체육관](gym_final.png) |
+
+| 관장의 기술 | 배지 32개 획득 예시 | 배지 그림 변경 |
+| --- | --- | --- |
+| ![웅의 출전 명단](gym_roster.png) | ![배지함](gym_badges_full.png) | ![PNG 교체](gym_badge_editor.png) |
+
+[획득 전 배지함](gym_badges.png)에서도 각 문양과 체육관을 확인할 수 있다.
+
 | 날씨와 상태 이상 | 능력 변화와 지난 턴 기록 |
 | --- | --- |
 | ![비와 마비](conditions.png) | ![배틀 상황](battle_info.png) |

@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3, SqliteException;
 
 import 'art.dart';
+import 'badge_sprites.dart';
 import 'catalog.dart';
 import 'console_window.dart';
 import 'game.dart';
@@ -26,6 +27,8 @@ part 'evolution_screens.dart';
 part 'map.dart';
 part 'move_screens.dart';
 part 'shop_screens.dart';
+part 'gym_screens.dart';
+part 'gym_badges.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -94,6 +97,11 @@ class _ConsoleState extends State<Console>
   int quantity = 1, selectedBall = -1;
   String receipt = '';
   bool restocking = false;
+  late Gym selectedGym;
+  late Gym inspectedBadge;
+  String badgeNotice = '';
+  final entrants = <int>[];
+  bool gymFromMap = false;
   bool addShedinja = false;
   Pose pose = Pose.front;
   final search = TextEditingController();
@@ -195,6 +203,9 @@ class _ConsoleState extends State<Console>
     setState(() {
       g.tick(nowSeconds());
       change();
+      if (previous != null && g.enemy == null && g.gymResult != null) {
+        page = 'gymResult';
+      }
       if (g.enemy != previous && g.enemy?.shiny == true) flash();
       persist();
     });
@@ -218,6 +229,18 @@ class _ConsoleState extends State<Console>
     if (name == 'preview' && pose.isShiny) flash();
   });
   void back() {
+    if (page == 'badgeArt') {
+      sub('badges');
+      return;
+    }
+    if (page == 'lineup' || page == 'badges' || page == 'roster') {
+      sub('gyms');
+      return;
+    }
+    if (page == 'gyms' && gymFromMap) {
+      go(0, 'map');
+      return;
+    }
     if (page == 'teach') {
       sub('manageItem');
       return;

@@ -190,7 +190,7 @@ class Move {
       1 + 25 * target.stat(Stat.speed) ~/ user.stat(Stat.speed),
     ),
     378 || 462 when target != null => 1 + 120 * target.hp ~/ target.maxHp,
-    67 => switch (battleSpecies[target?.id ?? user.id].weight) {
+    67 || 447 => switch (battleSpecies[target?.id ?? user.id].weight) {
       < 100 => 20,
       < 250 => 40,
       < 500 => 60,
@@ -242,7 +242,7 @@ class Move {
       283 => '상대 HP를 내 HP까지 낮춤',
       206 => '위력 $power · HP 1 남김',
       217 || 222 || 255 || 376 || 386 => '조건에 따라 위력 변화',
-      67 || 360 || 378 || 462 when target == null => '상대에 따라 위력 변화',
+      67 || 360 || 378 || 447 || 462 when target == null => '상대에 따라 위력 변화',
       _ => '위력 ${powerFor(user, target)}',
     };
   }

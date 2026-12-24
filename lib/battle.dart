@@ -8,7 +8,7 @@ extension Battle on Game {
       enemy != null &&
       !lockedTurn &&
       _Turn(this).mine.canLeave &&
-      party.where((m) => m.hp > 0).length > 1;
+      combatTeam.where((m) => m.hp > 0).length > 1;
 
   bool canUse(Move move) =>
       enemy != null && !lockedTurn && _Turn(this).mine.canUse(move);
@@ -47,26 +47,22 @@ extension Battle on Game {
   void switchTo(int slot) {
     if (!canSwitch ||
         slot == active ||
-        slot < 0 ||
-        slot >= party.length ||
+        !combatSlots.contains(slot) ||
         party[slot].hp == 0) {
       return;
     }
     _Turn(this).resolve(slot: slot);
   }
 
-  void _win() {
+  void _rewardOpponent() {
     final m = party[active];
     for (final (slot, member) in party.indexed) {
       if (!gym || _gymParticipants.contains(slot)) member.train(enemy!.id);
     }
     m.earn(360);
-    if (gym) badges[region]++;
-    finish(
-      gym
-          ? '${regions[region]} 배지 ${badges[region]}개 획득!'
-          : '승리! ${m.name} 경험치 +360${m.moves.hasNew ? " · 새 기술!" : ""}',
-    );
+    if (!gym) {
+      finish('승리! ${m.name} 경험치 +360${m.moves.hasNew ? " · 새 기술!" : ""}');
+    }
   }
 }
 
@@ -164,6 +160,7 @@ class _Turn {
     final first = mine.stat(Stat.speed) >= foe.stat(Stat.speed) ? mine : foe;
     first.onEntry();
     first.other.onEntry();
+    useGymItem();
   }
 
   bool first(_Actor a, _Actor b) {
@@ -190,18 +187,117 @@ class _Turn {
       field.opponent.active[e] = 0;
     }
     game.active = slot;
-    if (game.gym) game._gymParticipants.add(slot);
+    if (game.gym && foe.alive) game._gymParticipants.add(slot);
     note('${mine.m.name} 출전!');
     mine.onEntry();
+  }
+
+  void replaceFoe(int index, {bool pass = false}) {
+    final battle = game._match!;
+    final next = battle._bench.removeAt(index);
+    if (foe.ability == Ability.naturalCure) foe.m.cure();
+    if (foe.alive) {
+      battle._bench.add((
+        index: battle._activeIndex,
+        member: foe.m,
+        participants: {...game._gymParticipants},
+      ));
+    }
+    final stages = pass ? field.opponent.stages.toList() : null;
+    final doll = field.opponent.substitute;
+    field.opponent.withdraw();
+    if (stages != null) {
+      field.opponent.stages.setAll(0, stages);
+      field.opponent.substitute = doll;
+    }
+    for (final e in [Effect.bound, Effect.trapped, Effect.infatuation]) {
+      field.player.active[e] = 0;
+    }
+    battle._activeIndex = next.index;
+    game.enemy = next.member;
+    game._gymParticipants
+      ..clear()
+      ..addAll(next.participants);
+    if (mine.alive) game._gymParticipants.add(game.active);
+    game.register(foe.m);
+    note('관장 · ${foe.m.name} 출전!');
+    foe.onEntry();
+    useGymItem();
+  }
+
+  void useGymItem({bool end = false}) {
+    final match = game._match;
+    final item = match?.item;
+    if (match == null || item == null || !foe.alive) return;
+    final m = foe.m;
+    final side = field.opponent;
+    switch (item) {
+      case GymItem.oran:
+      case GymItem.sitrus:
+        final emerald = match.leader.region == 2;
+        if (m.hp * 2 > m.maxHp || (emerald && !end)) return;
+        final amount = item == GymItem.oran
+            ? 10
+            : emerald
+            ? 30
+            : m.maxHp ~/ 4;
+        if (foe.heal(amount) == 0) return;
+      case GymItem.chesto:
+        if (m.status != Status.sleep) return;
+        m.cure();
+      case GymItem.lum:
+        if (m.status == Status.healthy && !foe.has(Effect.confusion)) return;
+        m.cure();
+        side.active[Effect.confusion] = 0;
+      case GymItem.herb:
+        if (!side.stages.any((s) => s < 0)) return;
+        for (int i = 0; i < side.stages.length; i++) {
+          side.stages[i] = max(0, side.stages[i]);
+        }
+    }
+    match._spent.add(match._activeIndex);
+    log('${m.name} · ${item.label} 사용');
+  }
+
+  // Later leaders can pivot once in response to an attack already revealed.
+  // Neither this decision nor move selection reads the player's new choice.
+  int chooseReserve() {
+    final match = game._match;
+    final last = moveDex[field.player.lastMove];
+    if (match == null ||
+        match.leader.stage < 5 ||
+        match._switched ||
+        field.opponent.pending != 0 ||
+        foe.has(Effect.recharge) ||
+        !foe.canLeave ||
+        last == null ||
+        !last.damaging ||
+        mine.factor(last) <= 1) {
+      return -1;
+    }
+    final type = mine.element(last);
+    return match._bench.indexWhere(
+      (r) => typeEffectiveness(type, r.member.id) < 1,
+    );
   }
 
   // Commit one whole turn. The opponent has no access to the selected move
   // or the incoming party slot when making its choice.
   void resolve({Move? move, int? slot, bool missedBall = false}) {
     field.log.clear();
-    foe.chosen = foe.choose();
+    final reserve = chooseReserve();
+    if (reserve < 0) foe.chosen = foe.choose();
     mine.chosen = move;
-    if (slot != null || missedBall) {
+    if (reserve >= 0) {
+      game._match!._switched = true;
+      replaceFoe(reserve);
+      foe.acted = true;
+      if (slot != null) {
+        replace(slot);
+      } else if (foe.alive) {
+        mine.act();
+      }
+    } else if (slot != null || missedBall) {
       if (slot != null) replace(slot);
       if (missedBall) note('볼에서 나왔어!');
       mine.acted = true;
@@ -209,19 +305,29 @@ class _Turn {
     } else {
       final leader = first(mine, foe) ? mine : foe;
       leader.act();
-      if (!escaped && leader.alive && leader.other.alive) leader.other.act();
+      if (!escaped &&
+          leader.alive &&
+          leader.other.alive &&
+          !leader.other.acted) {
+        leader.other.act();
+      }
     }
     if (escaped) {
       game.finish('배틀에서 벗어났어.');
       return;
     }
-    if (foe.alive && !game.wiped) {
+    if ((foe.alive || game._match?._bench.isNotEmpty == true) && !game.wiped) {
       if (mine.alive) {
         mine.endTurn();
       } else {
         field.player.team.tick();
       }
-      if (foe.alive) foe.endTurn();
+      if (foe.alive) {
+        foe.endTurn();
+        useGymItem(end: true);
+      } else {
+        field.opponent.team.tick();
+      }
     }
     field.global.tick();
     if (field.weatherTurns > 0 && --field.weatherTurns == 0) {
@@ -230,16 +336,26 @@ class _Turn {
     }
     game.turn++;
     field.seed = random.nextInt(1 << 30);
-    if (!foe.alive && !game.wiped) {
-      game._win();
-      return;
-    }
-    while (!mine.alive) {
+    // Entry hazards can knock out successive replacements. Filling either
+    // vacancy never starts another turn or lets the new member attack.
+    while (!mine.alive || !foe.alive) {
       if (game.wiped) {
-        game.finish('모두 지쳤어. 센터에서 치료해 줘.');
+        // The lobby derives the need for healing from the current party.
+        game.finish(game.gym ? '관장전 패배' : '');
         return;
       }
-      replace(game.party.indexWhere((m) => m.hp > 0));
+      if (!foe.alive) {
+        game._rewardOpponent();
+        if (!game.gym) return;
+        if (game._match?._bench.isNotEmpty != true) {
+          game.finish('관장전 승리!');
+          return;
+        }
+        replaceFoe(0);
+      }
+      if (!mine.alive) {
+        replace(game.combatSlots.firstWhere((i) => game.party[i].hp > 0));
+      }
     }
     game.message = summary.join('  ·  ');
   }
@@ -251,6 +367,20 @@ extension _Action on _Actor {
   Move? choose() {
     if (has(Effect.recharge)) return null;
     if (side.pending != 0) return moveDex[side.pending];
+    final match = game._match;
+    final suggested = match?.current?.opening;
+    if (suggested != null && side.turns == 0) {
+      final opening = moveDex[suggested]!;
+      if (canUse(opening) &&
+          factor(opening) > 0 &&
+          (opening.weather == null || turn.weather != opening.weather) &&
+          (opening.ailment < 1 ||
+              opening.ailment > 5 ||
+              opening.damaging ||
+              other.canInflict(Status.values[opening.ailment]))) {
+        return opening;
+      }
+    }
     Move best = struggle;
     double score = 0;
     for (final move in m.moves.equipped.where(canUse)) {
@@ -310,6 +440,11 @@ extension _Action on _Actor {
       return 40;
     }
     if (move.weather != null && move.weather != turn.weather) return 28;
+    if (move.id == 226 &&
+        game._match?._bench.isNotEmpty == true &&
+        side.stages.any((s) => s > 0)) {
+      return 80;
+    }
     if (move.changes.isNotEmpty && side.turns < 2) return 21;
     if (move.protective && other.m.status.poisoned && side.chain == 0) {
       return 55;
@@ -320,6 +455,11 @@ extension _Action on _Actor {
   }
 
   void act() {
+    _execute();
+    turn.useGymItem();
+  }
+
+  void _execute() {
     acted = true;
     final move = chosen;
     final releasing = side.pending != 0;

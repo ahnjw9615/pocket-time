@@ -12,6 +12,8 @@ part 'moves.dart';
 part 'move_data.dart';
 part 'items.dart';
 part 'item_data.dart';
+part 'gyms.dart';
+part 'gym_data.dart';
 part 'ability_data.dart';
 part 'battle_state.dart';
 part 'battle.dart';
@@ -94,7 +96,9 @@ class Member {
   final List<int> iv, ev;
   late final MoveSet moves;
   int damage = 0, bond = 0;
-  int get level => min(100, 1 + xp ~/ levelCost);
+  _GymStats? _limit;
+  int get permanentLevel => min(100, 1 + xp ~/ levelCost);
+  int get level => _limit?.level ?? permanentLevel;
   String get natureName => natures[nature].name;
   List<int> get base => speciesStats[id].base;
   int get totalEv => ev.fold(0, (sum, value) => sum + value);
@@ -109,7 +113,8 @@ class Member {
 
   int stat(Stat stat) {
     final i = stat.index;
-    final scaled = (2 * base[i] + iv[i] + ev[i] ~/ 4) * level ~/ 100;
+    final effort = _limit?.effort ?? ev;
+    final scaled = (2 * base[i] + iv[i] + effort[i] ~/ 4) * level ~/ 100;
     if (stat == Stat.hp) return id == 292 ? 1 : scaled + level + 10;
     return (scaled + 5) * (10 + natureEffect(stat)) ~/ 10;
   }
@@ -155,6 +160,7 @@ class Member {
     'nature': nature,
     'personality': personality,
     'abilitySlot': abilitySlot,
+    if (_limit != null) 'gymStats': _limit,
     'held': _held?.name,
     'status': status.name,
     'sleepTurns': sleepTurns,
@@ -177,6 +183,9 @@ class Member {
       ev = version == 1
           ? [0, m['effort'] as int, 0, 0, 0, 0]
           : List<int>.from(m['ev']) {
+    if (version >= 7 && m['gymStats'] != null) {
+      _limit = _GymStats.read(m['gymStats']);
+    }
     if (version >= 6 && m['held'] != null) {
       _held = HeldItem.values.byName(m['held']);
     }
@@ -263,8 +272,11 @@ class Game {
   final fixed = <int, Member>{};
   final completed = <int>{};
   final _gymParticipants = <int>{};
+  GymMatch? _match;
+  GymMatch? get match => _match;
+  GymResult? gymResult;
   bool get playing => party.isNotEmpty;
-  bool get wiped => party.every((m) => m.hp == 0);
+  bool get wiped => combatTeam.every((m) => m.hp == 0);
   int get fee => wiped && points < 20 ? 0 : 20;
   bool get canHeal =>
       enemy == null && party.any((m) => m.hurt) && points >= fee;
@@ -379,12 +391,13 @@ class Game {
     } else if (trainer) {
       final stage = badges[region];
       if (stage >= 8) return;
-      enemy = Member.roll(
-        habitats[region][stage].species.last,
-        rng,
-        level: 3 + stage * 9,
-        wild: false,
-      );
+      final leader = gyms[region * 8 + stage];
+      enterGym(leader, [
+        for (final i
+            in combatSlots.where((i) => party[i].hp > 0).take(leader.capacity))
+          i,
+      ]);
+      return;
     } else {
       if (!canMeet) return;
       if (free) {
@@ -399,17 +412,20 @@ class Game {
         level: rankOf(id) == 1 ? 65 : 1 + area * 8 + rng.nextInt(3),
       );
     }
-    _beginBattle(trainer: trainer, fixedEncounter: target != null);
+    _beginBattle(trainer: false, fixedEncounter: target != null);
   }
 
   void _beginBattle({required bool trainer, required bool fixedEncounter}) {
     turn = 1;
     gym = trainer;
     special = fixedEncounter;
-    active = party.indexWhere((m) => m.hp > 0);
+    gymResult = null;
+    active = combatSlots.firstWhere((i) => party[i].hp > 0);
     if (gym) _gymParticipants.add(active);
     register(enemy!);
-    message = trainer ? '관장에게 도전했어!' : '야생 ${enemy!.name} 등장!';
+    message = trainer
+        ? '${_match!.leader.name} 관장 · ${enemy!.name} 출전!'
+        : '야생 ${enemy!.name} 등장!';
     field = BattleField(rng.nextInt(1 << 30));
     _Turn(this).enter();
   }
@@ -426,6 +442,7 @@ class Game {
       }
     }
     if (party[active].ability == Ability.naturalCure) party[active].cure();
+    if (gym) _leaveGym();
     enemy = null;
     field = BattleField(0);
     _gymParticipants.clear();
@@ -435,7 +452,7 @@ class Game {
   }
 
   void run() {
-    if (enemy != null) finish('배틀을 종료했어.');
+    if (enemy != null) finish(gym ? '관장전에서 기권했어.' : '배틀을 종료했어.');
   }
 
   CaptureOdds capture(int i) {
@@ -476,7 +493,9 @@ class Game {
   }
 
   String encode() => jsonEncode({
-    'version': 6,
+    'version': 7,
+    if (_match != null) 'gymMatch': _match,
+    if (gymResult != null) 'gymResult': gymResult,
     'machines': _machines.map((key, n) => MapEntry('$key', n)),
     'bag': _bag.map((key, n) => MapEntry(key.name, n)),
     if (enemy != null) 'field': field,
@@ -521,7 +540,7 @@ class Game {
   factory Game.read(String text) {
     final m = jsonDecode(text) as Map<String, dynamic>;
     final version = m['version'];
-    if (version is! int || version < 1 || version > 6) {
+    if (version is! int || version < 1 || version > 7) {
       throw const FormatException('지원하지 않는 저장 버전');
     }
     Member member(Map<String, dynamic> data) =>
@@ -583,6 +602,11 @@ class Game {
       g._gymParticipants.addAll(
         version == 1 ? [g.active] : ints('gymParticipants'),
       );
+    }
+    if (version >= 7) g._restoreGym(m);
+    // Older saves kept the clinic prompt even after healing or swapping.
+    if (g.enemy == null && g.message == '모두 지쳤어. 센터에서 치료해 줘.') {
+      g.message = g.gymResult == null ? '' : '관장전 패배';
     }
     for (final e in (m['evolutionStock'] as Map? ?? {}).entries) {
       g.evolutionStock[int.parse(e.key)] = e.value;

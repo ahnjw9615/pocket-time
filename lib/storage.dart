@@ -59,6 +59,7 @@ class Library {
       'CREATE TABLE IF NOT EXISTS saves (id INTEGER PRIMARY KEY, payload TEXT NOT NULL);'
       'CREATE TABLE IF NOT EXISTS images (species INTEGER, pose TEXT, bytes BLOB NOT NULL, PRIMARY KEY(species,pose));'
       'CREATE TABLE IF NOT EXISTS appearance (species INTEGER PRIMARY KEY, variant INTEGER NOT NULL);'
+      'CREATE TABLE IF NOT EXISTS badge_images (gym INTEGER PRIMARY KEY, bytes BLOB NOT NULL);'
       'CREATE TEMP TABLE incoming AS SELECT * FROM images WHERE 0;',
     );
     for (final row in db.select('SELECT species,variant FROM appearance')) {
@@ -177,6 +178,58 @@ class Library {
       _busy = false;
       db.execute('DELETE FROM incoming');
     }
+  }
+
+  // The 32 images are separate from earned badges and partner sprites.
+  late final _pins = <int, Uint8List>{
+    for (final row in db.select('SELECT gym,bytes FROM badge_images'))
+      row['gym'] as int: row['bytes'] as Uint8List,
+  };
+  Uint8List? badgeImage(Gym gym) => _pins[gym.id];
+  void removeBadgeImage(Gym gym) {
+    db.execute('DELETE FROM badge_images WHERE gym=?', [gym.id]);
+    _pins.remove(gym.id);
+  }
+
+  Future<ImportResult> importBadges(
+    Stream<FileSystemEntity> files, {
+    Gym? single,
+  }) async {
+    final report = ImportResult();
+    final pattern = RegExp(r'^badge_(\d{2})\.png$', caseSensitive: false);
+    final pending = <int, Uint8List>{};
+    await for (final file in files) {
+      if (file is! File) continue;
+      final name = p.basename(file.path);
+      final number = pattern.firstMatch(name)?.group(1);
+      final id = single?.id ?? (number == null ? -1 : int.parse(number) - 1);
+      if (id < 0 || id >= gyms.length || pending.containsKey(id)) {
+        report.ignored++;
+        continue;
+      }
+      try {
+        pending[id] = await _checkedPng(file);
+      } on Exception {
+        report.invalid.add(name);
+      }
+    }
+    if (pending.isEmpty) return report;
+    db.execute('BEGIN');
+    try {
+      for (final entry in pending.entries) {
+        db.execute('INSERT OR REPLACE INTO badge_images VALUES(?,?)', [
+          entry.key,
+          entry.value,
+        ]);
+      }
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+    _pins.addAll(pending);
+    report.added = pending.length;
+    return report;
   }
 
   Future<Uint8List> _checkedPng(File file) async {
