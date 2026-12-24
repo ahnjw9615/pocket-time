@@ -92,7 +92,42 @@ class Game {
       tickets = 0,
       ticketTime = 0,
       pointTime = 0;
-  int focus = 1500, sessions = 0, active = 0;
+  int focus = 1500, sessions = 0, active = 0, turn = 1;
+  int focusMinutes = 25, totalMinutes = 0;
+  final focusDays = <int, int>{};
+
+  // Use a local calendar date, independent of daylight-saving day lengths.
+  static int dayNumber(int time) {
+    final d = DateTime.fromMillisecondsSinceEpoch(time * 1000);
+    return DateTime.utc(
+      d.year,
+      d.month,
+      d.day,
+    ).difference(DateTime.utc(1970)).inDays;
+  }
+
+  int get today => dayNumber(last);
+  int get streak {
+    int day = today;
+    if (!focusDays.containsKey(day)) day--;
+    int count = 0;
+    while (focusDays.containsKey(day - count)) {
+      count++;
+    }
+    return count;
+  }
+
+  void resetFocus() {
+    focus = focusMinutes * 60;
+    focusing = false;
+  }
+
+  void adjustFocus(int delta) {
+    if (focusing || focus != focusMinutes * 60) return;
+    focusMinutes = (focusMinutes + delta).clamp(5, 120);
+    resetFocus();
+  }
+
   bool exploring = true,
       focusing = false,
       free = true,
@@ -133,6 +168,7 @@ class Game {
   }
 
   void tick(int now) {
+    final previous = last;
     final seconds = (now - last).clamp(0, 28800);
     if (now <= last) return;
     last = now;
@@ -154,9 +190,11 @@ class Game {
       focus -= seconds;
       if (focus <= 0) {
         sessions++;
-        points += 75;
-        focusing = false;
-        focus = 1500;
+        totalMinutes += focusMinutes;
+        final day = dayNumber(previous + seconds + focus);
+        focusDays[day] = (focusDays[day] ?? 0) + focusMinutes;
+        points += focusMinutes * 3;
+        resetFocus();
       }
     }
   }
@@ -253,6 +291,7 @@ class Game {
         level: rare ? 65 : 1 + area * 8 + rng.nextInt(3),
       );
     }
+    turn = 1;
     gym = trainer;
     special = target != null;
     active = party.indexWhere((m) => m.hp > 0);
@@ -282,6 +321,7 @@ class Game {
   }
 
   void counter(String text) {
+    turn++;
     final m = party[active];
     final hit = 4 + enemy!.level + rng.nextInt(4);
     m.damage = min(m.maxHp, m.damage + hit);
@@ -358,6 +398,10 @@ class Game {
     'pointTime': pointTime,
     'focus': focus,
     'sessions': sessions,
+    'turn': turn,
+    'focusMinutes': focusMinutes,
+    'totalMinutes': totalMinutes,
+    'focusDays': focusDays.map((k, v) => MapEntry('$k', v)),
     'active': active,
     'exploring': exploring,
     'focusing': focusing,
@@ -393,6 +437,9 @@ class Game {
       ..pointTime = m['pointTime']
       ..focus = m['focus']
       ..sessions = m['sessions']
+      ..turn = m['turn'] ?? 1
+      ..focusMinutes = m['focusMinutes'] ?? 25
+      ..totalMinutes = m['totalMinutes'] ?? (m['sessions'] as int) * 25
       ..active = m['active']
       ..exploring = m['exploring']
       ..focusing = m['focusing']
@@ -410,6 +457,9 @@ class Game {
       ..seenShiny.addAll(ints('seenShiny'))
       ..caughtShiny.addAll(ints('caughtShiny'))
       ..completed.addAll(ints('completed'));
+    for (final e in (m['focusDays'] as Map? ?? {}).entries) {
+      g.focusDays[int.parse(e.key)] = e.value;
+    }
     for (final e in (m['retries'] as Map).entries) {
       g.retries[int.parse(e.key)] = e.value;
     }
