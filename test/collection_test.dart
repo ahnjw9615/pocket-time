@@ -59,9 +59,9 @@ void main() {
       expect(shadow(6), findsOneWidget);
       expect(find.text('이상해씨'), findsOneWidget);
       expect(find.text('리자몽'), findsNothing);
-      await tap('전체');
-      expect(entries(), 1);
       await tap('등록만');
+      expect(entries(), 1);
+      await tap('전체');
       await search('리자몽');
       expect(find.byType(Portrait), findsNothing);
       final wild = Member(6, true, 0, List.filled(6, 4));
@@ -69,8 +69,10 @@ void main() {
       await tap('도감');
       expect(entries(), 1);
       expect(shadow(6), findsOneWidget);
-      await tap('리자몽');
+      await tap('#006');
       expect(find.text('도감 상세'), findsNothing);
+      expect(find.text('서식지와 획득 방법'), findsOneWidget);
+      await tap('돌아가기');
       await tap('☆ 이로치');
       expect(find.text('0 / 493'), findsOneWidget);
       expect(entries(), 493);

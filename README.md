@@ -99,6 +99,19 @@ macOS와 Windows용 Flutter 데스크톱 게임 프로토타입이다. 작업하
 
 **설정 → 본체 색상**에서 원을 누르면 즉시 바뀌고 다음 실행에도 유지된다. 기본색은 차콜이다. 그레이프·오션·청록·베리·허니·버터·노랑을 고를 수 있다. 화면과 도트 색은 그대로 유지된다.
 
+## 도감에서 찾기
+
+- **도감 → 전국 또는 1~4세대**에서 [발견·등록 수와 완성률](design/screens/generation.png)을 확인한다. 완성률은 해당 세대에 등록한 종의 비율이다. **☆ 이로치**를 누르면 이로치만 따로 집계한다.
+- **미등록**은 아직 한 번도 얻지 못한 종이다. **미보유**는 지금 파티와 보관함에 없는 종이다. 마지막 한 마리가 진화하거나 방생된 종은 [미보유 목록](design/screens/missing.png)에 컬러로 남는다. 보유 수는 같은 종의 중복 개체를 모두 센다.
+- 첫 파트너를 선택한 뒤 미등록 실루엣을 누르거나, 등록된 종의 [상세 화면](design/screens/dex_detail.png)에서 **서식지**를 누른다. [획득 방법](design/screens/habitat.png)에서 야생 구역과 필요한 배지, 연구소·진화·특별 조우 조건을 확인한다. 배틀 밖에서 **이동**을 누르면 탐험지만 바뀐다. 실제 조우는 배틀에서 시작한다.
+
+## 파티와 보관함
+
+- **파티 → 친구 선택 → [개체 비교](design/screens/compare.png)**에서 파티와 보관함에 있는 같은 종의 실제 능력치, 개체값, 노력치, 성격과 특성을 비교한다. 초록색은 두 값 중 큰 쪽이다. 실제 능력치에는 각자의 현재 레벨이 적용된다.
+- **보관하기**로 파티원을 맡긴다. [보관함](design/screens/box.png) 위에서 교체할 파티원을 지정한 뒤 보관 중인 친구를 누른다. [상세 정보](design/screens/stored.png)에서 선택한 파티원과 교체하거나 빈자리에 추가한다.
+- **방생**을 누르면 [개체 번호와 남을 마릿수](design/screens/release.png)를 확인한다. **방생 확정** 후에는 되돌릴 수 없다. 지닌 도구는 가방으로 돌아가고 도감과 이로치 등록, 확정 조우 완료 기록은 남는다. 파트너를 맡기거나 방생하려면 먼저 다른 파트너를 지정한다. 배틀 중에는 편성과 방생이 잠긴다.
+- 개체 번호는 종 번호와 별개다. 기존 버전 7 저장 형식을 유지하며, 번호가 없는 기록을 처음 열면 파티와 보관함 순으로 부여한다. 같은 개체는 진화·보관·교체 후에도 번호를 유지한다.
+
 ## 기본 도트와 도감
 
 사용자가 제공한 `211grims_Pokemon_Gen1-4.zip`의 기본 해상도 PNG 579장을 내장했다. 관동·성도·호연·신오 493종과 추가 모습 86장이다. 파일명 끝의 s는 기본 해상도를 뜻한다. 412번과 413번은 풀도롱을 첫 모습으로 사용한다. 앱에서 다운로드할 필요가 없다.
@@ -158,4 +171,5 @@ fvm flutter test
 - [능력치 데이터](lib/stat_data.dart)는 위와 같은 PokéAPI 커밋의 `pokemon_stats.csv`, `pokemon_stats_past.csv`, `natures.csv`, `nature_names.csv`를 `.cache/dex/`에 두고 `python3 tools/stats.py`로 재생성한다. 493종 기본 모습의 [종족값](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_base_stats_%28Generation_IV%29)과 [쓰러뜨렸을 때 주는 노력치](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_effort_value_yield_in_Generation_IV)를 4세대 자료와 대조했다. 과거 종족값은 해당 값이 적용된 마지막 세대를 기준으로 되돌린다. 노력치는 현재 표와 다른 야도킹의 특수방어만 과거 값 3을 사용한다.
 - [포획 수치와 기술머신 호환 목록](lib/item_data.dart)은 같은 커밋의 `pokemon_species.csv`, `pokemon_moves.csv`를 `.cache/dex/`에 두고 [`python3 tools/items.py`](tools/items.py)로 재생성한다. [포획 판정과 도구](lib/items.dart), [상점](lib/shop_screens.dart)은 [포획·도구 테스트](test/items_test.dart)에서 확인한다.
 - [관장별 팀과 전술](lib/gym_data.dart), [출전 및 보상 규칙](lib/gyms.dart), [경기 화면](lib/gym_screens.dart)은 [관장전 테스트](test/gyms_test.dart)에서 확인한다.
-- 도감·보관함 확장, 바탕화면 펫과 트레이, 설치 패키지는 [로드맵](ROADMAP.md)에 따라 진행한다.
+- [도감 및 편성 규칙](lib/collection_rules.dart), [세대·서식지 화면](lib/dex_screens.dart), [보관함·비교·방생 화면](lib/member_screens.dart)은 [수집 테스트](test/collection_rules_test.dart)에서 확인한다.
+- 바탕화면 펫과 트레이, 설치 패키지는 [로드맵](ROADMAP.md)에 따라 진행한다.

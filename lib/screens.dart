@@ -74,6 +74,9 @@ extension _Screens on _ConsoleState {
     if (page == 'moves') return moveManager(g.party[partySlot]);
     if (page == 'replaceMove') return movePicker(g.party[partySlot]);
     if (page == 'storage') return boxView();
+    if (page == 'stored') return stats(boxed, stored: true);
+    if (page == 'compare') return compareMembers();
+    if (page == 'release') return releaseView();
     if (page == 'branches') return branches(g.party[partySlot]);
     if (page == 'evolve') return evolutionPreview(g.party[partySlot]);
     if (page == 'detail') return stats(g.party[partySlot]);
@@ -82,11 +85,7 @@ extension _Screens on _ConsoleState {
       children: [
         heading(
           '내 파티   ${g.party.length} / 6',
-          button(
-            '보관함  ›',
-            g.enemy == null ? () => sub('storage') : null,
-            height: 29,
-          ),
+          button('보관함  ›', () => sub('storage'), height: 29),
         ),
         gap(4),
         Expanded(

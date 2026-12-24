@@ -7,6 +7,7 @@ import 'stat_data.dart';
 part 'evolution.dart';
 part 'evolution_data.dart';
 part 'regions.dart';
+part 'collection_rules.dart';
 part 'region_data.dart';
 part 'moves.dart';
 part 'move_data.dart';
@@ -75,6 +76,10 @@ class Member {
       );
   static const levelCost = 168 * 3600 * 2 ~/ 99;
   int id, _xp;
+  // Species can change on evolution. The trainer's serial stays with the
+  // individual through evolution, party changes and storage.
+  int _serial = 0;
+  int get serial => _serial;
   int get xp => _xp;
   final bool shiny;
   final int nature, personality, abilitySlot;
@@ -151,6 +156,7 @@ class Member {
   String get name => '${shiny ? "☆ " : ""}${speciesName(id)}';
   Map<String, dynamic> toJson() => {
     'id': id,
+    if (_serial != 0) 'serial': _serial,
     'shiny': shiny,
     'xp': xp,
     'iv': iv,
@@ -169,6 +175,7 @@ class Member {
   };
   Member.read(Map<String, dynamic> m, {required int version})
     : id = m['id'],
+      _serial = m['serial'] ?? 0,
       shiny = m['shiny'],
       _xp = m['xp'],
       iv = List<int>.from(m['iv']),
@@ -258,6 +265,11 @@ class Game {
   String message = '';
   List<int> badges = [0, 0, 0, 0], balls = [5, 0, 0];
   List<Member> party = [], box = [];
+  int _nextSerial = 1;
+  void _identify(Member m) {
+    if (m._serial == 0) m._serial = _nextSerial++;
+  }
+
   Member? enemy;
   BattleField field = BattleField(0);
   final seen = <int>{},
@@ -290,6 +302,7 @@ class Game {
     seen.add(m.id);
     if (m.shiny) seenShiny.add(m.id);
     if (owned) {
+      _identify(m);
       caught.add(m.id);
       if (m.shiny) caughtShiny.add(m.id);
     }
@@ -354,7 +367,13 @@ class Game {
       member.moves._replace(slot, move);
 
   void swap(int slot, int stored) {
-    if (enemy != null) return;
+    if (enemy != null ||
+        slot < 0 ||
+        slot >= party.length ||
+        stored < 0 ||
+        stored >= box.length) {
+      return;
+    }
     final old = party[slot];
     party[slot] = box[stored];
     box[stored] = old;
@@ -492,51 +511,58 @@ class Game {
     finish('${m.name} 포획! ${full ? "보관함" : "파티"}에 합류했어.', captured: true);
   }
 
-  String encode() => jsonEncode({
-    'version': 7,
-    if (_match != null) 'gymMatch': _match,
-    if (gymResult != null) 'gymResult': gymResult,
-    'machines': _machines.map((key, n) => MapEntry('$key', n)),
-    'bag': _bag.map((key, n) => MapEntry(key.name, n)),
-    if (enemy != null) 'field': field,
-    'wildHistory': _wildHistory.map(
-      (key, v) => MapEntry(key, {'id': v.id, 'repeat': v.repeat}),
-    ),
-    'evolutionStock': evolutionStock.map((k, v) => MapEntry('$k', v)),
-    'gymParticipants': _gymParticipants.toList(),
-    'last': last,
-    'region': region,
-    'area': area,
-    'points': points,
-    'tickets': tickets,
-    'ticketTime': ticketTime,
-    'pointTime': pointTime,
-    'focus': focus,
-    'sessions': sessions,
-    'turn': turn,
-    'focusMinutes': focusMinutes,
-    'totalMinutes': totalMinutes,
-    'focusDays': focusDays.map((k, v) => MapEntry('$k', v)),
-    'active': active,
-    'exploring': exploring,
-    'focusing': focusing,
-    'free': free,
-    'gym': gym,
-    'special': special,
-    'message': message,
-    'badges': badges,
-    'balls': balls,
-    'party': party,
-    'box': box,
-    'enemy': enemy,
-    'seen': seen.toList(),
-    'caught': caught.toList(),
-    'seenShiny': seenShiny.toList(),
-    'caughtShiny': caughtShiny.toList(),
-    'retries': retries.map((k, v) => MapEntry('$k', v)),
-    'fixed': fixed.values.toList(),
-    'completed': completed.toList(),
-  });
+  String encode() {
+    for (final m in companions) {
+      _identify(m);
+    }
+    return jsonEncode({
+      'version': 7,
+      'nextSerial': _nextSerial,
+      if (_match != null) 'gymMatch': _match,
+      if (gymResult != null) 'gymResult': gymResult,
+      'machines': _machines.map((key, n) => MapEntry('$key', n)),
+      'bag': _bag.map((key, n) => MapEntry(key.name, n)),
+      if (enemy != null) 'field': field,
+      'wildHistory': _wildHistory.map(
+        (key, v) => MapEntry(key, {'id': v.id, 'repeat': v.repeat}),
+      ),
+      'evolutionStock': evolutionStock.map((k, v) => MapEntry('$k', v)),
+      'gymParticipants': _gymParticipants.toList(),
+      'last': last,
+      'region': region,
+      'area': area,
+      'points': points,
+      'tickets': tickets,
+      'ticketTime': ticketTime,
+      'pointTime': pointTime,
+      'focus': focus,
+      'sessions': sessions,
+      'turn': turn,
+      'focusMinutes': focusMinutes,
+      'totalMinutes': totalMinutes,
+      'focusDays': focusDays.map((k, v) => MapEntry('$k', v)),
+      'active': active,
+      'exploring': exploring,
+      'focusing': focusing,
+      'free': free,
+      'gym': gym,
+      'special': special,
+      'message': message,
+      'badges': badges,
+      'balls': balls,
+      'party': party,
+      'box': box,
+      'enemy': enemy,
+      'seen': seen.toList(),
+      'caught': caught.toList(),
+      'seenShiny': seenShiny.toList(),
+      'caughtShiny': caughtShiny.toList(),
+      'retries': retries.map((k, v) => MapEntry('$k', v)),
+      'fixed': fixed.values.toList(),
+      'completed': completed.toList(),
+    });
+  }
+
   factory Game.read(String text) {
     final m = jsonDecode(text) as Map<String, dynamic>;
     final version = m['version'];
@@ -603,6 +629,7 @@ class Game {
         version == 1 ? [g.active] : ints('gymParticipants'),
       );
     }
+    g._restoreSerials(m['nextSerial']);
     if (version >= 7) g._restoreGym(m);
     // Older saves kept the clinic prompt even after healing or swapping.
     if (g.enemy == null && g.message == '모두 지쳤어. 센터에서 치료해 줘.') {

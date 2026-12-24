@@ -453,7 +453,20 @@ extension _Images on _ConsoleState {
       children: [
         heading(
           tab == 3 ? '도감 상세' : '배틀 미리보기',
-          button(tab == 3 ? '도감으로' : '관리로', back, height: 30),
+          Row(
+            children: [
+              if (tab == 3) ...[
+                button(
+                  '서식지',
+                  () => openHabitat(selected),
+                  height: 30,
+                  icon: Icons.place_outlined,
+                ),
+                gap(5),
+              ],
+              button(tab == 3 ? '도감으로' : '관리로', back, height: 30),
+            ],
+          ),
         ),
         gap(6),
         scene(selected, light),
@@ -472,7 +485,7 @@ extension _Images on _ConsoleState {
         gap(6),
         label(
           tab == 3
-              ? '${regions[regionOf(selected)]} 지방  ·  ${g.caughtShiny.contains(selected) ? "이로치 등록 완료" : "이로치 미등록"}'
+              ? '${regionOf(selected) + 1}세대  ·  보유 ${g.companions.where((m) => m.id == selected && (!light || m.shiny)).length}마리  ·  ${g.caughtShiny.contains(selected) ? "이로치 등록 완료" : "이로치 미등록"}'
               : '${battleSize(selected).toInt()}px  ·  ${custom == null ? "내장 도트" : "내 도트"}${light && !shinyImage ? (custom == null ? "  ·  이로치 색상" : "  ·  일반 도트 + 별 표시") : ""}',
           size: 12,
           color: muted,

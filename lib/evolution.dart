@@ -32,32 +32,44 @@ class Evolution {
   final bool? female, silcoon;
   final bool trade;
 
-  // The confirmation screen and the transaction use the same conditions.
-  List<Requirement> requirements(Game game, Member m) => [
-    if (level != null) (text: 'Lv.$level 이상', met: m.level >= level!),
-    if (female != null) (text: female! ? '암컷' : '수컷', met: m.female == female),
-    if (silcoon != null) (text: '개체별 고정 분기', met: m.silcoon == silcoon),
+  // The dex can show these conditions before an individual is acquired.
+  List<Requirement> requirements(
+    Game game,
+    Member? m, {
+    String Function(int) displayName = speciesName,
+  }) => [
+    if (level != null)
+      (text: 'Lv.$level 이상', met: m != null && m.level >= level!),
+    if (female != null) (text: female! ? '암컷' : '수컷', met: m?.female == female),
+    if (silcoon != null) (text: '개체별 고정 분기', met: m?.silcoon == silcoon),
     if (friendship != null)
       (
-        text: '친밀도 ${m.friendship} / $friendship',
-        met: m.friendship >= friendship!,
+        text: m == null
+            ? '친밀도 $friendship 이상'
+            : '친밀도 ${m.friendship} / $friendship',
+        met: m != null && m.friendship >= friendship!,
       ),
     if (beauty != null)
-      (text: '아름다움 ${m.beauty} / $beauty', met: m.beauty >= beauty!),
+      (
+        text: m == null ? '아름다움 $beauty 이상' : '아름다움 ${m.beauty} / $beauty',
+        met: m != null && m.beauty >= beauty!,
+      ),
     if (move != null)
       (
         text: '${moveDex[move]!.name} 장착 · Lv.$learnAt',
-        met: m.moves.knows(move!),
+        met: m != null && m.moves.knows(move!),
       ),
     if (companion != null)
       (
-        text: '${speciesName(companion!)}와 같은 파티',
+        text: '${displayName(companion!)}와 같은 파티',
         met: game.party.any((p) => p.id == companion),
       ),
     if (comparison != null)
       (
         text: '공격 ${const {-1: "<", 0: "=", 1: ">"}[comparison]} 방어',
-        met: m.stat(Stat.attack).compareTo(m.stat(Stat.defense)) == comparison,
+        met:
+            m != null &&
+            m.stat(Stat.attack).compareTo(m.stat(Stat.defense)) == comparison,
       ),
     if (area != null)
       (

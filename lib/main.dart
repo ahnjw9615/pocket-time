@@ -23,6 +23,8 @@ part 'screens.dart';
 part 'images.dart';
 part 'dashboard.dart';
 part 'collection.dart';
+part 'dex_screens.dart';
+part 'member_screens.dart';
 part 'evolution_screens.dart';
 part 'map.dart';
 part 'move_screens.dart';
@@ -87,7 +89,15 @@ class _ConsoleState extends State<Console>
   late final Timer timer;
   int tab = 0, selected = 1, starterRegion = 0, partySlot = 0;
   String page = '', query = '', notice = '';
-  bool shiny = false, importing = false, onlyOwned = false;
+  bool shiny = false, importing = false;
+  DexFilter dexFilter = DexFilter.all;
+  int generation = 0;
+  String habitatReturn = '';
+  final habitatTrail = <int>[];
+  late Member boxed, managed;
+  int comparison = 0;
+  String boxQuery = '';
+  final boxSearch = TextEditingController();
   late Evolution selectedRoute;
   late Move selectedMove;
   int replaceSlot = -1;
@@ -153,6 +163,7 @@ class _ConsoleState extends State<Console>
     glint.dispose();
     WidgetsBinding.instance.removeObserver(this);
     search.dispose();
+    boxSearch.dispose();
     idField.dispose();
     super.dispose();
   }
@@ -177,7 +188,11 @@ class _ConsoleState extends State<Console>
       glint.reset();
       tab = starterRegion = partySlot = 0;
       page = query = notice = '';
-      shiny = onlyOwned = false;
+      shiny = false;
+      generation = 0;
+      dexFilter = DexFilter.all;
+      boxSearch.clear();
+      boxQuery = '';
       pose = Pose.front;
       search.clear();
       pickId(1);
@@ -229,6 +244,22 @@ class _ConsoleState extends State<Console>
     if (name == 'preview' && pose.isShiny) flash();
   });
   void back() {
+    if (page == 'habitat') {
+      if (habitatTrail.isNotEmpty) {
+        refresh(() => pickId(habitatTrail.removeLast()));
+        return;
+      }
+      sub(habitatReturn);
+      return;
+    }
+    if (page == 'stored') {
+      sub('storage');
+      return;
+    }
+    if (page == 'compare' || page == 'release') {
+      sub(g.box.contains(managed) ? 'stored' : 'detail');
+      return;
+    }
     if (page == 'badgeArt') {
       sub('badges');
       return;
