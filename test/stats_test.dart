@@ -61,19 +61,21 @@ void main() {
     int damage(int move, {int nature = 0, Stat? defense}) {
       final foe = member(1);
       if (defense != null) foe.ev[defense.index] = 252;
-      final game = Game(0, random: Random(42))
-        ..party.add(member(6, nature: nature))
-        ..enemy = foe;
-      game.attack(move);
+      final user = member(6, nature: nature);
+      final game = Game(0, random: Random(42))..party.add(user);
+      expect(game.replaceMove(user, 0, move), isTrue);
+      game.enemy = foe;
+      game.attack(0);
       return foe.damage;
     }
 
-    expect(damage(0, nature: 10), greaterThan(damage(0)));
-    expect(damage(2, nature: 10), lessThan(damage(2)));
-    expect(damage(0, defense: Stat.defense), lessThan(damage(0)));
-    expect(damage(2, defense: Stat.defense), damage(2));
-    expect(damage(2, defense: Stat.spDefense), lessThan(damage(2)));
-    expect(damage(0, defense: Stat.spDefense), damage(0));
+    const physical = 10, special = 52;
+    expect(damage(physical, nature: 10), greaterThan(damage(physical)));
+    expect(damage(special, nature: 10), lessThan(damage(special)));
+    expect(damage(physical, defense: Stat.defense), lessThan(damage(physical)));
+    expect(damage(special, defense: Stat.defense), damage(special));
+    expect(damage(special, defense: Stat.spDefense), lessThan(damage(special)));
+    expect(damage(physical, defense: Stat.spDefense), damage(physical));
   });
 
   test(
@@ -171,6 +173,8 @@ void main() {
       old.remove('gymParticipants');
       for (final data in [old['party'][0], old['box'][0], old['enemy']]) {
         data.remove('nature');
+        data.remove('moves');
+        data['pp'] = [35, 25, 15, 5];
         data.remove('ev');
         data['effort'] = 132;
       }

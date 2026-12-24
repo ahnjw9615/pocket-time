@@ -6,6 +6,7 @@ import re
 import sys
 import unicodedata
 import zipfile
+from moves import species_types
 
 root = Path(__file__).resolve().parents[1]
 ids = range(1, 494)
@@ -33,11 +34,7 @@ def table(name):
 
 names = {int(r['pokemon_species_id']):r['name'] for r in table('pokemon_species_names') if r['local_language_id']=='3'}
 species = {int(r['id']): r for r in table('pokemon_species')}
-types = {r['type_id']:r['name'] for r in table('type_names') if r['local_language_id']=='3'}
-type_list = {i:[] for i in ids}
-for row in table('pokemon_types'):
-    i=int(row['pokemon_id'])
-    if i in ids: type_list[i].append(types[row['type_id']])
+type_list = species_types()
 
 def display_size(n):
     if n == 143:

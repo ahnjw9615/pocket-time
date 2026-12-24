@@ -24,6 +24,7 @@ part 'dashboard.dart';
 part 'collection.dart';
 part 'evolution_screens.dart';
 part 'map.dart';
+part 'move_screens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -84,6 +85,9 @@ class _ConsoleState extends State<Console>
   String page = '', query = '', notice = '';
   bool shiny = false, importing = false, onlyOwned = false;
   late Evolution selectedRoute;
+  late Move selectedMove;
+  int replaceSlot = -1;
+  String moveReturn = 'detail';
   bool addShedinja = false;
   Pose pose = Pose.front;
   final search = TextEditingController();
@@ -201,6 +205,10 @@ class _ConsoleState extends State<Console>
     if (name == 'preview' && pose.isShiny) flash();
   });
   void back() {
+    if (page == 'replaceMove' || page == 'moves') {
+      sub(page == 'replaceMove' ? 'moves' : moveReturn);
+      return;
+    }
     if (page == 'evolve' || page == 'branches') {
       sub(
         page == 'evolve' && g.party[partySlot].routes.length > 1

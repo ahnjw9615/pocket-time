@@ -38,7 +38,7 @@ void main() {
       ..tickets = 2
       ..points = 20
       ..encounter()
-      ..attack(1);
+      ..attack(0);
     final restored = Game.read(g.encode())
       ..encounter()
       ..heal();
@@ -59,7 +59,7 @@ void main() {
     g.tick(100);
     expect(g.party.first.xp, 300);
     expect(b.xp, 200);
-    b.xp = 36 * Member.levelCost;
+    b.earn(36 * Member.levelCost - b.xp);
     g.evolve(b);
     g.evolve(b);
     final restored = Game.read(g.encode())..exploring = false;

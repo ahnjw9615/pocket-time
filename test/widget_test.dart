@@ -37,7 +37,7 @@ void main() {
     await tap('첫 조우 무료');
     await tap('첫 야생 조우  ·  무료');
     expect(game.enemy, isNotNull);
-    await tap('살짝 치기');
+    await tap('몸통박치기');
     await tap('볼 던지기');
     await tap('돌아가기');
     await tap('도망');

@@ -1,0 +1,329 @@
+part of 'main.dart';
+
+extension _MoveScreens on _ConsoleState {
+  void openMoves(Member m) => act(() {
+    moveReturn = page;
+    page = 'moves';
+    m.moves.hasNew = false;
+  });
+
+  Widget moveGrid(Member m, {Member? target}) {
+    Widget card(int index) {
+      if (index >= m.moves.length) {
+        return tile(
+          Center(child: label('빈 기술 칸', color: muted, size: 11)),
+          color: ink,
+          stroke: raised,
+          pad: 0,
+        );
+      }
+      final move = m.moves[index];
+      final type = move.typeFor(m);
+      final pp = m.moves.pp(move.id);
+      final factor = target != null && move.damaging
+          ? move.effectiveness(m, target)
+          : null;
+      final bonus =
+          move.sameType(m) && move.fixedDamage(m, target ?? m) == null;
+      final detail = [
+        '${move.name} · $type · ${move.kind.label}',
+        move.detail(m, target),
+        if (bonus) '자속 ×1.5',
+        if (factor != null) '상성 ×${_multiplier(factor)}',
+      ].join(' · ');
+      final body = tile(
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              children: [
+                types(type),
+                label(move.kind.label, size: 10, color: muted),
+                const Spacer(),
+                label(
+                  'PP $pp/${move.maxPp}',
+                  size: 10,
+                  color: pp == 0 ? red : muted,
+                ),
+              ],
+            ),
+            gap(4),
+            Row(
+              children: [
+                Expanded(child: label(move.name, size: 13)),
+                if (factor != null)
+                  label(
+                    factor == 0 ? '무효' : '×${_multiplier(factor)}',
+                    size: 12,
+                    color: factor > 1
+                        ? gold
+                        : factor < 1
+                        ? red
+                        : muted,
+                  ),
+                if (target != null && move.support != null)
+                  label(
+                    switch (move.support!) {
+                      Support.recover => '회복',
+                      Support.protect => '방어',
+                      Support.soften => '피해 ½',
+                      Support.splash => '효과 없음',
+                    },
+                    size: 10,
+                    color: mint,
+                  ),
+                if (target == null && bonus) label('자속', size: 10, color: mint),
+              ],
+            ),
+          ],
+        ),
+        stroke: Color(affinity[type] ?? 0xff53587c),
+        pad: 7,
+      );
+      if (target == null) return Tooltip(message: detail, child: body);
+      return click(
+        body,
+        pp == 0 ? null : () => act(() => g.attack(index)),
+        tip: detail,
+      );
+    }
+
+    return Column(
+      children: [
+        for (int i = 0; i < 4; i += 2) ...[
+          if (i > 0) gap(6),
+          SizedBox(
+            height: 54,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: card(i)),
+                gap(6),
+                Expanded(child: card(i + 1)),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _multiplier(double value) =>
+      value == value.truncate() ? value.toInt().toString() : value.toString();
+
+  Widget moveManager(Member m) {
+    final set = m.moves;
+    final levels = {for (final (level, id) in learnsets[m.id]) id: level};
+    final choices = set.reserve.toList().reversed;
+    final future = levels.keys.where((id) => !set.unlocked(id));
+    final locked = g.enemy != null;
+    Widget entry(Move move, bool upcoming) {
+      final level = levels[move.id];
+      final usable = !upcoming && !locked;
+      final row = tile(
+        Row(
+          children: [
+            SizedBox(
+              width: 47,
+              child: label(
+                level == null ? '진화 전' : 'Lv.$level',
+                color: upcoming ? muted : mint,
+                size: 11,
+              ),
+            ),
+            types(move.typeFor(m)),
+            gap(3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  label(
+                    move.name,
+                    size: 13,
+                    color: upcoming ? muted : Colors.white,
+                  ),
+                  gap(2),
+                  label(
+                    '${move.kind.label} · ${move.detail(m)}',
+                    size: 10,
+                    color: muted,
+                  ),
+                ],
+              ),
+            ),
+            gap(3),
+            label(
+              upcoming
+                  ? 'PP ${move.maxPp}'
+                  : 'PP ${set.pp(move.id)}/${move.maxPp}',
+              color: muted,
+              size: 10,
+            ),
+            gap(6),
+            Icon(
+              upcoming || locked
+                  ? Icons.lock_outline_rounded
+                  : Icons.swap_horiz_rounded,
+              size: 16,
+              color: usable ? mint : muted,
+            ),
+          ],
+        ),
+        pad: 8,
+        color: upcoming ? ink : panel,
+        stroke: upcoming ? raised : line,
+      );
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 5),
+        child: usable
+            ? click(
+                row,
+                () => refresh(() {
+                  selectedMove = move;
+                  replaceSlot = -1;
+                  page = 'replaceMove';
+                }),
+                tip: '${move.name} 장착',
+              )
+            : row,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        heading('${m.name}  ·  기술 관리', button('돌아가기', back, height: 29)),
+        gap(7),
+        moveGrid(m),
+        gap(10),
+        label(
+          locked
+              ? '배틀을 마치면 기술을 교체할 수 있어.'
+              : choices.isEmpty
+              ? '레벨이 오르면 빈 칸부터 자동으로 배워.'
+              : '아래에서 배틀에 넣을 기술을 골라 줘.',
+          size: 12,
+          color: locked ? gold : mint,
+        ),
+        gap(7),
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              if (choices.isNotEmpty) ...[
+                label('교체 가능  ${choices.length}', size: 12),
+                gap(5),
+                for (final move in choices) entry(move, false),
+              ],
+              if (future.isNotEmpty) ...[
+                gap(5),
+                label('앞으로 배울 기술', size: 12, color: muted),
+                gap(5),
+                for (final id in future) entry(moveDex[id]!, true),
+              ] else ...[
+                gap(10),
+                Center(
+                  child: label('레벨로 배울 기술을 모두 익혔어.', size: 12, color: muted),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget movePicker(Member m) {
+    final set = m.moves;
+    final next = selectedMove;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        heading('교체할 기술 선택', badge(m.name, textColor: mint)),
+        gap(6),
+        tile(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  types(next.typeFor(m)),
+                  gap(4),
+                  Expanded(child: label(next.name, size: 15)),
+                  label(
+                    'PP ${set.pp(next.id)} / ${next.maxPp}',
+                    size: 12,
+                    color: mint,
+                  ),
+                ],
+              ),
+              gap(5),
+              label(
+                '${next.kind.label}  ·  ${next.detail(m)}',
+                size: 12,
+                color: muted,
+              ),
+            ],
+          ),
+          pad: 10,
+          stroke: blue,
+        ),
+        gap(8),
+        label('뺀 기술은 남은 PP 그대로 다시 넣을 수 있어.', size: 12, color: muted),
+        gap(8),
+        for (final (i, move) in set.equipped.indexed) ...[
+          click(
+            tile(
+              Row(
+                children: [
+                  Icon(
+                    i == replaceSlot
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    color: i == replaceSlot ? mint : muted,
+                    size: 16,
+                  ),
+                  gap(),
+                  types(move.typeFor(m)),
+                  gap(3),
+                  Expanded(child: label(move.name, size: 13)),
+                  label(move.kind.label, color: muted, size: 11),
+                  gap(10),
+                  label('PP ${set.pp(move.id)}/${move.maxPp}', size: 11),
+                ],
+              ),
+              pad: 9,
+              stroke: i == replaceSlot ? mint : line,
+              color: i == replaceSlot ? const Color(0xff30385c) : panel,
+            ),
+            () => refresh(() => replaceSlot = i),
+          ),
+          gap(5),
+        ],
+        const Spacer(),
+        Row(
+          children: [
+            Expanded(child: button('취소', back, height: 34)),
+            gap(),
+            Expanded(
+              flex: 2,
+              child: button(
+                '교체 확정',
+                replaceSlot < 0 || g.enemy != null
+                    ? null
+                    : () => act(() {
+                        if (page == 'replaceMove' &&
+                            g.replaceMove(m, replaceSlot, next.id)) {
+                          page = 'moves';
+                        }
+                      }),
+                height: 34,
+                primary: true,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

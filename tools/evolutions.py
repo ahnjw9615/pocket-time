@@ -17,7 +17,6 @@ def korean(table_name, key):
 
 species = {int(r['id']): r for r in table('pokemon_species') if int(r['id']) <= 493}
 items = korean('item_names', 'item_id')
-moves = korean('move_names', 'move_id')
 # Keep pre-Gen V routes even when a newer rule is the API default.
 routes = {}
 for r in table('pokemon_evolution'):
@@ -67,7 +66,7 @@ for target, r in sorted(routes.items()):
         args.append('area: ' + {'8':'1', '48':'6', '10':'3'}[r['location_id']])
     if r['known_move_id']:
         move = int(r['known_move_id'])
-        args.append(f"move: '{moves[move]}', learnAt: {levels[source, move]}")
+        args.append(f"move: {move}, learnAt: {levels[source, move]}")
     if r['percentage_chance']:
         args.append('silcoon: ' + {266:'true', 268:'false'}[target])
     item = int(r['trigger_item_id'] or r['held_item_id'] or 0)

@@ -405,7 +405,18 @@ extension _Collection on _ConsoleState {
                   ],
                 ),
               ),
-              button('파티로', back, height: 29),
+              Column(
+                children: [
+                  button('파티로', back, height: 27),
+                  gap(5),
+                  button(
+                    m.moves.hasNew ? '새 기술' : '기술 관리',
+                    () => openMoves(m),
+                    height: 30,
+                    primary: true,
+                  ),
+                ],
+              ),
             ],
           ),
           pad: 9,
@@ -475,24 +486,9 @@ extension _Collection on _ConsoleState {
           ],
         ),
         gap(11),
-        label('기술', size: 13),
+        label('배틀 기술', size: 13),
         gap(6),
-        for (final (i, name) in moves.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 5),
-            child: tile(
-              Row(
-                children: [
-                  moveTag(i),
-                  gap(8),
-                  label(name, size: 13),
-                  const Spacer(),
-                  label('PP ${m.pp[i]} / ${maxPp[i]}', size: 11, color: muted),
-                ],
-              ),
-              pad: 8,
-            ),
-          ),
+        moveGrid(m),
       ],
     );
   }

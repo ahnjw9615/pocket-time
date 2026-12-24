@@ -28,7 +28,7 @@ class Evolution {
       companion,
       comparison,
       learnAt;
-  final String? move;
+  final int? move;
   final bool? female, silcoon;
   final bool trade;
 
@@ -45,7 +45,10 @@ class Evolution {
     if (beauty != null)
       (text: '아름다움 ${m.beauty} / $beauty', met: m.beauty >= beauty!),
     if (move != null)
-      (text: '$move 기억 · Lv.$learnAt', met: m.level >= learnAt!),
+      (
+        text: '${moveDex[move]!.name} 장착 · Lv.$learnAt',
+        met: m.moves.knows(move!),
+      ),
     if (companion != null)
       (
         text: '${speciesName(companion!)}와 같은 파티',
@@ -126,6 +129,7 @@ extension EvolutionGame on Game {
     }
     register(m, owned: true);
     m.id = route.target;
+    m.moves._levelUp(m.id, m.level);
     m.damage = min(m.damage, m.maxHp - 1);
     register(m, owned: true);
     return true;

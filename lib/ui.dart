@@ -200,12 +200,3 @@ Widget wallet(int points) => Row(
     label(digits(points), color: gold),
   ],
 );
-
-const moveKinds = ['공격', '약공격', '강공격', '회복'];
-const moveColors = [
-  Color(0xffbc602f),
-  Color(0xff5474ba),
-  Color(0xff8652ca),
-  Color(0xff30936c),
-];
-Widget moveTag(int i) => badge(moveKinds[i], color: moveColors[i], size: 10);

@@ -242,7 +242,7 @@ extension _EvolutionScreens on _ConsoleState {
                         size: 12,
                       )
                     else if (route.move != null)
-                      label('표시된 레벨에 도달하면 자동으로 기억해.', color: muted, size: 12)
+                      label('진화하려면 배틀 기술에 넣어 줘.', color: muted, size: 12)
                     else if (route.comparison != null)
                       label(
                         '현재 공격 ${m.stat(Stat.attack)}  ·  방어 ${m.stat(Stat.defense)}',
@@ -267,6 +267,10 @@ extension _EvolutionScreens on _ConsoleState {
                 ),
                 pad: 11,
               ),
+              if (route.move != null && !m.moves.knows(route.move!)) ...[
+                gap(8),
+                button('기술 관리', () => openMoves(m), height: 32),
+              ],
               if (product != null && item != null && g.stock(item) == 0) ...[
                 gap(8),
                 button(

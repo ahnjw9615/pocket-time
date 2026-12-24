@@ -71,7 +71,7 @@ void main() {
     expect(animation.value, inExclusiveRange(0, 1));
     await tester.pump(const Duration(milliseconds: 800));
     expect(animation.isCompleted, isTrue);
-    await tester.tap(find.text('살짝 치기'));
+    await tester.tap(find.text('몸통박치기'));
     await tester.pump();
     expect(animation.isCompleted, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());

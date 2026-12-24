@@ -153,6 +153,10 @@ extension _Screens on _ConsoleState {
                     gap(7),
                     label('Lv.${m.level}', size: 11, color: muted),
                     const Spacer(),
+                    if (m.moves.hasNew) ...[
+                      label('새 기술', size: 10, color: gold),
+                      gap(5),
+                    ],
                     if (star)
                       badge('★ 파트너', textColor: gold, size: 10)
                     else
@@ -188,6 +192,8 @@ extension _Screens on _ConsoleState {
   }
 
   Widget party() {
+    if (page == 'moves') return moveManager(g.party[partySlot]);
+    if (page == 'replaceMove') return movePicker(g.party[partySlot]);
     if (page == 'storage') return boxView();
     if (page == 'branches') return branches(g.party[partySlot]);
     if (page == 'evolve') return evolutionPreview(g.party[partySlot]);
@@ -245,8 +251,8 @@ extension _Screens on _ConsoleState {
   Widget center() {
     final hp = g.party.fold(0, (v, m) => v + m.hp);
     final max = g.party.fold(0, (v, m) => v + m.maxHp);
-    final pp = g.party.fold(0, (n, m) => n + m.pp.reduce((a, b) => a + b));
-    final capacity = maxPp.reduce((a, b) => a + b) * g.party.length;
+    final pp = g.party.fold(0, (n, m) => n + m.moves.remaining);
+    final capacity = g.party.fold(0, (n, m) => n + m.moves.capacity);
     final patient = g.party.firstWhere(
       (m) => m.hurt,
       orElse: () => g.party.first,
@@ -296,7 +302,7 @@ extension _Screens on _ConsoleState {
                   ],
                 ),
                 gap(7),
-                label('파티 전원의 HP와 기술 PP를 모두 회복해.', size: 12, color: muted),
+                label('파티 HP와 교체해 둔 기술까지 PP를 모두 회복해.', size: 12, color: muted),
                 const Spacer(),
                 Row(
                   children: [
@@ -675,7 +681,18 @@ extension _Screens on _ConsoleState {
             children: [
               label('턴 ${g.turn}', size: 11, color: mint),
               gap(9),
-              Expanded(child: label(g.message, size: 12)),
+              Expanded(
+                child: Tooltip(
+                  message: g.message,
+                  child: label(g.message, size: 12),
+                ),
+              ),
+              if (page != 'balls' && mine.moves.needsStruggle)
+                click(
+                  label('발버둥', color: gold, size: 12),
+                  () => act(g.useStruggle),
+                  tip: '공격 기술이 없을 때 사용 · 무속성 위력 50 · 최대 HP의 ¼ 반동',
+                ),
             ],
           ),
           color: ink,
@@ -723,47 +740,7 @@ extension _Screens on _ConsoleState {
             ],
           ),
         ] else ...[
-          for (int r = 0; r < 2; r++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                children: [
-                  for (int i = r * 2; i < r * 2 + 2; i++) ...[
-                    if (i.isOdd) gap(6),
-                    Expanded(
-                      child: click(
-                        tile(
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  moveTag(i),
-                                  const Spacer(),
-                                  label(
-                                    'PP ${mine.pp[i]}/${maxPp[i]}',
-                                    size: 10,
-                                    color: muted,
-                                  ),
-                                ],
-                              ),
-                              gap(4),
-                              label(moves[i], size: 13),
-                            ],
-                          ),
-                          pad: 8,
-                          stroke: moveColors[i],
-                        ),
-                        mine.pp[i] > 0 ||
-                                (i == 0 && mine.pp.every((p) => p == 0))
-                            ? () => act(() => g.attack(i))
-                            : null,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+          moveGrid(mine, target: foe),
           const Spacer(),
           Row(
             children: [

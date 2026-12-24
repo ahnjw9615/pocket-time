@@ -43,6 +43,12 @@ void main() {
           ..area = route.area ?? 0
           ..points = 375;
         if (route.companion case final id?) game.party.add(mon(id));
+        if (route.move case final move?) {
+          if (!m.moves.knows(move)) {
+            expect(game.canEvolve(m, route), isFalse);
+            expect(game.replaceMove(m, 0, move), isTrue);
+          }
+        }
         if (route.item case final item?) {
           usedItems.add(item);
           expect(game.buyEvolutionItem(item), isTrue);
@@ -148,30 +154,35 @@ void main() {
     expect(g.stock(210), 0);
   });
 
-  test('Day-free friendship choices, move level and Sinnoh habitat gates', () {
-    final m = mon(133)..bond = 220 * 1800 - 1;
-    final g = Game(0)..party.add(m);
-    expect(g.evolve(m, target: 196), isFalse);
-    m.bond++;
-    expect(g.evolve(m), isFalse);
-    expect(m.routes.where((r) => g.canEvolve(m, r)).map((r) => r.target), [
-      196,
-      197,
-    ]);
-    g.area = 1;
-    expect(g.evolve(m, target: 470), isFalse);
-    g.region = 3;
-    g.exploring = false;
-    expect(g.evolve(m, target: 470), isFalse);
-    g.exploring = true;
-    expect(g.evolve(m, target: 470), isTrue);
-    final aipom = mon(190, level: 31);
-    g.party.add(aipom);
-    expect(g.evolve(aipom), isFalse);
-    aipom.xp += Member.levelCost;
-    expect(g.evolve(aipom), isTrue);
-    expect(aipom.id, 424);
-  });
+  test(
+    'Day-free friendship choices, equipped move and Sinnoh habitat gates',
+    () {
+      final m = mon(133)..bond = 220 * 1800 - 1;
+      final g = Game(0)..party.add(m);
+      expect(g.evolve(m, target: 196), isFalse);
+      m.bond++;
+      expect(g.evolve(m), isFalse);
+      expect(m.routes.where((r) => g.canEvolve(m, r)).map((r) => r.target), [
+        196,
+        197,
+      ]);
+      g.area = 1;
+      expect(g.evolve(m, target: 470), isFalse);
+      g.region = 3;
+      g.exploring = false;
+      expect(g.evolve(m, target: 470), isFalse);
+      g.exploring = true;
+      expect(g.evolve(m, target: 470), isTrue);
+      final aipom = mon(190, level: 31);
+      g.party.add(aipom);
+      expect(g.evolve(aipom), isFalse);
+      aipom.earn(Member.levelCost);
+      expect(g.evolve(aipom), isFalse);
+      expect(g.replaceMove(aipom, 0, 458), isTrue);
+      expect(g.evolve(aipom), isTrue);
+      expect(aipom.id, 424);
+    },
+  );
 
   test('Beauty grows only in watery areas and resumes after saving', () {
     final m = mon(349);
@@ -190,13 +201,15 @@ void main() {
     expect(saved.party.first.id, 350);
   });
 
-  test('Fixed branches and gender survive v2 migration and v3 saves', () {
+  test('Fixed branches and gender survive v2 migration and current saves', () {
     final g = Game(0)
       ..party.addAll([mon(265, level: 7), mon(281), mon(415, level: 21)]);
     final old = jsonDecode(g.encode());
     old['version'] = 2;
     old.remove('evolutionStock');
     for (final p in old['party']) {
+      p.remove('moves');
+      p['pp'] = [35, 25, 15, 5];
       p.remove('personality');
       p.remove('beautySeconds');
     }
