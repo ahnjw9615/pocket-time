@@ -84,14 +84,6 @@ extension EvolutionMember on Member {
 extension EvolutionGame on Game {
   int stock(int item) => evolutionStock[item] ?? 0;
 
-  bool buyEvolutionItem(int item) {
-    final product = evolutionItems[item];
-    if (product == null || points < product.price) return false;
-    points -= product.price;
-    evolutionStock[item] = stock(item) + 1;
-    return true;
-  }
-
   bool get canAddShedinja => party.length < 6 && balls.first > 0;
 
   bool canEvolve(Member m, Evolution route) =>

@@ -82,6 +82,7 @@ class _Actor {
   _Actor get other => player ? turn.foe : turn.mine;
   Ability? get ability =>
       has(Effect.suppression) ? null : side.copied ?? m.ability;
+  HeldItem? get held => ability == Ability.klutz ? null : m.held;
   bool has(Effect e) => side.active.has(e);
   bool get alive => m.hp > 0;
   bool protect = false,

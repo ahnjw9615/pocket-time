@@ -303,6 +303,10 @@ extension _Effects on _Actor {
     }
     if (has(Effect.ingrain)) heal(max(1, m.maxHp ~/ 16));
     if (has(Effect.aquaRing)) heal(max(1, m.maxHp ~/ 16));
+    if (held == HeldItem.leftovers) {
+      final amount = heal(max(1, m.maxHp ~/ 16));
+      if (amount > 0) turn.log('${m.name} 먹다남은음식 +$amount');
+    }
     if (has(Effect.seed)) {
       final n = hurt(max(1, m.maxHp ~/ 8), indirect: true);
       if (ability == Ability.liquidOoze) {

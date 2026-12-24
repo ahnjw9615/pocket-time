@@ -46,7 +46,20 @@ macOS와 Windows용 Flutter 데스크톱 게임 프로토타입이다. 작업하
 - 구멍파기처럼 준비가 필요한 기술은 **기술 이어가기**로 마무리한다. 파괴광선을 맞힌 뒤에는 **한 턴 쉬기**를 누른다. 저장하고 다시 열어도 같은 턴에서 이어지며 PP를 두 번 쓰지 않는다.
 - 독·맹독·화상·마비·잠듦·얼음은 배틀이 끝나도 남을 수 있다. 탐험 중에는 상태 이상으로 피해를 받지 않는다. 센터에서 HP·PP와 함께 치료한다. [전투 규칙과 예외](PLAN.md#배틀과-특성-5차-구현)
 
-**세이브 호환성** — 버전 1~3은 현재 종과 레벨에 맞게 기술을 배치하고 각 칸의 남은 PP 비율을 올림해 옮긴다. 0은 유지한다. 버전 4는 기술과 PP를 그대로 가져온다. 버전 1~4의 특성은 기존 스피드 개체값의 홀짝으로 정한다. 진행 중인 배틀은 턴과 출전 기록을 유지하며 등장 특성을 다시 발동하지 않는다. **버전 5로 저장한 파일은 구버전 앱에서 열 수 없다.** 이전 앱으로 돌아갈 계획이라면 업데이트 전에 앱을 닫고 앱 지원 폴더의 `pocket-time.db`를 따로 보관한다.
+## 포획과 상점 이용하기
+
+- 야생 배틀에서 **볼 던지기**를 누르면 [볼별 재고와 성공률](design/screens/balls.png)이 보인다. 상대의 종, 현재 HP와 상태 이상에 따라 확률이 달라진다. 볼을 고르고 **던지기**를 눌러야 볼 1개와 한 턴을 쓴다. 재고가 부족하면 **상점 → 배틀 이어가기**로 같은 턴에 돌아올 수 있다.
+- [상점](design/screens/shop.png)에서 가격을 누르고 [수량 선택](design/screens/checkout.png)에서 1개씩, 10개씩 또는 최대로 조절한다. 총액과 구매 후 잔액을 보고 **구매 확정**을 누른다. 배틀 중에도 구매할 수 있다.
+- **상점 → [기술머신](design/screens/machines.png) → 학습**에서 칼등치기·전기자석파·방어를 배울 파티원을 고른다. 기술 칸이 가득 찼다면 교체할 기술을 선택한다. [학습 확정](design/screens/teach.png) 시 기술머신 1개를 쓴다. 이미 배운 기술은 기술 관리에서 남은 PP 그대로 다시 넣는다.
+- **파티 → 멤버 선택 → [지닌 도구](design/screens/equipment.png)**에서 한 마리당 하나를 장착한다. 교체하거나 해제한 도구는 가방으로 돌아온다. 힘의머리띠와 박식안경은 각각 물리·특수 기술의 위력을 10% 올린다. 먹다남은음식은 턴이 끝날 때 최대 HP의 1/16을 회복한다. 관장전에서도 효과가 적용된다. 기술 학습과 도구 교체는 배틀을 마친 뒤에 할 수 있다.
+
+## 세이브 호환성
+
+**버전 6으로 저장한 파일은 구버전 앱에서 열 수 없다.** 이전 앱으로 돌아갈 계획이라면 업데이트 전에 앱을 닫고 앱 지원 폴더의 `pocket-time.db`를 따로 보관한다.
+
+- 버전 1~3은 현재 종과 레벨에 맞게 기술을 배치하고 각 칸의 남은 PP 비율을 올림해 옮긴다. 0은 유지한다. 버전 4부터는 기술과 PP를 그대로 가져온다.
+- 버전 1~4의 특성은 기존 스피드 개체값의 홀짝으로 정한다. 진행 중인 배틀은 턴과 출전 기록을 유지하며 등장 특성을 다시 발동하지 않는다.
+- 버전 5의 특성, 상태 이상, 진행 중인 턴과 필드 효과를 유지한다. 버전 1~5는 기술머신과 지닌 도구를 0개로 시작한다. 기존 볼과 진화 도구의 수량은 그대로다.
 
 ## 혼자서 진화하기
 
@@ -61,7 +74,7 @@ macOS와 Windows용 Flutter 데스크톱 게임 프로토타입이다. 작업하
 
 첫 파트너를 고른 뒤 [설정의 데이터 관리](design/screens/settings.png)에서 **데이터 초기화**를 누른다. [확인 화면](design/prototype/reset-confirm.png)에서 **기록 지우고 새로 시작**을 누르면 첫 파트너 선택으로 돌아간다. **취소** 또는 B 버튼으로 나가면 진행 기록을 유지한다.
 
-- 파티와 보관함, 도감과 이로치 기록, 배지, 포인트, 조우권, 볼, 진화 도구, 탐험과 집중 기록, 진행 중인 배틀 및 특별 조우 기록은 삭제한다. 되돌릴 수 없다.
+- 파티와 보관함, 도감과 이로치 기록, 배지, 포인트, 조우권, 볼, 진화 도구, 기술머신, 지닌 도구, 탐험과 집중 기록, 진행 중인 배틀 및 특별 조우 기록은 삭제한다. 되돌릴 수 없다.
 - 본체 색상, 직접 등록한 도트, 종별로 선택한 모습은 유지한다.
 
 ## 게임기 창과 색상
@@ -127,4 +140,5 @@ fvm flutter test
 - [야생 출현표](lib/region_data.dart)는 같은 커밋의 `encounters.csv`, `encounter_slots.csv`, `locations.csv`, `location_areas.csv`, `pokemon_species.csv`, `pokemon_species_names.csv`를 `.cache/dex/`에 두고 `python3 tools/regions.py`로 검증하고 재생성한다. 출현표 문서와 원작 대조표도 함께 갱신된다. 일반 빌드와 플레이에는 CSV가 필요 없다.
 - [진화 데이터](lib/evolution_data.dart)는 같은 커밋의 `pokemon_species.csv`, `pokemon_evolution.csv`, `pokemon_moves.csv`, `item_names.csv`를 `.cache/dex/`에 두고 `python3 tools/evolutions.py`로 재생성한다. [진화 조건과 도구 처리](lib/evolution.dart)는 [진화 테스트](test/evolution_test.dart)에서 검증한다.
 - [능력치 데이터](lib/stat_data.dart)는 위와 같은 PokéAPI 커밋의 `pokemon_stats.csv`, `pokemon_stats_past.csv`, `natures.csv`, `nature_names.csv`를 `.cache/dex/`에 두고 `python3 tools/stats.py`로 재생성한다. 493종 기본 모습의 [종족값](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_base_stats_%28Generation_IV%29)과 [쓰러뜨렸을 때 주는 노력치](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_effort_value_yield_in_Generation_IV)를 4세대 자료와 대조했다. 과거 종족값은 해당 값이 적용된 마지막 세대를 기준으로 되돌린다. 노력치는 현재 표와 다른 야도킹의 특수방어만 과거 값 3을 사용한다.
-- 관장전은 상대가 한 마리인 간이 규칙이다. 종별 포획률과 상태 보정, 지닌 도구, 관장별 팀, 바탕화면 펫과 트레이, 설치 패키지는 [로드맵](ROADMAP.md)에 따라 진행한다.
+- [포획 수치와 기술머신 호환 목록](lib/item_data.dart)은 같은 커밋의 `pokemon_species.csv`, `pokemon_moves.csv`를 `.cache/dex/`에 두고 [`python3 tools/items.py`](tools/items.py)로 재생성한다. [포획 판정과 도구](lib/items.dart), [상점](lib/shop_screens.dart)은 [포획·도구 테스트](test/items_test.dart)에서 확인한다.
+- 관장전은 상대가 한 마리인 간이 규칙이다. 관장별 팀, 도감·보관함 확장, 바탕화면 펫과 트레이, 설치 패키지는 [로드맵](ROADMAP.md)에 따라 진행한다.

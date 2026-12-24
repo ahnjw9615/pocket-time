@@ -1,132 +1,6 @@
 part of 'main.dart';
 
 extension _Screens on _ConsoleState {
-  Widget shop() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      heading('아이템 상점', wallet(g.points)),
-      gap(6),
-      tile(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.shopping_bag_rounded, size: 18, color: mint),
-                gap(6),
-                label('볼 · 진화 도구'),
-                const Spacer(),
-                label('가격을 누르면 1개 구매', size: 11, color: muted),
-              ],
-            ),
-            gap(11),
-            for (int row = 0; row < 2; row++) ...[
-              if (row != 0) gap(),
-              Row(
-                children: [
-                  for (int i = row * 2; i < row * 2 + 2; i++) ...[
-                    if (i.isOdd) gap(),
-                    Expanded(
-                      child: i == 3
-                          ? click(
-                              tile(
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.auto_awesome,
-                                          size: 24,
-                                          color: gold,
-                                        ),
-                                        gap(6),
-                                        label('진화 도구', size: 12),
-                                      ],
-                                    ),
-                                    gap(8),
-                                    label(
-                                      '진화의 돌 · 통신케이블',
-                                      size: 11,
-                                      color: muted,
-                                    ),
-                                    gap(8),
-                                    Container(
-                                      height: 27,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: line,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: label('둘러보기  ›', size: 12),
-                                    ),
-                                  ],
-                                ),
-                                pad: 10,
-                                color: raised,
-                              ),
-                              () => sub('tools'),
-                            )
-                          : tile(
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Row(
-                                    children: [
-                                      BallIcon(i, size: 24),
-                                      gap(6),
-                                      Expanded(
-                                        child: label(ballNames[i], size: 12),
-                                      ),
-                                      label(
-                                        '×${g.balls[i]}',
-                                        color: gold,
-                                        size: 11,
-                                      ),
-                                    ],
-                                  ),
-                                  gap(8),
-                                  label(
-                                    ['기본 포획률', '포획률 1.5배', '포획률 2배'][i],
-                                    size: 11,
-                                    color: muted,
-                                  ),
-                                  gap(8),
-                                  button(
-                                    '${prices[i]} pt',
-                                    g.points >= prices[i]
-                                        ? () => act(() => g.buy(i))
-                                        : null,
-                                    primary: true,
-                                    height: 27,
-                                    icon: Icons.star_rounded,
-                                  ),
-                                ],
-                              ),
-                              pad: 10,
-                              color: raised,
-                            ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ],
-        ),
-        pad: 12,
-      ),
-      gap(9),
-      Center(
-        child: label(
-          '탐험 5분마다 10 pt  ·  집중 ${g.focusMinutes}분 완료 시 +${g.focusMinutes * 3} pt',
-          color: muted,
-          size: 11,
-        ),
-      ),
-      const Spacer(),
-      button(g.enemy == null ? '배틀로' : '배틀 이어가기', () => go(4), height: 35),
-    ],
-  );
   Widget memberRow(
     Member m, {
     bool star = false,
@@ -196,6 +70,7 @@ extension _Screens on _ConsoleState {
   }
 
   Widget party() {
+    if (page == 'equipment') return equipment(g.party[partySlot]);
     if (page == 'moves') return moveManager(g.party[partySlot]);
     if (page == 'replaceMove') return movePicker(g.party[partySlot]);
     if (page == 'storage') return boxView();
@@ -499,6 +374,7 @@ extension _Screens on _ConsoleState {
     final field = g.field;
     Widget sideCard(Member m, BattleSide side, bool opponent) {
       final effects = [
+        if (m.held != null) m.held!.label,
         if (m.status != Status.healthy) m.status.label,
         ...side.labels,
       ];
@@ -846,40 +722,70 @@ extension _Screens on _ConsoleState {
         if (page == 'balls') ...[
           for (final (i, v) in ballNames.indexed)
             Padding(
-              padding: const EdgeInsets.only(bottom: 5),
+              padding: const EdgeInsets.only(bottom: 4),
               child: click(
                 tile(
                   Row(
                     children: [
-                      BallIcon(i, size: 22),
-                      gap(8),
+                      BallIcon(i, size: 20),
+                      gap(7),
                       label(v, size: 13),
                       gap(7),
                       label('×${g.balls[i]}', color: muted, size: 12),
                       const Spacer(),
+                      if (foe.status != Status.healthy)
+                        label(
+                          '${foe.status.label}  ×${CaptureOdds.statusTenths(foe.status) / 10}  ',
+                          size: 10,
+                          color: mint,
+                        ),
                       label(
-                        '포획 ${(g.chance(i) * 100).toStringAsFixed(1)}%',
+                        '포획 ${g.capture(i).percent}',
                         color: gold,
                         size: 12,
                       ),
+                      gap(6),
+                      Icon(
+                        selectedBall == i
+                            ? Icons.check_circle
+                            : Icons.radio_button_unchecked,
+                        color: selectedBall == i ? mint : muted,
+                        size: 15,
+                      ),
                     ],
                   ),
-                  pad: 7,
+                  pad: 6,
+                  color: selectedBall == i ? const Color(0xff30385c) : panel,
+                  stroke: selectedBall == i ? mint : line,
                 ),
-                g.balls[i] > 0
-                    ? () => act(() {
-                        g.toss(i);
-                        page = '';
-                      })
-                    : null,
+                g.balls[i] > 0 ? () => refresh(() => selectedBall = i) : null,
+                tip:
+                    '종별 수치 ${captureRates[foe.id]} · 볼 ×${CaptureOdds.ballTenths[i] / 10} · 상태 ×${CaptureOdds.statusTenths(foe.status) / 10}',
               ),
             ),
           const Spacer(),
           Row(
             children: [
-              Expanded(child: button('상점', () => go(1), height: 33)),
-              gap(),
-              Expanded(child: button('돌아가기', back, height: 33)),
+              Expanded(flex: 2, child: button('상점', () => go(1), height: 33)),
+              gap(6),
+              Expanded(flex: 3, child: button('돌아가기', back, height: 33)),
+              gap(6),
+              Expanded(
+                flex: 4,
+                child: button(
+                  selectedBall < 0 ? '볼 선택' : '던지기',
+                  selectedBall < 0 || g.balls[selectedBall] <= 0
+                      ? null
+                      : () => act(() {
+                          if (page != 'balls' || selectedBall < 0) return;
+                          g.toss(selectedBall);
+                          selectedBall = -1;
+                          page = '';
+                        }),
+                  height: 33,
+                  primary: true,
+                ),
+              ),
             ],
           ),
         ] else ...[

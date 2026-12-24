@@ -214,7 +214,7 @@ extension _Images on _ConsoleState {
             gap(),
             label('파티와 보관함 · 일반 및 이로치 도감', size: 13),
             gap(4),
-            label('포인트 · 조우권 · 볼 · 진화 도구 · 배지', size: 13),
+            label('포인트 · 조우권 · 볼 · 기술머신 · 모든 도구 · 배지', size: 12),
             gap(4),
             label('탐험과 집중 기록 · 진행 중인 배틀과 재도전 기록', size: 13),
           ],

@@ -14,7 +14,8 @@ void main() {
       ..shellName = 'honey'
       ..chooseVariant(6, 1);
     db.execute("INSERT INTO images VALUES(493, 'front', X'1020')");
-    game = Game(nowSeconds())
+    // Keep real-time exploration ticks out of byte-for-byte save comparisons.
+    game = Game(nowSeconds() + 60)
       ..start(2, 1)
       ..points = 415
       ..tickets = 9

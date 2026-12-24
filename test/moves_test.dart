@@ -268,7 +268,7 @@ void main() {
       expect(m.moves.pp(m.moves[1].id), (m.moves[1].maxPp * 12 / 25).ceil());
       expect(m.moves.pp(m.moves[2].id), m.moves[2].maxPp);
     }
-    expect(jsonDecode(result.encode())['version'], 5);
+    expect(jsonDecode(result.encode())['version'], 6);
     expect(Game.read(result.encode()).encode(), result.encode());
   });
 

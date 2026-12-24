@@ -10,6 +10,8 @@ part 'regions.dart';
 part 'region_data.dart';
 part 'moves.dart';
 part 'move_data.dart';
+part 'items.dart';
+part 'item_data.dart';
 part 'ability_data.dart';
 part 'battle_state.dart';
 part 'battle.dart';
@@ -74,6 +76,8 @@ class Member {
   int get xp => _xp;
   final bool shiny;
   final int nature, personality, abilitySlot;
+  HeldItem? _held;
+  HeldItem? get held => _held;
   Ability get ability {
     final choices = battleSpecies[id].abilities;
     return choices[abilitySlot % choices.length];
@@ -151,6 +155,7 @@ class Member {
     'nature': nature,
     'personality': personality,
     'abilitySlot': abilitySlot,
+    'held': _held?.name,
     'status': status.name,
     'sleepTurns': sleepTurns,
     'beautySeconds': beautySeconds,
@@ -172,6 +177,9 @@ class Member {
       ev = version == 1
           ? [0, m['effort'] as int, 0, 0, 0, 0]
           : List<int>.from(m['ev']) {
+    if (version >= 6 && m['held'] != null) {
+      _held = HeldItem.values.byName(m['held']);
+    }
     if (version >= 5) {
       status = Status.values.byName(m['status']);
       sleepTurns = m['sleepTurns'];
@@ -250,6 +258,8 @@ class Game {
   final _wildHistory = <String, ({int id, bool repeat})>{};
   final retries = <int, int>{};
   final evolutionStock = <int, int>{};
+  final _machines = <int, int>{};
+  final _bag = <HeldItem, int>{};
   final fixed = <int, Member>{};
   final completed = <int>{};
   final _gymParticipants = <int>{};
@@ -312,12 +322,6 @@ class Game {
         resetFocus();
       }
     }
-  }
-
-  void buy(int index) {
-    if (points < prices[index]) return;
-    points -= prices[index];
-    balls[index]++;
   }
 
   void heal() {
@@ -434,14 +438,23 @@ class Game {
     if (enemy != null) finish('배틀을 종료했어.');
   }
 
-  double chance(int i) {
+  CaptureOdds capture(int i) {
     final m = enemy!;
-    final rate = [0.87, 0.18, 0.12][rankOf(m.id)];
-    return min(1.0, rate * (1 - 2 * m.hp / (3 * m.maxHp)) * [1, 1.5, 2][i]);
+    return CaptureOdds(
+      rate: captureRates[m.id],
+      hp: m.hp,
+      maxHp: m.maxHp,
+      status: m.status,
+      ball: i,
+    );
   }
+
+  double chance(int i) => capture(i).probability;
 
   void toss(int i) {
     if (enemy == null ||
+        enemy!.hp == 0 ||
+        wiped ||
         gym ||
         i < 0 ||
         i >= balls.length ||
@@ -451,7 +464,7 @@ class Game {
     }
     final action = _Turn(this);
     balls[i]--;
-    if (action.random.nextDouble() >= chance(i)) {
+    if (!capture(i).succeeds(action.random)) {
       action.resolve(missedBall: true);
       return;
     }
@@ -463,7 +476,9 @@ class Game {
   }
 
   String encode() => jsonEncode({
-    'version': 5,
+    'version': 6,
+    'machines': _machines.map((key, n) => MapEntry('$key', n)),
+    'bag': _bag.map((key, n) => MapEntry(key.name, n)),
     if (enemy != null) 'field': field,
     'wildHistory': _wildHistory.map(
       (key, v) => MapEntry(key, {'id': v.id, 'repeat': v.repeat}),
@@ -506,7 +521,7 @@ class Game {
   factory Game.read(String text) {
     final m = jsonDecode(text) as Map<String, dynamic>;
     final version = m['version'];
-    if (version is! int || version < 1 || version > 5) {
+    if (version is! int || version < 1 || version > 6) {
       throw const FormatException('지원하지 않는 저장 버전');
     }
     Member member(Map<String, dynamic> data) =>
@@ -543,6 +558,21 @@ class Game {
       ..seenShiny.addAll(ints('seenShiny'))
       ..caughtShiny.addAll(ints('caughtShiny'))
       ..completed.addAll(ints('completed'));
+    if (version >= 6) {
+      for (final e in (m['machines'] as Map).entries) {
+        final move = int.parse(e.key);
+        if (!machineUsers.containsKey(move) || e.value is! int || e.value < 0) {
+          throw const FormatException('잘못된 기술머신 재고');
+        }
+        g._machines[move] = e.value;
+      }
+      for (final e in (m['bag'] as Map).entries) {
+        if (e.value is! int || e.value < 0) {
+          throw const FormatException('잘못된 도구 재고');
+        }
+        g._bag[HeldItem.values.byName(e.key)] = e.value;
+      }
+    }
     for (final e in (m['wildHistory'] as Map? ?? {}).entries) {
       g._wildHistory[e.key] = (
         id: e.value['id'] as int,

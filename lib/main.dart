@@ -25,6 +25,7 @@ part 'collection.dart';
 part 'evolution_screens.dart';
 part 'map.dart';
 part 'move_screens.dart';
+part 'shop_screens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -88,6 +89,11 @@ class _ConsoleState extends State<Console>
   late Move selectedMove;
   int replaceSlot = -1;
   String moveReturn = 'detail';
+  Shelf shelf = Shelf.balls;
+  late ShopItem product;
+  int quantity = 1, selectedBall = -1;
+  String receipt = '';
+  bool restocking = false;
   bool addShedinja = false;
   Pose pose = Pose.front;
   final search = TextEditingController();
@@ -196,15 +202,34 @@ class _ConsoleState extends State<Console>
 
   void go(int index, [String sub = '']) => setState(() {
     glint.reset();
+    if (index == 1) {
+      restocking = tab == 4 && page == 'balls';
+      shelf = Shelf.balls;
+      receipt = '';
+    }
+    if (sub == 'balls') selectedBall = -1;
     tab = index;
     page = sub;
     if (sub == 'preview' && pose.isShiny) flash();
   });
   void sub(String name) => setState(() {
+    if (name == 'balls') selectedBall = -1;
     page = name;
     if (name == 'preview' && pose.isShiny) flash();
   });
   void back() {
+    if (page == 'teach') {
+      sub('manageItem');
+      return;
+    }
+    if (page == 'equipment') {
+      sub('detail');
+      return;
+    }
+    if (tab == 1 && page.isEmpty && restocking && g.enemy != null) {
+      go(4, 'balls');
+      return;
+    }
     if (page == 'replaceMove' || page == 'moves') {
       sub(page == 'replaceMove' ? 'moves' : moveReturn);
       return;
@@ -424,7 +449,7 @@ class _ConsoleState extends State<Console>
     if (tab == 3) return dex();
     if (!g.playing) return starter();
     return switch (tab) {
-      1 => page == 'tools' ? evolutionShop() : shop(),
+      1 => shop(),
       2 => party(),
       4 => battle(),
       5 => center(),

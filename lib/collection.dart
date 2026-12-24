@@ -434,11 +434,33 @@ extension _Collection on _ConsoleState {
           Row(
             children: [
               label('$key   $amount', size: 11, color: muted),
+              if (key == 'HP' && m.status != Status.healthy) ...[
+                gap(6),
+                label(m.status.label, size: 11, color: gold),
+              ],
               const Spacer(),
               if (key == 'EXP')
-                label('특성  ${m.ability.label}', size: 11, color: mint),
-              if (key == 'HP' && m.status != Status.healthy)
-                label(m.status.label, size: 11, color: gold),
+                label('특성  ${m.ability.label}', size: 11, color: mint)
+              else
+                click(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.backpack_outlined,
+                        color: mint,
+                        size: 14,
+                      ),
+                      gap(4),
+                      label('지닌 도구', size: 11, color: muted),
+                      gap(5),
+                      label(m.held?.label ?? '없음', size: 11, color: mint),
+                      const Icon(Icons.chevron_right, color: mint, size: 15),
+                    ],
+                  ),
+                  () => sub('equipment'),
+                  tip: '지닌 도구 관리',
+                ),
             ],
           ),
           gap(4),

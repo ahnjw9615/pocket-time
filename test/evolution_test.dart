@@ -265,7 +265,7 @@ void main() {
     }
 
     await tap('상점');
-    await tap('둘러보기  ›');
+    await tap('진화 도구');
     expect(find.text('통신케이블'), findsOneWidget);
     await tap('파티');
     await tap('고우스트');

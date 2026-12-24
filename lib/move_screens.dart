@@ -26,6 +26,13 @@ extension _MoveScreens on _ConsoleState {
       final detail = [
         '${move.name} · $type · ${move.kind.label}',
         move.detail(m, target),
+        if (m.held?.boosts(move.kind) == true &&
+            m.ability != Ability.klutz &&
+            move.fixedDamage(m, target ?? m) == null &&
+            !move.retaliation &&
+            !move.knockout &&
+            move.id != 149)
+          m.held!.effect,
         if (bonus) m.ability == Ability.adaptability ? '자속 ×2' : '자속 ×1.5',
         if (target != null)
           '명중 ${g.hitChance(move)}%'
@@ -126,7 +133,11 @@ extension _MoveScreens on _ConsoleState {
             SizedBox(
               width: 47,
               child: label(
-                level == null ? '진화 전' : 'Lv.$level',
+                set.fromMachine(move.id)
+                    ? '머신'
+                    : level == null
+                    ? '진화 전'
+                    : 'Lv.$level',
                 color: upcoming ? muted : mint,
                 size: 11,
               ),
@@ -233,13 +244,21 @@ extension _MoveScreens on _ConsoleState {
     );
   }
 
-  Widget movePicker(Member m) {
+  Widget movePicker(Member m, {bool machine = false}) {
     final set = m.moves;
     final next = selectedMove;
+    final empty = machine && set.length < 4;
+    final ready =
+        (!machine || g.canTeach(m, next.id)) &&
+        (empty || replaceSlot >= 0) &&
+        g.enemy == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('교체할 기술 선택', badge(m.name, textColor: mint)),
+        heading(
+          empty ? '빈 칸에 기술 학습' : '교체할 기술 선택',
+          badge(m.name, textColor: mint),
+        ),
         gap(6),
         tile(
           Column(
@@ -251,7 +270,7 @@ extension _MoveScreens on _ConsoleState {
                   gap(4),
                   Expanded(child: label(next.name, size: 15)),
                   label(
-                    'PP ${set.pp(next.id)} / ${next.maxPp}',
+                    'PP ${machine ? next.maxPp : set.pp(next.id)} / ${next.maxPp}',
                     size: 12,
                     color: mint,
                   ),
@@ -269,37 +288,59 @@ extension _MoveScreens on _ConsoleState {
           stroke: blue,
         ),
         gap(8),
-        label('뺀 기술은 남은 PP 그대로 다시 넣을 수 있어.', size: 12, color: muted),
+        label(
+          machine
+              ? '확정하면 기술머신 1개를 사용해. 기존 기술과 PP는 유지돼.'
+              : '뺀 기술은 남은 PP 그대로 다시 넣을 수 있어.',
+          size: machine ? 11 : 12,
+          color: machine ? gold : muted,
+        ),
         gap(8),
-        for (final (i, move) in set.equipped.indexed) ...[
-          click(
-            tile(
-              Row(
-                children: [
-                  Icon(
-                    i == replaceSlot
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
-                    color: i == replaceSlot ? mint : muted,
-                    size: 16,
-                  ),
-                  gap(),
-                  types(move.typeFor(m)),
-                  gap(3),
-                  Expanded(child: label(move.name, size: 13)),
-                  label(move.kind.label, color: muted, size: 11),
-                  gap(10),
-                  label('PP ${set.pp(move.id)}/${move.maxPp}', size: 11),
-                ],
-              ),
-              pad: 9,
-              stroke: i == replaceSlot ? mint : line,
-              color: i == replaceSlot ? const Color(0xff30385c) : panel,
+        if (empty)
+          tile(
+            Row(
+              children: [
+                const Icon(
+                  Icons.add_circle_outline_rounded,
+                  size: 18,
+                  color: mint,
+                ),
+                gap(),
+                label('${set.length + 1}번째 칸  ·  ${next.name}', size: 13),
+              ],
             ),
-            () => refresh(() => replaceSlot = i),
-          ),
-          gap(5),
-        ],
+            stroke: mint,
+          )
+        else
+          for (final (i, move) in set.equipped.indexed) ...[
+            click(
+              tile(
+                Row(
+                  children: [
+                    Icon(
+                      i == replaceSlot
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      color: i == replaceSlot ? mint : muted,
+                      size: 16,
+                    ),
+                    gap(),
+                    types(move.typeFor(m)),
+                    gap(3),
+                    Expanded(child: label(move.name, size: 13)),
+                    label(move.kind.label, color: muted, size: 11),
+                    gap(10),
+                    label('PP ${set.pp(move.id)}/${move.maxPp}', size: 11),
+                  ],
+                ),
+                pad: 9,
+                stroke: i == replaceSlot ? mint : line,
+                color: i == replaceSlot ? const Color(0xff30385c) : panel,
+              ),
+              () => refresh(() => replaceSlot = i),
+            ),
+            gap(5),
+          ],
         const Spacer(),
         Row(
           children: [
@@ -308,10 +349,22 @@ extension _MoveScreens on _ConsoleState {
             Expanded(
               flex: 2,
               child: button(
-                '교체 확정',
-                replaceSlot < 0 || g.enemy != null
+                machine ? '학습 확정' : '교체 확정',
+                !ready
                     ? null
                     : () => act(() {
+                        if (machine) {
+                          if (page == 'teach' &&
+                              g.teach(
+                                m,
+                                next.id,
+                                replace: empty ? null : replaceSlot,
+                              )) {
+                            receipt = '${m.name}  ·  ${next.name} 학습 완료';
+                            page = '';
+                          }
+                          return;
+                        }
                         if (page == 'replaceMove' &&
                             g.replaceMove(m, replaceSlot, next.id)) {
                           page = 'moves';

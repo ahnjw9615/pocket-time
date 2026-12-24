@@ -297,6 +297,9 @@ extension _Rules on _Actor {
         (defender == Ability.filter || defender == Ability.solidRock)) {
       modifier *= 0.75;
     }
+    if (held?.boosts(move.kind) == true && move != struggle) {
+      power = power * 11 ~/ 10;
+    }
     final base = (2 * m.level ~/ 5 + 2) * power * offense ~/ defense ~/ 50 + 2;
     final rolled = base * roll ~/ 100;
     final stab = isType(type)

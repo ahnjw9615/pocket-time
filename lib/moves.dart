@@ -252,6 +252,8 @@ class Move {
 class MoveSet {
   final _slots = <int>[];
   final _pp = <int, int>{};
+  final _taught = <int>{};
+  bool fromMachine(int id) => _taught.contains(id);
   bool hasNew = false;
 
   MoveSet.atLevel(int species, int level) {
@@ -294,6 +296,20 @@ class MoveSet {
   bool get needsStruggle =>
       !equipped.any((move) => move.damaging && pp(move.id) > 0);
 
+  bool _learnMachine(int id, int? replace) {
+    if (unlocked(id)) return false;
+    if (length < 4) {
+      if (replace != null) return false;
+      _slots.add(id);
+    } else {
+      if (replace == null || replace < 0 || replace >= length) return false;
+      _slots[replace] = id;
+    }
+    _pp[id] = moveDex[id]!.maxPp;
+    _taught.add(id);
+    return true;
+  }
+
   bool _replace(int index, int move) {
     if (index < 0 || index >= length || knows(move) || !unlocked(move)) {
       return false;
@@ -314,6 +330,7 @@ class MoveSet {
     'slots': _slots,
     'pp': _pp.map((id, p) => MapEntry('$id', p)),
     'new': hasNew,
+    if (_taught.isNotEmpty) 'taught': _taught.toList(),
   };
 
   MoveSet.read(Map<String, dynamic> data) {
@@ -330,7 +347,9 @@ class MoveSet {
       }
       _pp[id] = e.value;
     }
-    if (_slots.isEmpty ||
+    _taught.addAll(List<int>.from(data['taught'] ?? const []));
+    if (_taught.any((id) => !unlocked(id) || !machineUsers.containsKey(id)) ||
+        _slots.isEmpty ||
         _slots.length != min(4, _pp.length) ||
         _slots.toSet().length != length ||
         !_slots.every(unlocked)) {
