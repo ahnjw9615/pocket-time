@@ -23,6 +23,7 @@ part 'images.dart';
 part 'dashboard.dart';
 part 'collection.dart';
 part 'evolution_screens.dart';
+part 'map.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -498,69 +499,6 @@ class _ConsoleState extends State<Console>
             ),
           ),
         ),
-    ],
-  );
-  Widget map() => Column(
-    children: [
-      heading('탐험 지역', button('돌아가기', back, height: 29)),
-      gap(6),
-      regionRow(
-        g.region,
-        (v) => act(() {
-          g.region = v;
-          g.area = 0;
-        }),
-      ),
-      gap(10),
-      for (int r = 0; r < 3; r++)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 5),
-          child: Row(
-            children: [
-              for (int c = r * 3; c < r * 3 + 3; c++)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: button(
-                      c <= g.badges[g.region] ? areas[c] : '배지 $c개',
-                      c <= g.badges[g.region]
-                          ? () => act(() => g.area = c)
-                          : null,
-                      primary: c == g.area,
-                      height: 37,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      gap(5),
-      label('이 지역에서 발견한 포켓몬', color: muted, size: 12),
-      Expanded(
-        child: GridView.count(
-          key: ValueKey((g.area, g.region)),
-          crossAxisCount: 8,
-          children: [
-            for (final id in pool(g.region, g.area))
-              if (g.seen.contains(id))
-                Tooltip(
-                  message: speciesName(id),
-                  child: Center(
-                    child: dexPortrait(id, 28, g.caught.contains(id), false),
-                  ),
-                )
-              else
-                const Icon(Icons.help_outline_rounded, color: line, size: 17),
-          ],
-        ),
-      ),
-      button(
-        g.exploring ? '탐험 일시 정지' : '탐험 재개',
-        () => act(() {
-          g.exploring = !g.exploring;
-          if (!g.exploring) g.focusing = false;
-        }),
-      ),
     ],
   );
 }

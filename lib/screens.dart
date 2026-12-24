@@ -465,6 +465,7 @@ extension _Screens on _ConsoleState {
   Widget battle() {
     final foe = g.enemy;
     if (foe == null) {
+      if (page == 'research') return research();
       if (page == 'special') {
         return Column(
           children: [
@@ -538,7 +539,7 @@ extension _Screens on _ConsoleState {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           heading(
-            '${regions[g.region]}  ·  ${areas[g.area]}',
+            '${regions[g.region]}  ·  ${g.habitat.name}',
             badge('배지  ${g.badges[g.region]} / 8', textColor: gold),
           ),
           const Spacer(),
@@ -620,6 +621,10 @@ extension _Screens on _ConsoleState {
                   children: [
                     Expanded(
                       child: button('지역 변경', () => go(0, 'map'), height: 32),
+                    ),
+                    gap(),
+                    Expanded(
+                      child: button('연구소', () => sub('research'), height: 32),
                     ),
                     gap(),
                     Expanded(child: button('센터', () => go(5), height: 32)),

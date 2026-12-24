@@ -179,7 +179,7 @@ void main() {
       ..party.add(m)
       ..tick(600);
     expect(m.beauty, 0);
-    g.area = 2;
+    g.area = 6;
     g.tick(600 + 85 * 300);
     expect(m.beauty, 85);
     expect(g.evolve(m), isFalse);

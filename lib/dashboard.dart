@@ -309,7 +309,7 @@ extension _Dashboard on _ConsoleState {
           children: [
             Expanded(
               child: button(
-                '${regions[g.region]} · ${areas[g.area]}  ›',
+                '${regions[g.region]} · ${g.habitat.name}  ›',
                 g.gym ? null : () => sub('map'),
                 height: 34,
               ),

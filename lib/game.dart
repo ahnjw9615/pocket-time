@@ -6,10 +6,11 @@ import 'stat_data.dart';
 
 part 'evolution.dart';
 part 'evolution_data.dart';
+part 'regions.dart';
+part 'region_data.dart';
 
 const speciesCount = 493;
 const regions = ['관동', '성도', '호연', '신오'];
-const areas = ['들판', '숲길', '강가', '동굴', '호수', '협곡', '능선', '유적', '정상'];
 const boundaries = [1, 152, 252, 387, 494];
 const prices = [25, 60, 100];
 const ballNames = ['몬스터볼', '슈퍼볼', '하이퍼볼'];
@@ -27,14 +28,6 @@ int rankOf(int id) => catalog[id].rank;
 List<int> specials(int region) => [
   for (var i = boundaries[region]; i < boundaries[region + 1]; i++)
     if (rankOf(i) > 0) i,
-];
-List<int> pool(int region, int area) => [
-  for (
-    int i = boundaries[region] + area;
-    i < boundaries[region + 1];
-    i += areas.length
-  )
-    if (rankOf(i) == 0) i,
 ];
 
 enum Stat {
@@ -214,6 +207,7 @@ class Game {
       caught = <int>{},
       seenShiny = <int>{},
       caughtShiny = <int>{};
+  final _wildHistory = <String, ({int id, bool repeat})>{};
   final retries = <int, int>{};
   final evolutionStock = <int, int>{};
   final fixed = <int, Member>{};
@@ -224,7 +218,12 @@ class Game {
   int get fee => wiped && points < 20 ? 0 : 20;
   bool get canHeal =>
       enemy == null && party.any((m) => m.hurt) && points >= fee;
-  bool get canMeet => enemy == null && !wiped && (free || tickets > 0);
+  bool get canMeet =>
+      playing &&
+      enemy == null &&
+      !wiped &&
+      area <= badges[region] &&
+      (free || tickets > 0);
   void register(Member m, {bool owned = false}) {
     seen.add(m.id);
     if (m.shiny) seenShiny.add(m.id);
@@ -260,7 +259,7 @@ class Game {
       m.xp = min(99 * Member.levelCost, m.xp + gain);
       if (fainted) m.damage = m.maxHp;
       m.bond += gain;
-      if (m.id == 349 && (area == 2 || area == 4)) {
+      if (m.id == 349 && habitat.water) {
         m.beautySeconds = min(255 * 300, m.beautySeconds + seconds);
       }
     }
@@ -322,8 +321,7 @@ class Game {
       !wiped &&
       enemy == null;
   void encounter({bool trainer = false, int? target}) {
-    if (enemy != null || wiped) return;
-    final list = pool(region, area);
+    if (!playing || enemy != null || wiped) return;
     if (target != null) {
       if (!canChallenge(target)) return;
       tickets -= specialCost(target);
@@ -335,7 +333,7 @@ class Game {
       final stage = badges[region];
       if (stage >= 8) return;
       enemy = Member.roll(
-        pool(region, stage).last,
+        habitats[region][stage].species.last,
         rng,
         level: 3 + stage * 9,
         wild: false,
@@ -347,20 +345,20 @@ class Game {
       } else {
         tickets--;
       }
-      final rare = area >= 6 && rng.nextInt(200) == 0;
-      final eligible = rare
-          ? specials(region).where((id) => rankOf(id) == 1).toList()
-          : list;
-      final id = eligible[rng.nextInt(eligible.length)];
+      final id = _drawWild();
       enemy = Member.roll(
         id,
         rng,
-        level: rare ? 65 : 1 + area * 8 + rng.nextInt(3),
+        level: rankOf(id) == 1 ? 65 : 1 + area * 8 + rng.nextInt(3),
       );
     }
+    _beginBattle(trainer: trainer, fixedEncounter: target != null);
+  }
+
+  void _beginBattle({required bool trainer, required bool fixedEncounter}) {
     turn = 1;
     gym = trainer;
-    special = target != null;
+    special = fixedEncounter;
     active = party.indexWhere((m) => m.hp > 0);
     if (gym) _gymParticipants.add(active);
     register(enemy!);
@@ -479,6 +477,9 @@ class Game {
 
   String encode() => jsonEncode({
     'version': 3,
+    'wildHistory': _wildHistory.map(
+      (key, v) => MapEntry(key, {'id': v.id, 'repeat': v.repeat}),
+    ),
     'evolutionStock': evolutionStock.map((k, v) => MapEntry('$k', v)),
     'gymParticipants': _gymParticipants.toList(),
     'last': last,
@@ -554,6 +555,12 @@ class Game {
       ..seenShiny.addAll(ints('seenShiny'))
       ..caughtShiny.addAll(ints('caughtShiny'))
       ..completed.addAll(ints('completed'));
+    for (final e in (m['wildHistory'] as Map? ?? {}).entries) {
+      g._wildHistory[e.key] = (
+        id: e.value['id'] as int,
+        repeat: e.value['repeat'] as bool,
+      );
+    }
     if (g.gym) {
       g._gymParticipants.addAll(legacy ? [g.active] : ints('gymParticipants'));
     }

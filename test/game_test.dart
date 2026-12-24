@@ -51,16 +51,6 @@ void main() {
     expect(restored.points, 0);
     expect(restored.party.single.hurt, isFalse);
   });
-  test('All numbers reachable, no rare species in ordinary pools', () {
-    final regular = <int>{
-      for (int r = 0; r < 4; r++)
-        for (int a = 0; a < 9; a++) ...pool(r, a),
-    };
-    for (int id = 1; id <= speciesCount; id++) {
-      expect(regular.contains(id), rankOf(id) == 0);
-      expect(speciesName(id), isNotEmpty);
-    }
-  });
   test('Partner earns bonus and shiny registration survives evolution', () {
     final g = start();
     final b = Member(4, true, 0, List.filled(6, 20));

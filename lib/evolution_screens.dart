@@ -236,7 +236,11 @@ extension _EvolutionScreens on _ConsoleState {
                     if (route.trade)
                       label('통신 없이 표시된 도구 1개만 사용해.', color: muted, size: 12)
                     else if (route.beauty != null)
-                      label('강가·호수에서 탐험 5분마다 아름다움 +1', color: muted, size: 12)
+                      label(
+                        '지도에 물방울이 있는 곳에서 5분마다 아름다움 +1',
+                        color: muted,
+                        size: 12,
+                      )
                     else if (route.move != null)
                       label('표시된 레벨에 도달하면 자동으로 기억해.', color: muted, size: 12)
                     else if (route.comparison != null)

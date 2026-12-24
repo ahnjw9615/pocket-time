@@ -31,7 +31,7 @@ void main() {
     await tap('선택');
     await tap('집중 시작');
     await tap('일시 정지');
-    await tap('관동 · 들판  ›');
+    await tap('관동 · 1번도로  ›');
     await tap('성도');
     await tap('돌아가기');
     await tap('첫 조우 무료');
