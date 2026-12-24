@@ -23,6 +23,7 @@ import 'ui.dart';
 
 part 'screens.dart';
 part 'images.dart';
+part 'backup_screens.dart';
 part 'dashboard.dart';
 part 'collection.dart';
 part 'dex_screens.dart';
@@ -200,6 +201,8 @@ class _ConsoleState extends State<Console>
 
   bool saveError = false;
   bool resetError = false;
+  GameBackup? pendingBackup;
+  String backupNotice = '';
 
   void desktopAction(String action, {int? size}) {
     if (action == 'quit') {
@@ -225,16 +228,27 @@ class _ConsoleState extends State<Console>
     // Replace the single save atomically before switching the autosave timer
     // to the new game. An unsuccessful write must leave the old run playable.
     try {
-      lib.save(fresh.encode());
+      lib.resetSave(fresh);
     } on SqliteException {
       setState(() => resetError = true);
       return;
     }
+    loadProgress(fresh);
+  }
+
+  void loadProgress(Game restored) {
     setState(() {
-      g = fresh;
+      g = restored;
+      pendingBackup = null;
+      backupNotice = '';
+      entrants.clear();
+      habitatTrail.clear();
+      gymFromMap = restocking = addShedinja = false;
+      selectedBall = replaceSlot = -1;
       saveError = resetError = false;
       glint.reset();
-      tab = starterRegion = partySlot = 0;
+      starterRegion = partySlot = 0;
+      tab = g.enemy == null ? 0 : 4;
       page = query = notice = '';
       shiny = false;
       generation = 0;
@@ -275,6 +289,7 @@ class _ConsoleState extends State<Console>
   }
 
   void go(int index, [String sub = '']) => setState(() {
+    pendingBackup = null;
     glint.reset();
     if (index == 1) {
       restocking = tab == 4 && page == 'balls';
@@ -287,6 +302,7 @@ class _ConsoleState extends State<Console>
     if (sub == 'preview' && pose.isShiny) flash();
   });
   void sub(String name) => setState(() {
+    pendingBackup = null;
     if (name == 'balls') selectedBall = -1;
     page = name;
     if (name == 'preview' && pose.isShiny) flash();

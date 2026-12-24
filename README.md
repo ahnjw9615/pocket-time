@@ -67,6 +67,15 @@ macOS와 Windows용 Flutter 데스크톱 게임 프로토타입이다. 작업하
 
 도전과 재대결에는 참가비나 조우권이 들지 않는다. 경기가 끝나면 원래 파티 순서로 돌아온다. HP와 PP, 상태 이상은 기권해도 남는다. [체육관 32곳의 상대 명단과 추천 동료](docs/GYMS.md)에는 아직 만나지 않은 종의 이름이 나온다.
 
+## 백업과 복원
+
+**설정 → [백업 · 복원](design/screens/backup.png) → 폴더에 백업 저장**을 누르고 폴더를 고른다. 새 `PocketTime-날짜와시각.ptbackup` 파일을 만든 뒤 다시 읽어서 확인한다. 용량은 파일당 최대 128 MiB다.
+
+- 진행 중인 배틀과 집중 타이머, 파티·보관함, 도감, 포인트, 조우권, 도구, 직접 등록한 파트너·배지 그림과 종별 모습이 들어간다. 창 위치, 파트너 표시 설정, 본체 색상은 각 기기에 남는다.
+- **파일에서 복원**으로 파일을 열고 [복원할 기록 확인](design/screens/restore.png)에서 생성 시각과 파트너, 포인트, 보유 수를 확인한다. 취소하면 현재 기록을 유지한다. **이 기록으로 복원**을 누르면 표시된 진행도로 교체한다. 백업 이후의 탐험 시간을 추가로 지급하지 않는다.
+- **복원 직전으로**는 가장 최근에 교체한 기록 한 개를 다시 불러온다. 앱을 다시 열어도 남지만 다음 복원 시 교체되고 데이터 초기화 시 삭제된다. 내보낸 파일은 그대로 남는다.
+- 파일의 SHA-256과 이미지, 저장 데이터를 검사한 뒤 한 번의 SQLite 트랜잭션으로 복원한다. 백업 파일은 암호화하지 않으므로 직접 보관한 파일만 사용한다. 기존 `pocket-time.db`는 앱 내부용으로 파일 선택기에서 열 수 없다.
+
 ## 세이브 호환성
 
 **버전 7로 저장한 파일은 구버전 앱에서 열 수 없다.** 이전 앱으로 돌아갈 계획이라면 업데이트 전에 **설정 → 앱 종료**로 완전히 종료하고 앱 지원 폴더의 `pocket-time.db`를 따로 보관한다.
@@ -90,7 +99,7 @@ macOS와 Windows용 Flutter 데스크톱 게임 프로토타입이다. 작업하
 
 첫 파트너를 고른 뒤 [설정의 데이터 관리](design/screens/settings.png)에서 **데이터 초기화**를 누른다. [확인 화면](design/prototype/reset-confirm.png)에서 **기록 지우고 새로 시작**을 누르면 첫 파트너 선택으로 돌아간다. **취소** 또는 B 버튼으로 나가면 진행 기록을 유지한다.
 
-- 파티와 보관함, 도감과 이로치 기록, 배지, 포인트, 조우권, 볼, 진화 도구, 기술머신, 지닌 도구, 탐험과 집중 기록, 진행 중인 배틀 및 특별 조우 기록은 삭제한다. 되돌릴 수 없다.
+- 파티와 보관함, 도감과 이로치 기록, 배지, 포인트, 조우권, 볼, 진화 도구, 기술머신, 지닌 도구, 탐험과 집중 기록, 진행 중인 배틀 및 특별 조우 기록과 복원 직전 임시 기록을 삭제한다. 되돌리려면 초기화 전에 파일로 백업한다.
 - 본체 색상, 직접 등록한 도트, 종별로 선택한 모습과 바탕화면 표시 설정은 유지한다. 첫 파트너를 다시 고를 때까지 바탕화면에서 파트너가 사라진다.
 
 ## 바탕화면 파트너와 트레이
@@ -156,6 +165,12 @@ macOS와 Windows용 Flutter 데스크톱 게임 프로토타입이다. 작업하
 
 번호는 1~493이다. 앞자리 0은 생략해도 된다. 아이콘이 없으면 일반 이미지를 사용한다. 직접 등록한 이로치 전용 PNG가 우선한다. 일반 PNG만 등록한 경우 그 이미지를 그대로 쓰고 별을 표시한다. 가져온 자료는 앱 지원 디렉터리의 `pocket-time.db`에 저장된다. 원본을 옮겨도 유지된다.
 
+## 설치와 업데이트
+
+Windows에서는 `PocketTime-0.2.0-windows-x64.exe`를 실행하고 시작 메뉴에서 **Pocket Time**을 연다. 기존 설치본을 업데이트할 때는 트레이에서 **앱 종료**를 선택한 뒤 새 설치 파일을 실행한다. 앱은 현재 사용자의 `%LOCALAPPDATA%\Programs\Pocket Time`에 설치되고 게임 기록은 `%APPDATA%\dev.h0ng95\pocket_time`에 따로 남는다. Windows 설정에서 앱을 제거해도 기록은 유지된다.
+
+[패키지 제작과 검사 방법](packaging/README.md)에 NSIS 빌드와 macOS DMG 스크립트, 운영체제별 검증 범위를 정리했다. 설치 파일은 로컬 빌드 산출물이며 공개 배포와 인증서 서명은 하지 않았다.
+
 ## 실행과 검사
 
 FVM과 Flutter 3.50.1을 사용한다. macOS에서는 Xcode, Windows에서는 Visual Studio의 C++ 데스크톱 개발 도구가 필요하다.
@@ -194,4 +209,4 @@ cmake --build build/windows/x64 --config Debug --target desktop_partner_test
 - [포획 수치와 기술머신 호환 목록](lib/item_data.dart)은 같은 커밋의 `pokemon_species.csv`, `pokemon_moves.csv`를 `.cache/dex/`에 두고 [`python3 tools/items.py`](tools/items.py)로 재생성한다. [포획 판정과 도구](lib/items.dart), [상점](lib/shop_screens.dart)은 [포획·도구 테스트](test/items_test.dart)에서 확인한다.
 - [관장별 팀과 전술](lib/gym_data.dart), [출전 및 보상 규칙](lib/gyms.dart), [경기 화면](lib/gym_screens.dart)은 [관장전 테스트](test/gyms_test.dart)에서 확인한다.
 - [도감 및 편성 규칙](lib/collection_rules.dart), [세대·서식지 화면](lib/dex_screens.dart), [보관함·비교·방생 화면](lib/member_screens.dart)은 [수집 테스트](test/collection_rules_test.dart)에서 확인한다.
-- 바탕화면 펫과 트레이, 설치 패키지는 [로드맵](ROADMAP.md)에 따라 진행한다.
+- [백업 형식과 복원 처리](lib/backup.dart)는 [파일·복원 테스트](test/backup_test.dart)에서 검사한다. [성장 속도](test/growth_test.dart)와 [관장전·첫 조우 결과](docs/BALANCE.md)는 실제 게임 규칙으로 재현한다.

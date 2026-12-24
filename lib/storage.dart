@@ -1,12 +1,17 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
 import 'catalog.dart';
 import 'game.dart';
+import 'stat_data.dart' show natures;
+
+part 'backup.dart';
 
 enum Pose {
   front('일반', ''),
@@ -57,6 +62,7 @@ class Library {
     db.execute(
       'CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);'
       'CREATE TABLE IF NOT EXISTS saves (id INTEGER PRIMARY KEY, payload TEXT NOT NULL);'
+      'CREATE TABLE IF NOT EXISTS restore_point (id INTEGER PRIMARY KEY, bytes BLOB NOT NULL);'
       'CREATE TABLE IF NOT EXISTS images (species INTEGER, pose TEXT, bytes BLOB NOT NULL, PRIMARY KEY(species,pose));'
       'CREATE TABLE IF NOT EXISTS appearance (species INTEGER PRIMARY KEY, variant INTEGER NOT NULL);'
       'CREATE TABLE IF NOT EXISTS badge_images (gym INTEGER PRIMARY KEY, bytes BLOB NOT NULL);'
@@ -250,7 +256,14 @@ class Library {
     } finally {
       await handle.close();
     }
-    if (bytes.length < 33 || bytes.length > max) throw const FormatException();
+    await _validatePng(bytes);
+    return bytes;
+  }
+
+  static Future<void> _validatePng(Uint8List bytes) async {
+    if (bytes.length < 33 || bytes.length > 1024 * 1024) {
+      throw const FormatException();
+    }
     final header = ByteData.sublistView(bytes);
     if (header.getUint32(0) != 0x89504e47 ||
         header.getUint32(4) != 0x0d0a1a0a ||
@@ -272,6 +285,5 @@ class Library {
     } catch (_) {
       throw const FormatException('Invalid PNG');
     }
-    return bytes;
   }
 }

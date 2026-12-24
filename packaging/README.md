@@ -1,0 +1,39 @@
+# Pocket Time 설치 파일 만들기
+
+버전은 `pubspec.yaml`에서 관리한다. 저장 형식은 버전 7, 내보내는 백업 형식은 버전 1이다. 로컬 시험용 패키지다. 공개 업로드, 배포용 인증서 서명과 macOS 공증은 별도로 결정한다.
+
+## Windows x64
+
+Visual Studio C++ 데스크톱 도구와 [NSIS 3](https://nsis.sourceforge.io/Download)가 필요하다. 게임을 트레이에서 완전히 종료하고 프로젝트 루트에서 실행한다.
+
+```powershell
+fvm flutter pub get
+.\packaging\windows\build.ps1 -SmokeTest
+```
+
+- [빌드 스크립트](windows/build.ps1)는 Flutter 릴리스 전체와 x64 Visual C++ 런타임 DLL을 묶어 `dist\PocketTime-버전-windows-x64.exe`를 생성한다. 설치된 컴파일러나 런타임을 찾지 못하면 `-Compiler`에 makensis.exe 경로, `-Runtime`에 Microsoft.VC*.CRT 폴더를 지정한다.
+- 이전 버전에서 업데이트를 검사하려면 `-PreviousBundle`에 따로 보관한 구버전 Release 폴더를 지정한다. 생략하면 같은 버전을 두 번 설치한다. 이미 빌드한 새 Release 폴더를 사용할 때는 `-Bundle`로 지정한다.
+- [설치 스크립트](windows/pocket_time.nsi)는 현재 사용자에게만 설치한다. 게임이 실행 중이면 종료를 안내한다. 새 파일을 임시 폴더에 먼저 풀고 기존 앱 폴더와 교체한다. 시작 메뉴 바로 가기와 Windows 앱 제거 항목을 등록한다. 저장 DB와 내보낸 백업은 설치 폴더 바깥에 보관한다.
+- 자동 검사는 `.cache` 아래에 임시 경로를 만들고 테스트용 바로 가기와 HKCU 키를 사용한다. 설치 단계마다 실행 파일과 핵심 자산의 해시, 등록 버전, 바로 가기를 확인한다. 제거 후에는 등록 키와 설치 파일이 사라지고 별도 데이터 파일이 유지되는지 확인한다. 이 검사는 실제 사용자의 게임을 실행하거나 기본 설치 경로를 바꾸지 않는다.
+
+## macOS
+
+Mac에서 Xcode와 FVM을 준비하고 프로젝트 루트에서 실행한다.
+
+```sh
+fvm flutter pub get
+bash packaging/macos/build.sh
+```
+
+[DMG 스크립트](macos/build.sh)는 릴리스 앱과 Applications 바로 가기를 담는다. 이미지를 검사하고 읽기 전용으로 마운트해 임시 Applications 폴더에서 앱 교체, 실행 파일 대조, 제거와 별도 데이터 보존을 확인한다. 선택 인수로 이전 `pocket_time.app` 경로를 전달할 수 있다. 결과는 `dist/PocketTime-버전-macos.dmg`에 생성된다.
+
+## 10차 확인 기록
+
+Windows에서 0.1.0 설치, 0.2.0 업데이트와 제거를 위의 격리된 방식으로 확인했다. 개발용 0.2.0 릴리스 실행본이 기존 0.1.0의 실제 진행 기록을 이어받는 것도 별도로 확인했다. macOS에서는 스크립트의 Bash 구문과 권한 파일 XML만 검사했다.
+
+깨끗한 Windows와 실제 Mac에서는 아래 항목을 추가로 확인한다.
+
+1. Flutter가 없는 환경에서 설치하고 시작 메뉴 또는 Applications에서 연다. 첫 파트너를 고르고 백업을 내보낸다.
+2. 게임 창을 닫고 트레이나 메뉴 막대에서 다시 연다. 앱을 완전히 종료하고 새 버전으로 교체한다.
+3. 구버전에서 저장한 파트너, 집중 기록, 도감, 보유 물품과 커스텀 그림을 대조한다. 탐험 보상은 실제 경과 시간만큼만 증가해야 한다.
+4. 앱을 제거한 뒤 다시 설치해 저장 기록을 확인한다. 별도 테스트 사용자로 백업을 복원하고 ‘복원 직전으로’도 검사한다.

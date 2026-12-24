@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .cache/
+*.ptbackup
 __pycache__/
 .DS_Store
 .dart_tool/

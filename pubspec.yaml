@@ -1,12 +1,13 @@
 name: pocket_time
 description: Pocket Time desktop companion
 publish_to: none
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.0
 
 dependencies:
+  crypto: ^3.0.7
   flutter:
     sdk: flutter
   material_ui: ^1.11.1

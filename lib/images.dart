@@ -49,6 +49,7 @@ extension _Images on _ConsoleState {
   }
 
   Widget settings() {
+    if (page == 'backup') return backupScreen();
     if (page == 'desktop') return desktopSettings();
     if (page == 'help') return controls();
     if (page == 'reset') return resetConfirmation();
@@ -126,14 +127,33 @@ extension _Images on _ConsoleState {
                 ],
               ),
               gap(),
-              dangerButton(
-                '데이터 초기화',
-                !g.playing || importing
-                    ? null
-                    : () {
-                        resetError = false;
-                        sub('reset');
-                      },
+              Row(
+                children: [
+                  Expanded(
+                    child: button(
+                      '백업 · 복원',
+                      importing
+                          ? null
+                          : () {
+                              backupNotice = '';
+                              sub('backup');
+                            },
+                      icon: Icons.save_outlined,
+                    ),
+                  ),
+                  gap(),
+                  Expanded(
+                    child: dangerButton(
+                      '데이터 초기화',
+                      !g.playing || importing
+                          ? null
+                          : () {
+                              resetError = false;
+                              sub('reset');
+                            },
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -362,6 +382,8 @@ extension _Images on _ConsoleState {
             label('포인트 · 조우권 · 볼 · 기술머신 · 모든 도구 · 배지', size: 12),
             gap(4),
             label('탐험과 집중 기록 · 진행 중인 배틀과 재도전 기록', size: 13),
+            if (lib.hasRestorePoint)
+              label('복원 직전의 임시 기록도 삭제돼.', size: 12, color: red),
           ],
         ),
       ),
