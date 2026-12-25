@@ -23,6 +23,7 @@ import 'sparkles.dart';
 import 'ui.dart';
 
 part 'screens.dart';
+part 'clinic.dart';
 part 'battle_stage.dart';
 part 'images.dart';
 part 'backup_screens.dart';
@@ -125,6 +126,7 @@ class _ConsoleState extends State<Console>
   String badgeNotice = '';
   final entrants = <int>[];
   bool gymFromMap = false;
+  bool storageFromCenter = false;
   bool addShedinja = false;
   int evolutionIndex = 0;
   bool eventShedinja = false;
@@ -264,7 +266,7 @@ class _ConsoleState extends State<Console>
       backupNotice = '';
       entrants.clear();
       habitatTrail.clear();
-      gymFromMap = restocking = addShedinja = false;
+      storageFromCenter = gymFromMap = restocking = addShedinja = false;
       evolutionResult = null;
       evolutionIndex = 0;
       eventShedinja = false;
@@ -340,6 +342,7 @@ class _ConsoleState extends State<Console>
       receipt = '';
     }
     if (sub == 'balls') selectedBall = -1;
+    storageFromCenter = tab == 5 && index == 2 && sub == 'storage';
     tab = index;
     page = sub;
     if (sub == 'preview' && pose.isShiny) flash();
@@ -365,6 +368,10 @@ class _ConsoleState extends State<Console>
         return;
       }
       sub(habitatReturn);
+      return;
+    }
+    if (page == 'storage' && storageFromCenter) {
+      go(5);
       return;
     }
     if (page == 'stored') {

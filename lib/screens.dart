@@ -126,110 +126,12 @@ extension _Screens on _ConsoleState {
     );
   }
 
-  Widget center() {
-    final hp = g.party.fold(0, (v, m) => v + m.hp);
-    final max = g.party.fold(0, (v, m) => v + m.maxHp);
-    final pp = g.party.fold(0, (n, m) => n + m.moves.remaining);
-    final capacity = g.party.fold(0, (n, m) => n + m.moves.capacity);
-    final patient = g.party.firstWhere(
-      (m) => m.hurt,
-      orElse: () => g.party.first,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(
-            height: 190,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                const Positioned.fill(child: CustomPaint(painter: Clinic())),
-                Positioned(
-                  bottom: 55,
-                  child: Portrait(
-                    lib,
-                    patient.id,
-                    38,
-                    shiny: patient.shiny,
-                    onGround: true,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        gap(10),
-        Expanded(
-          child: tile(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.local_hospital_rounded,
-                      size: 19,
-                      color: coral,
-                    ),
-                    gap(6),
-                    label('포켓몬 센터', size: 16),
-                    const Spacer(),
-                    wallet(g.points),
-                  ],
-                ),
-                gap(7),
-                label('파티 전체의 HP·PP와 상태 이상을 치료해.', size: 12, color: muted),
-                const Spacer(),
-                Row(
-                  children: [
-                    for (final (name, value, total, hue) in [
-                      ('HP', hp, max, green),
-                      ('PP', pp, capacity, blue),
-                    ]) ...[
-                      if (name == 'PP') gap(15),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                label(name, color: muted, size: 11),
-                                const Spacer(),
-                                label('$value / $total', size: 12),
-                              ],
-                            ),
-                            gap(6),
-                            bar(value / total, color: hue, height: 6),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const Spacer(),
-                button(
-                  g.enemy != null
-                      ? '배틀 중에는 치료할 수 없어'
-                      : !g.party.any((m) => m.hurt)
-                      ? '모두 건강해!'
-                      : g.fee == 0
-                      ? '무료 긴급 치료'
-                      : !g.canHeal
-                      ? '회복에 20 pt가 필요해'
-                      : '회복하기  ·  20 pt',
-                  g.canHeal ? () => act(g.heal) : null,
-                  primary: true,
-                  accent: const Color(0xffdf4052),
-                ),
-              ],
-            ),
-            pad: 14,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget center() => _Clinic(
+    game: g,
+    library: lib,
+    onHeal: () => act(g.heal),
+    openBox: () => go(2, 'storage'),
+  );
 
   Widget scene(int opponent, bool light) => Container(
     height: 196,

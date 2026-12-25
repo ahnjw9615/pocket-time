@@ -78,6 +78,10 @@
 | --- | --- | --- |
 | ![별 효과](spark.png) | ![센터](clinic.png) | ![설정](settings.png) |
 
+| 센터 접수 | 회복기 작동 | 치료 완료 |
+| --- | --- | --- |
+| ![치료비 확인](clinic_ready.png) | ![파티 여섯 마리 회복](clinic_healing.png) | ![회복 후 파트너 복귀](clinic_done.png) |
+
 | 바탕화면 파트너 설정 | 투명 창에 표시하는 그림 (2배 해상도) |
 | --- | --- |
 | ![위치 고정과 크기 변경](desktop.png) | ![탐험 중인 리아코](partner.png) |

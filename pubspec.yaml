@@ -25,5 +25,6 @@ flutter:
   uses-material-design: true
   assets:
     - design/home-v4.png
+    - assets/center.png
     - assets/badges.rgb.gz
     - assets/partners/
