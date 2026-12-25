@@ -18,6 +18,10 @@
 | --- | --- | --- |
 | ![탐험 진행률](exploring.png) | ![탐험 재개](exploration_paused.png) | ![탐험 보상](exploration_result.png) |
 
+| AI 경험치 설정 | 파트너에 마우스를 올린 모습 | 탐험 중 도구별 사용량 | 완료 후 보너스 |
+| --- | --- | --- | --- |
+| ![AI 도구 연결](ai_settings.png) | ![누적 토큰과 예상 보너스](ai_hover.png) | ![도구별 토큰과 다음 기준](ai_exploring.png) | ![추가 경험치](ai_result.png) |
+
 | 하루 집중 목표 | 탐험에 참여한 파티원별 성장 |
 | --- | --- |
 | ![목표 시간 조절](focus_goal.png) | ![경험치, 친밀도와 새 기술](party_growth.png) |

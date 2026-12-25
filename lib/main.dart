@@ -109,6 +109,7 @@ class _ConsoleState extends State<Console>
   late final aiFolders = lib.aiFolders;
   final aiStatus = <AiTool, String>{};
   ExplorationRewards? scanning;
+  AiMonitor? aiMonitor;
   late final Timer timer;
   int tab = 0, selected = 1, starterRegion = 0, partySlot = 0;
   String page = '', query = '', notice = '';
@@ -166,7 +167,7 @@ class _ConsoleState extends State<Console>
         if (visible) refresh(() {});
       },
       action: desktopAction,
-      onHover: () => desktop?.syncPartner(g),
+      onHover: () => desktop?.syncPartner(g, usage: aiPreview),
       onSaveError: () => refresh(() => saveError = true),
     );
     g.aiTools = aiMask;
@@ -196,6 +197,7 @@ class _ConsoleState extends State<Console>
 
   bool advanceClock(int now) {
     final finished = g.tick(now);
+    updateAiPreview();
     if (g.hasResult &&
         g.rewards.aiWindows.isNotEmpty &&
         scanning != g.rewards) {
@@ -204,7 +206,7 @@ class _ConsoleState extends State<Console>
     // The hidden window does not rebuild. Keep the partner up to date without
     // rasterizing a countdown every second when nobody is pointing at it.
     if (finished || (g.exploring && desktop?.hovering == true)) {
-      desktop?.syncPartner(g);
+      desktop?.syncPartner(g, usage: aiPreview);
     }
     return finished;
   }
@@ -230,6 +232,7 @@ class _ConsoleState extends State<Console>
   @override
   void dispose() {
     timer.cancel();
+    aiMonitor = null;
     desktop?.dispose();
     glint.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -278,6 +281,7 @@ class _ConsoleState extends State<Console>
 
   void loadProgress(Game restored) {
     setState(() {
+      aiMonitor = null;
       g = restored;
       g.aiTools = aiMask;
       pendingBackup = null;
@@ -334,6 +338,7 @@ class _ConsoleState extends State<Console>
     setState(() {
       advanceClock(nowSeconds());
       change();
+      if (!g.exploring) aiMonitor = null;
       if (previous != null && g.enemy == null && g.gymResult != null) {
         page = 'gymResult';
       }
@@ -484,9 +489,10 @@ class _ConsoleState extends State<Console>
       page = '';
       pendingBackup = null;
       g.startExploration();
+      updateAiPreview();
     });
     if (!saveError && desktop != null) {
-      desktop!.syncPartner(g);
+      desktop!.syncPartner(g, usage: aiPreview);
       hideGame();
     }
   }
@@ -503,7 +509,11 @@ class _ConsoleState extends State<Console>
 
   @override
   Widget build(BuildContext context) {
-    desktop?.sync(g, reduced: MediaQuery.disableAnimationsOf(context));
+    desktop?.sync(
+      g,
+      reduced: MediaQuery.disableAnimationsOf(context),
+      usage: aiPreview,
+    );
     final showPanel = g.exploring || g.hasResult;
     if (desktop != null && compact != showPanel) {
       compact = showPanel;

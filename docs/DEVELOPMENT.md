@@ -17,6 +17,8 @@ fvm flutter test
 | macOS | `fvm flutter run -d macos` | `fvm flutter build macos` |
 | Windows | `fvm flutter run -d windows` | `fvm flutter build windows` |
 
+[아이콘 생성 도구](../tools/generate_app_icons.dart)를 수정했다면 프로젝트 루트에서 `fvm flutter test tools/generate_app_icons.dart`를 실행한다. Windows 앱·트레이·설치 프로그램용 ICO와 macOS 앱 아이콘에는 몬스터볼만 그린다. [README 로고](../design/readme-logo.png)는 차콜색 게임기 화면에 몬스터볼이 들어간 별도 이미지다.
+
 Windows에서 아래 명령은 게임 저장 파일을 열지 않고 별도 창으로 투명 영역과 드래그, 고정, 크기 변경, 트레이 복귀를 검사한다. Visual Studio 개발자 PowerShell에서 실행한다.
 
 ```powershell
@@ -29,6 +31,7 @@ cmake --build build/windows/x64 --config Debug --target desktop_partner_test
 
 - `lib/game.dart`에 탐험, 파티, 전투, 도감, 진화와 재도전 규칙이 있다. 앱을 종료했다가 열면 실행 중이던 탐험의 남은 시간까지만 반영한다.
 - [바탕화면 연동](../lib/desktop.dart)은 파트너와 탐험 상태에 맞춰 투명 그림 한 장을 보낸다. [Windows](../windows/runner/desktop_partner.cpp)와 [macOS](../macos/Runner/DesktopPartner.swift)에서 창 이동과 메뉴를 처리한다. 저장 버전은 7을 유지하고 위치·크기·숨김·고정은 별도 설정으로 저장한다.
+- [AI 사용량 집계](../lib/ai_logs.dart)는 탐험 시계를 따라 10초마다 별도 isolate에서 실행된다. 파트너와 탐험 창이 미리보기 한 건을 공유한다. 파일별 읽기 위치와 중복 확인용 정보는 실행 중에만 유지한다. 정지·복원 시 미리보기를 버리고, 완료 시 저장된 탐험 구간을 다시 읽어 [보너스](../lib/ai_usage.dart)를 한 번 지급한다.
 - `lib/storage.dart`에서 진행 상태와 도트를 SQLite에 따로 저장한다. PNG를 검사한 뒤 일괄 반영하며 최근 사용한 이미지 32장의 원본 바이트를 메모리에 보관한다.
 - `lib/main.dart`, `lib/dashboard.dart`, `lib/screens.dart`, `lib/collection.dart`, `lib/images.dart`에서 게임 화면과 도트 관리를 제공한다. `lib/sprite.dart`는 원본 파일을 변경하지 않고 외곽과 연결된 흰 배경을 화면에서 가린다. 윤곽 안쪽의 빈틈은 `lib/sprite_gaps.dart`에 기록한 좌표에서 이어지는 흰색만 투명하게 처리한다. 일반과 이로치에 같은 마스크를 원본 크기에서 적용한 뒤 확대한다. 직접 등록한 이미지에는 적용하지 않는다.
 

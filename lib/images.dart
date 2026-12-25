@@ -311,7 +311,7 @@ extension _Images on _ConsoleState {
             children: [
               label('파트너 조작', color: mint),
               gap(7),
-              label('탐험 중에는 마우스를 올리면 남은 시간이 보여.', size: 12),
+              label('탐험 중 마우스를 올리면 남은 시간과 AI 보너스가 보여.', size: 12),
               gap(5),
               label('드래그로 옮길 수 있어. 고정하면 산책도 멈춰.', size: 12),
               gap(5),

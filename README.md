@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="design/readme-logo.png" width="88" alt="화면에 몬스터볼이 떠 있는 차콜색 포켓타임 게임기">
+</p>
+
 <h1 align="center">Pocket Time · 포켓타임</h1>
 
 <p align="center">
@@ -11,6 +15,7 @@
 <p align="center">
   <a href="#시작하기">시작하기</a> ·
   <a href="#둘러보기">둘러보기</a> ·
+  <a href="#탐험-중-ai-경험치">AI 경험치</a> ·
   <a href="docs/PLAY.md">플레이 가이드</a> ·
   <a href="docs/DEVELOPMENT.md">개발 가이드</a> ·
   <a href="ROADMAP.md">로드맵</a>
@@ -45,7 +50,7 @@
     <td valign="middle">
       <h3>같은 25분, 각자의 성장</h3>
       <p>파티를 그대로 두고 25분을 마치면 파트너는 기본 경험치 <strong>4,050</strong>, 다른 멤버는 각각 <strong>2,700</strong>을 얻어요. 누가 레벨을 올렸고 다음 진화까지 얼마나 남았는지 한 마리씩 살펴보세요.</p>
-      <p>Codex나 Claude Code를 쓰나요? <a href="docs/PLAY.md#ai-경험치">AI 경험치</a>를 켜면 탐험 중 사용량에 따라 경험치를 최대 <strong>50%</strong> 더 받아요. 25분 탐험에서 1만 토큰을 쓰면 40%, 3만 토큰을 쓰면 50%가 더해져요. 두 도구 모두 기본은 꺼짐이에요.</p>
+      <p>Codex나 Claude Code를 쓰나요? <a href="#탐험-중-ai-경험치">AI 경험치</a>를 켜면 탐험 중 사용량에 따라 경험치를 최대 <strong>50%</strong> 더 받아요.</p>
       <a href="design/screens/level_up.png">레벨업</a> · <a href="design/screens/move_lesson.png">기술 교체</a> · <a href="docs/PLAY.md#혼자서-진화하기">진화 조건</a>
     </td>
     <td align="center">
@@ -66,6 +71,31 @@
 </table>
 
 **네 지방에 걸쳐 36개 구역을 탐험하고, 도감 493종과 배지 32개를 모아 보세요.** [전체 화면 모음](design/screens/README.md)에서 도감, 센터, 상점과 체육관도 둘러볼 수 있어요.
+
+## 탐험 중 AI 경험치
+
+[설정 → AI 경험치](design/screens/ai_settings.png)에서 Codex와 Claude Code 중 쓰는 도구를 연결하세요. 두 도구 모두 처음에는 꺼져 있어요. 탐험 중에는 게임기를 숨겨도 **10초마다** 사용량이 갱신돼요.
+
+<table>
+  <tr>
+    <th width="44%">파트너에 마우스를 올리면</th>
+    <th width="56%">파트너를 클릭하면</th>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">
+      <img src="design/screens/ai_hover.png" width="150" alt="남은 시간 18분 30초, 누적 7,500토큰, 예상 보너스 30%를 보여 주는 바탕화면 파트너">
+      <p>남은 시간과 누적 토큰, 예상 보너스를 바로 확인해요.</p>
+    </td>
+    <td align="center" valign="middle">
+      <img src="design/screens/ai_exploring.png" width="252" alt="Codex 5,000토큰과 Claude Code 2,500토큰, 40%까지 남은 2,500토큰을 보여 주는 탐험 창">
+      <p>탐험을 멈추지 않고 도구별 사용량과 다음 보너스까지 남은 토큰을 확인해요.</p>
+    </td>
+  </tr>
+</table>
+
+25분 탐험에서 위처럼 **7,500토큰**을 썼다면 **30% 보너스**를 받을 수 있어요. 2,500토큰을 더 쓰면 40%가 되고, 총 30,000토큰부터는 `MAX +50%`가 표시돼요. 기준은 설정한 탐험 시간에 비례해요.
+
+캐시와 일시 정지 중 사용량은 제외하고, [탐험 완료 시](design/screens/ai_result.png) 한 번만 경험치를 지급해요. 연결한 도구의 로그는 이 기기에서만 읽고 대화나 코드를 저장하거나 전송하지 않아요. [집계 방식과 보너스 계산 예시](docs/PLAY.md#ai-경험치)
 
 ## 시작하기
 

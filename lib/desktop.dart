@@ -7,9 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
+import 'ai_usage.dart';
+import 'art.dart' show Meadow;
 import 'game.dart';
 import 'sprite.dart';
 import 'storage.dart';
+import 'ui.dart' show digits;
 
 typedef PartnerLook = ({
   int id,
@@ -18,6 +21,7 @@ typedef PartnerLook = ({
   bool exploring,
   bool finished,
   int? remaining,
+  ({String tokens, String bonus})? ai,
   Uint8List? custom,
 });
 
@@ -123,22 +127,23 @@ class DesktopPartner {
     );
   }
 
-  void sync(Game game, {required bool reduced}) {
+  void sync(Game game, {required bool reduced, AiUsage? usage}) {
     if (_reduced != reduced) {
       final initial = _reduced == null;
       _reduced = reduced;
       _walking = game.exploring;
       _configure(initial: initial);
     }
-    syncPartner(game);
+    syncPartner(game, usage: usage);
   }
 
-  void syncPartner(Game game) {
+  void syncPartner(Game game, {AiUsage? usage}) {
     if (_walking != game.exploring) {
       _walking = game.exploring;
       _configure();
     }
     final partner = game.party.firstOrNull;
+    final showTime = hovering && game.exploring;
     final PartnerLook? next = partner == null
         ? null
         : (
@@ -147,7 +152,8 @@ class DesktopPartner {
             shiny: partner.shiny,
             exploring: game.exploring,
             finished: game.hasResult,
-            remaining: hovering && game.exploring ? game.focus : null,
+            remaining: showTime ? game.focus : null,
+            ai: showTime && game.aiTools != 0 ? _aiLabel(game, usage) : null,
             custom: library
                 .image(partner.id, Pose.select(shiny: partner.shiny))
                 ?.$2,
@@ -155,6 +161,18 @@ class DesktopPartner {
     if (_look == next) return;
     _look = next;
     unawaited(_sendFrame(next, ++_revision));
+  }
+
+  ({String tokens, String bonus}) _aiLabel(Game game, AiUsage? usage) {
+    if (usage == null) return (tokens: '집계 중…', bonus: 'AI EXP');
+    if (usage.unavailable == game.aiTools && usage.total == 0) {
+      return (tokens: '기록 확인 불가', bonus: 'AI EXP —');
+    }
+    final rate = usage.previewLabel(game.focusMinutes);
+    return (
+      tokens: '${digits(usage.total)} 토큰',
+      bonus: 'AI ${usage.unavailable == 0 ? "EXP" : "일부"} $rate',
+    );
   }
 
   Future<void> _sendFrame(PartnerLook? look, int revision) async {
@@ -198,14 +216,31 @@ Future<Uint8List> renderPartner(PartnerLook look) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)..scale(2);
   final size = Size(image.width.toDouble(), image.height.toDouble());
-  final fitted = applyBoxFit(BoxFit.contain, size, const Size.square(88));
+  final ai = look.ai;
+  final card = RRect.fromRectAndRadius(
+    const Rect.fromLTWH(3, 1, 106, 118),
+    const Radius.circular(12),
+  );
+  if (ai != null) {
+    // Keep the original hit area opaque when the portrait makes room for
+    // the two extra lines. Both native hosts hit-test the alpha channel.
+    canvas.save();
+    canvas.clipRRect(card);
+    canvas.drawColor(const Color(0xff1b1c30), BlendMode.srcOver);
+    canvas.save();
+    canvas.translate(3, 1);
+    const Meadow().paint(canvas, const Size(106, 66));
+    canvas.restore();
+    canvas.restore();
+  }
+  final bounds = ai == null
+      ? Rect.fromLTWH(12, look.finished ? 30 : 3, 88, 88)
+      : const Rect.fromLTWH(27, 4, 58, 58);
+  final fitted = applyBoxFit(BoxFit.contain, size, bounds.size);
   canvas.drawImageRect(
     image,
     Offset.zero & size,
-    Alignment.bottomCenter.inscribe(
-      fitted.destination,
-      Rect.fromLTWH(12, look.finished ? 30 : 3, 88, 88),
-    ),
+    Alignment.bottomCenter.inscribe(fitted.destination, bounds),
     Paint()..filterQuality = FilterQuality.none,
   );
   if (look.shiny) {
@@ -242,11 +277,16 @@ Future<Uint8List> renderPartner(PartnerLook look) async {
     );
     canvas.drawCircle(const Offset(56, 20), 2.2, ink);
   } else if (look.exploring) {
-    final pill = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(14, 94, 84, 24),
-      const Radius.circular(12),
-    );
-    canvas.drawRRect(pill, Paint()..color = const Color(0xf51b1c30));
+    final y = ai == null ? 106.0 : 77.0;
+    final pill = ai == null
+        ? RRect.fromRectAndRadius(
+            const Rect.fromLTWH(14, 94, 84, 24),
+            const Radius.circular(12),
+          )
+        : card;
+    if (ai == null) {
+      canvas.drawRRect(pill, Paint()..color = const Color(0xf51b1c30));
+    }
     canvas.drawRRect(
       pill,
       Paint()
@@ -254,26 +294,43 @@ Future<Uint8List> renderPartner(PartnerLook look) async {
         ..color = const Color(0xff777daa),
     );
     canvas.drawCircle(
-      const Offset(26, 106),
+      Offset(26, y),
       3,
       Paint()..color = const Color(0xff87efb3),
     );
-    final label = TextPainter(
-      text: TextSpan(
-        text: look.remaining == null ? '탐험 중…' : clockText(look.remaining!),
-        style: TextStyle(
-          color: const Color(0xfff1f2ff),
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          fontFamily: Platform.isMacOS
-              ? 'Apple SD Gothic Neo'
-              : 'Malgun Gothic',
+    void paintText(String text, Offset center, Color color, double width) {
+      final label = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            color: color,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            fontFamily: Platform.isMacOS
+                ? 'Apple SD Gothic Neo'
+                : 'Malgun Gothic',
+          ),
         ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    label.paint(canvas, Offset(61 - label.width / 2, 106 - label.height / 2));
-    label.dispose();
+        textDirection: TextDirection.ltr,
+      )..layout();
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      if (label.width > width) canvas.scale(width / label.width);
+      label.paint(canvas, Offset(-label.width / 2, -label.height / 2));
+      canvas.restore();
+      label.dispose();
+    }
+
+    paintText(
+      look.remaining == null ? '탐험 중…' : clockText(look.remaining!),
+      Offset(61, y),
+      const Color(0xfff1f2ff),
+      60,
+    );
+    if (ai != null) {
+      paintText(ai.tokens, const Offset(56, 93), const Color(0xffc8d1ff), 96);
+      paintText(ai.bonus, const Offset(56, 108), const Color(0xffffdf48), 96);
+    }
   }
   final picture = recorder.endRecording();
   try {

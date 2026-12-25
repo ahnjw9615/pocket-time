@@ -123,6 +123,15 @@ class DesktopPartnerTest {
   static void Run(HWND game) {
     TestMessenger messenger;
     DesktopPartner desktop(game, &messenger);
+    ICONINFO icon{};
+    Check(GetIconInfo(desktop.tray_.hIcon, &icon) != FALSE, "tray icon loads");
+    BITMAP bitmap{};
+    Check(GetObjectW(icon.hbmColor, sizeof(bitmap), &bitmap) != 0 &&
+              bitmap.bmWidth == GetSystemMetrics(SM_CXSMICON) &&
+              bitmap.bmHeight == GetSystemMetrics(SM_CYSMICON),
+          "tray icon matches system small-icon size");
+    DeleteObject(icon.hbmColor);
+    DeleteObject(icon.hbmMask);
     HWND pet = desktop.pet_;
     Check(pet && !IsWindowVisible(pet), "empty party");
     Map options{{Value("x"), Value(260)}, {Value("y"), Value(240)}};

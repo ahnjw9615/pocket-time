@@ -4,6 +4,8 @@ SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "x64.nsh"
+!define MUI_ICON "..\..\windows\runner\resources\app_icon.ico"
+!define MUI_UNICON "${MUI_ICON}"
 !define NAME "Pocket Time"
 !ifdef TESTROOT
   !define ROOT "${TESTROOT}\Pocket Time"

@@ -152,9 +152,7 @@ class _GrowthReportState extends State<_GrowthReport> {
 
   Widget _aiSummary(AiUsage usage, int xp) {
     final pct = game.rewards.aiPercent;
-    final rate = pct == null
-        ? ''
-        : ' · +${pct.toStringAsFixed(pct == pct.round() ? 0 : 1)}%';
+    final rate = pct == null ? '' : ' · ${AiUsage.rateLabel(pct)}';
     final info = usage.unavailable == 0
         ? '${digits(usage.total)}토큰$rate'
         : '일부 기록 확인 불가';

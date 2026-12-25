@@ -3,6 +3,28 @@ part of 'main.dart';
 extension _AiSettings on _ConsoleState {
   int get aiMask => aiFolders.keys.fold<int>(0, (v, t) => v | t.bit);
 
+  AiUsage? get aiPreview => aiMonitor?.current;
+
+  void updateAiPreview() {
+    if (!g.exploring || g.aiTools == 0) {
+      aiMonitor = null;
+      return;
+    }
+    final monitor = aiMonitor ??= AiMonitor(aiFolders);
+    final poll = monitor.poll(g.rewards.aiWindows);
+    if (poll == null) return;
+    unawaited(
+      poll.then((_) {
+        // A pause, import, new run or settlement invalidates in-flight reads.
+        if (!mounted || aiMonitor != monitor || !g.exploring) return;
+        if (desktop?.hovering == true) {
+          desktop!.syncPartner(g, usage: aiPreview);
+        }
+        if (gameVisible) refresh(() {});
+      }),
+    );
+  }
+
   Future<void> finishAi(ExplorationRewards receipt) async {
     scanning = receipt;
     final usage = await readAiUsage(aiFolders, List.of(receipt.aiWindows));
@@ -26,7 +48,7 @@ extension _AiSettings on _ConsoleState {
     if (!mounted || aiFolders[tool] != folder) return;
     refresh(
       () => aiStatus[tool] = available
-          ? '폴더 연결됨 · 탐험 완료 시 집계'
+          ? '폴더 연결됨 · 탐험 중 10초마다 갱신'
           : '접근 불가 · 폴더를 다시 선택해 줘',
     );
   }
@@ -72,7 +94,7 @@ extension _AiSettings on _ConsoleState {
         aiStatus.remove(tool);
       } else {
         aiFolders[tool] = folder;
-        aiStatus[tool] = '폴더 연결됨 · 탐험 완료 시 집계';
+        aiStatus[tool] = '폴더 연결됨 · 탐험 중 10초마다 갱신';
       }
       g.aiTools = aiMask;
       if (previous != null &&
@@ -181,7 +203,7 @@ extension _AiSettings on _ConsoleState {
         const Spacer(),
         label('이 기기에서만 사용', size: 12, color: mint),
         gap(5),
-        label('연결한 도구의 대화 로그를 탐험 완료 시 읽어.', size: 12),
+        label('탐험 중 10초마다 로그를 읽고 완료 시 정산해.', size: 12),
         gap(4),
         label('대화·코드는 저장하거나 전송하지 않아.', size: 12, color: muted),
         gap(5),

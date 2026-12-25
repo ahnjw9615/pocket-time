@@ -73,6 +73,125 @@ Library memory() {
 }
 
 void main() {
+  test('Preview retries failed tools and delayed events without duplicating requests', () async {
+    final c = logs(), a = logs();
+    final folders = {AiTool.codex: c.path, AiTool.claude: a.path};
+    final live = AiMonitor(folders);
+    List<AiWindow> active(int to) => [(from: 100, to: to, tools: 3)];
+    write(a, 'p/a.jsonl', [
+      claude(110, 'current', 500),
+      claude(102, 'delayed', 1500),
+      '',
+    ]);
+    await live.poll(active(110));
+    expect(live.current!.toJson(), [0, 1500, AiTool.codex.bit]);
+    write(c, 'rollout-late.jsonl', [codex(115, 600)]);
+    await live.poll(active(120));
+    expect(live.current!.toJson(), [600, 2000, 0]);
+    expect(
+      live.current!.toJson(),
+      (await readAiUsage(folders, active(120))).toJson(),
+    );
+  });
+
+  test('Preview reads additions every ten seconds, handles late lines and rotation', () async {
+    final c = logs(), a = logs();
+    final folders = {AiTool.codex: c.path, AiTool.claude: a.path};
+    final live = AiMonitor(folders);
+    List<AiWindow> active(int to) => [(from: 100, to: to, tools: 3)];
+    write(c, 'rollout-a.jsonl', [
+      codex(98, 5000, total: 5000),
+      codex(105, 2250, cache: 250, total: 7000),
+      codex(110, 200, total: 7200),
+      '',
+    ]);
+    write(a, 'p/a.jsonl', [claude(101, 'one', 1000)]);
+    expect(live.poll(active(109)), isNull);
+    final first = live.poll(active(110));
+    expect(first, isNotNull);
+    expect(live.poll(active(120)), isNull);
+    await first;
+    expect(live.current!.toJson(), [2000, 1000, 0]);
+    expect(live.poll(active(119)), isNull);
+
+    final file = File(path.join(c.path, 'rollout-a.jsonl'));
+    final partial = codex(117, 500, total: 7700);
+    file.writeAsStringSync(partial.substring(0, 50), mode: FileMode.append);
+    File(path.join(a.path, 'p', 'a.jsonl')).writeAsStringSync(
+      '\n${claude(114, 'one', 1500)}\n',
+      mode: FileMode.append,
+    );
+    await live.poll(active(120));
+    expect(live.current!.toJson(), [2200, 1500, 0]);
+    file.writeAsStringSync(
+      '${partial.substring(50)}\n${codex(119, 500, total: 7700)}\n',
+      mode: FileMode.append,
+    );
+    write(a, 'p/b.jsonl', [claude(115, 'one', 1500), claude(118, 'two', 300)]);
+    await live.poll(active(130));
+    expect(live.current!.toJson(), [2700, 1800, 0]);
+    await live.poll(active(140));
+    expect(
+      live.current!.toJson(),
+      (await readAiUsage(folders, active(140))).toJson(),
+    );
+    write(c, 'rollout-a.jsonl', [codex(141, 123)]);
+    await live.poll(active(150));
+    expect(live.current!.toJson(), [123, 1800, 0]);
+  });
+
+  test(
+    'Preview excludes pause and reports the same totals as final settlement',
+    () async {
+      final c = logs(), a = logs();
+      final folders = {AiTool.codex: c.path, AiTool.claude: a.path};
+      final g = Game(0)
+        ..start(0, 0)
+        ..aiTools = 3
+        ..startExploration()
+        ..tick(20);
+      write(c, 'rollout-new.jsonl', [
+        codex(5, 5000),
+        codex(20, 100000),
+        codex(98, 2500),
+      ]);
+      write(a, 'p/a.jsonl', [
+        claude(22, 'paused', 3500),
+        claude(99, 'resumed', 2500),
+      ]);
+      final live = AiMonitor(folders);
+      await live.poll(g.rewards.aiWindows);
+      expect(live.current!.total, 5000);
+      g
+        ..pauseExploration()
+        ..tick(90)
+        ..startExploration()
+        ..tick(100);
+      final resumed = AiMonitor(folders);
+      await resumed.poll(g.rewards.aiWindows);
+      expect(resumed.current!.total, 10000);
+      expect(resumed.current!.previewLabel(25), '+40%');
+      expect(g.rewards.aiUsage, isNull);
+      expect(g.rewards.partnerXp, 81);
+      expect(g.encode(), isNot(contains('aiPercent')));
+      g.tick(1570);
+      expect(
+        g.settleAi(await readAiUsage(folders, g.rewards.aiWindows)),
+        isTrue,
+      );
+      expect(g.rewards.partnerXp, 5670);
+      expect(g.settleAi(resumed.current!), isFalse);
+    },
+  );
+
+  test('Preview never labels a rounded percentage as a reached milestone', () {
+    expect(const AiUsage(codex: 7500).previewLabel(25), '+30%');
+    expect(const AiUsage(codex: 9999).previewLabel(25), '+39.9%');
+    expect(const AiUsage(claude: 29999).previewLabel(25), '+49.9%');
+    expect(const AiUsage(claude: 30000).previewLabel(25), 'MAX +50%');
+    expect(const AiUsage(codex: 145000).previewLabel(120), 'MAX +50%');
+  });
+
   test('Cumulative Codex input baselines exclude an old session and tolerate oversized rows', () async {
     final dir = logs();
     String snapshot(int at, int input, int cached, int output) => jsonEncode({

@@ -6,6 +6,7 @@ extension _ExplorationPanel on _ConsoleState {
   Widget explorationWindow() {
     final partner = g.party.first;
     final finished = g.hasResult;
+    final live = g.aiTools != 0;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Center(
@@ -29,7 +30,7 @@ extension _ExplorationPanel on _ConsoleState {
                     : Column(
                         children: [
                           SizedBox(
-                            height: 144,
+                            height: live ? 100 : 144,
                             child: Stack(
                               alignment: Alignment.center,
                               children: [
@@ -41,19 +42,20 @@ extension _ExplorationPanel on _ConsoleState {
                                   child: Portrait(
                                     lib,
                                     partner.id,
-                                    80,
+                                    live ? 66 : 80,
                                     shiny: partner.shiny,
                                     onGround: true,
                                   ),
                                 ),
-                                Positioned(
-                                  bottom: 6,
-                                  child: badge(
-                                    '${regions[g.region]} · ${g.habitat.name}',
-                                    color: const Color(0xdd10101e),
-                                    size: 12,
+                                if (!live)
+                                  Positioned(
+                                    bottom: 6,
+                                    child: badge(
+                                      '${regions[g.region]} · ${g.habitat.name}',
+                                      color: const Color(0xdd10101e),
+                                      size: 12,
+                                    ),
                                   ),
-                                ),
                                 Positioned.fill(
                                   child: _explorationHeader(finished),
                                 ),
@@ -83,24 +85,47 @@ extension _ExplorationPanel on _ConsoleState {
 
   Widget _countdown(Member partner) {
     final progress = 1 - g.focus / (g.focusMinutes * 60);
+    final live = g.aiTools != 0;
+    final status = saveError ? '저장 실패 · 다시 시도해 줘' : '탐험 진행률';
+    final percent = '${(progress * 100).floor()}%';
     return Column(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        label('${partner.name}  ·  ${g.focusMinutes}분 탐험', size: 15),
-        label(clockText(g.focus), size: 40),
-        bar(progress, height: 7, color: mint),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            label(
-              saveError ? '저장 실패 · 다시 시도해 줘' : '탐험 진행률',
-              size: 12,
-              color: saveError ? red : muted,
-            ),
-            label('${(progress * 100).floor()}%', size: 12, color: mint),
-          ],
-        ),
-        gap(1),
+        if (live) ...[
+          Row(
+            children: [
+              label(clockText(g.focus), size: 32),
+              gap(8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    label(partner.name, size: 14),
+                    label(
+                      saveError ? status : '$status  $percent',
+                      size: 11,
+                      color: saveError ? red : mint,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          bar(progress, height: 6, color: mint),
+          _aiProgress(),
+        ] else ...[
+          label('${partner.name}  ·  ${g.focusMinutes}분 탐험', size: 15),
+          label(clockText(g.focus), size: 40),
+          bar(progress, height: 7, color: mint),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              label(status, size: 12, color: saveError ? red : muted),
+              label(percent, size: 12, color: mint),
+            ],
+          ),
+          gap(1),
+        ],
         button(
           '계속 탐험',
           hideExploration,
@@ -115,6 +140,84 @@ extension _ExplorationPanel on _ConsoleState {
           height: 39,
         ),
       ],
+    );
+  }
+
+  Widget _aiProgress() {
+    final usage = aiPreview;
+    final minutes = g.focusMinutes;
+    final tokens = usage?.total ?? 0;
+    final first = AiUsage.firstTarget(minutes), max = AiUsage.target(minutes);
+    final beforeFirst = tokens < first;
+    final missing = usage?.unavailable ?? 0;
+    final noData = missing == g.aiTools && tokens == 0;
+    final next = beforeFirst ? first : max;
+    final hint = switch (usage) {
+      null => '사용량 확인 중 · 10초마다 갱신',
+      _ when missing != 0 =>
+        noData ? '기록을 확인할 수 없어 · 10초 후 재시도' : '일부 기록 확인 불가 · 확인된 사용량만 표시',
+      _ when tokens >= max => '최대 보너스 달성 · 탐험 완료 시 지급',
+      _ => '+${beforeFirst ? 40 : 50}%까지 ${digits(next - tokens)}토큰 남음',
+    };
+    String perTool(AiTool tool) {
+      final value = tool == AiTool.codex ? usage?.codex : usage?.claude;
+      final count = value == null || (missing & tool.bit != 0 && value == 0)
+          ? '—'
+          : digits(value);
+      return '${tool.label}  $count';
+    }
+
+    return tile(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.auto_awesome_rounded, size: 16, color: gold),
+              gap(5),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: label('예상 AI 보너스', size: 13),
+                ),
+              ),
+              gap(4),
+              label(
+                usage == null || noData ? '—' : usage.previewLabel(minutes),
+                size: 16,
+                color: gold,
+              ),
+            ],
+          ),
+          gap(6),
+          bar((usage?.percent(minutes) ?? 0) / 50, color: gold, height: 6),
+          gap(7),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                label(
+                  usage == null || noData ? '— 토큰' : '${digits(tokens)} 토큰',
+                  size: 12,
+                ),
+                gap(10),
+                label(
+                  aiFolders.keys.map(perTool).join('  ·  '),
+                  size: 11,
+                  color: mint,
+                ),
+              ],
+            ),
+          ),
+          gap(5),
+          label(hint, size: 11, color: missing == 0 ? muted : coral),
+        ],
+      ),
+      color: panel,
+      pad: 11,
+      stroke: line,
     );
   }
 
@@ -138,7 +241,7 @@ extension _ExplorationPanel on _ConsoleState {
                 finished ? '탐험 완료!' : '탐험 중',
                 color: finished ? gold : Colors.white,
               ),
-              if (finished) ...[
+              if (finished || g.aiTools != 0) ...[
                 gap(10),
                 Expanded(
                   child: label(

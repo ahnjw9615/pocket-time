@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pocket_time/ai_usage.dart';
 import 'package:pocket_time/desktop.dart';
 import 'package:pocket_time/game.dart';
 import 'package:pocket_time/main.dart';
@@ -77,6 +80,8 @@ void main() {
       await native('window', false);
       await native('hover', true);
       expect(looks.last.remaining, 1500);
+      expect(looks.last.ai, isNull);
+      expect(find.text('예상 AI 보너스'), findsNothing);
       game.last = nowSeconds() - 3;
       await tester.pump(const Duration(seconds: 1));
       expect(looks.last.remaining, game.focus);
@@ -100,6 +105,113 @@ void main() {
       await tester.tap(find.text('탐험 재개'));
       await tester.pumpAndSettle();
       expect(windowCalls.where((c) => c.method == 'close'), hasLength(3));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'Hidden timer refreshes hover and the compact panel shares the same preview',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(328, 392);
+      final dir = Directory.systemTemp.createTempSync('pt_hover');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      lib.setAiFolder(AiTool.codex, dir.path);
+      lib.setAiFolder(AiTool.claude, dir.path);
+      final now = nowSeconds();
+      final stamp = DateTime.fromMillisecondsSinceEpoch(
+        (now - 20) * 1000,
+        isUtc: true,
+      ).toIso8601String();
+      String event(int amount) => jsonEncode({
+        'timestamp': stamp,
+        'type': 'event_msg',
+        'payload': {
+          'type': 'token_count',
+          'info': {
+            'last_token_usage': {'input_tokens': amount, 'output_tokens': 0},
+          },
+        },
+      });
+      final log = File('${dir.path}/rollout-test.jsonl');
+      log.writeAsStringSync('${event(5000)}\n');
+      File('${dir.path}/test.jsonl').writeAsStringSync(
+        jsonEncode({
+          'timestamp': stamp,
+          'type': 'assistant',
+          'message': {
+            'id': 'abc',
+            'usage': {'input_tokens': 2500, 'output_tokens': 0},
+          },
+        }),
+      );
+      game
+        ..last = now - 390
+        ..startExploration();
+      final looks = <PartnerLook>[];
+      final desktop = DesktopPartner(
+        lib,
+        render: (look) async {
+          looks.add(look);
+          return Uint8List.fromList([look.id]);
+        },
+      );
+      await tester.pumpWidget(PocketTime(lib, game, desktop: desktop));
+      await native('window', false);
+      await native('hover', true);
+      Future<void> waitFor(String rate) async {
+        for (var i = 0; i < 100 && looks.last.ai?.bonus != rate; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
+        expect(looks.last.ai?.bonus, rate);
+      }
+
+      await waitFor('AI EXP +30%');
+      expect(looks.last.ai?.tokens, '7,500 토큰');
+      await native('hover', false);
+      expect(looks.last.ai, isNull);
+      await native('window', true);
+      await tester.pumpAndSettle();
+      expect(find.text('+30%'), findsOneWidget);
+      expect(find.text('7,500 토큰'), findsOneWidget);
+      expect(
+        find.textContaining('Codex  5,000  ·  Claude Code  2,500'),
+        findsOneWidget,
+      );
+      expect(find.text('+40%까지 2,500토큰 남음'), findsOneWidget);
+      expect(game.rewards.aiUsage, isNull);
+      await native('window', false);
+      await native('hover', true);
+      final start = game.last;
+      for (final (seconds, amount, rate) in [
+        (10, 2500, '+40%'),
+        (20, 20000, 'MAX +50%'),
+      ]) {
+        log.writeAsStringSync('${event(amount)}\n', mode: FileMode.append);
+        game.tick(start + seconds);
+        await native('window', false);
+        await waitFor('AI EXP $rate');
+        await native('window', true);
+        await tester.pumpAndSettle();
+        expect(find.text(rate), findsOneWidget);
+        expect(
+          find.text(
+            seconds == 10 ? '+50%까지 20,000토큰 남음' : '최대 보너스 달성 · 탐험 완료 시 지급',
+          ),
+          findsOneWidget,
+        );
+        expect(game.rewards.aiUsage, isNull);
+      }
+      expect(game.rewards.growth.values.single.aiXp, 0);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('일시 정지하고 열기'));
+      await tester.pumpAndSettle();
+      expect(game.exploring, isFalse);
+      expect(looks.last.ai, isNull);
+      expect(find.text('예상 AI 보너스'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -304,6 +416,7 @@ void main() {
       exploring: exploring,
       finished: finished,
       remaining: remaining,
+      ai: null,
       custom: null,
     ));
     final walking = await frame(true);

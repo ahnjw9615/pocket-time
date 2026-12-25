@@ -21,11 +21,46 @@ String? defaultAiDirectory(AiTool tool, Map<String, String> env) {
       : path.join(root, tool.folder);
 }
 
-/// Nothing runs during focus. At completion only opted-in, matching log
-/// directories are scanned. Don't send a Game, UI, DB, or log rows to the worker.
+/// Settlement always starts with a fresh scan, independent of any preview.
 Future<AiUsage> readAiUsage(
   Map<AiTool, String> folders,
   List<AiWindow> spans,
+) => _scan(folders, spans, null);
+
+/// One instance per uninterrupted run. Never persist file positions, request
+/// IDs or provisional counts, and never send game state to the worker.
+class AiMonitor {
+  AiMonitor(Map<AiTool, String> folders) : _folders = Map.of(folders);
+
+  static const interval = 10;
+  final Map<AiTool, String> _folders;
+  final _cache = <AiTool, _UsageCounter>{};
+  AiUsage? current;
+  int? _next;
+  bool _busy = false;
+
+  Future<void>? poll(List<AiWindow> spans) {
+    if (spans.isEmpty || _busy) return null;
+    final now = spans.last.to;
+    if (now < (_next ?? spans.first.from + interval)) return null;
+    _next = now + interval;
+    _busy = true;
+    return _update(List.of(spans));
+  }
+
+  Future<void> _update(List<AiWindow> spans) async {
+    try {
+      current = await _scan(_folders, spans, _cache);
+    } finally {
+      _busy = false;
+    }
+  }
+}
+
+Future<AiUsage> _scan(
+  Map<AiTool, String> folders,
+  List<AiWindow> spans,
+  Map<AiTool, _UsageCounter>? cache,
 ) async {
   final enabled = <AiTool, String>{
     for (final e in folders.entries)
@@ -36,22 +71,34 @@ Future<AiUsage> readAiUsage(
     unavailable: enabled.keys.fold<int>(0, (v, k) => v | k.bit),
   );
   try {
-    return await Isolate.run(() => _collect(enabled, spans))
-        .timeout(const Duration(seconds: 8), onTimeout: () => failed);
+    final (usage, updated) = await Isolate.run(
+      () => (_collect(enabled, spans, cache), cache),
+    ).timeout(const Duration(seconds: 8));
+    if (cache != null && updated != null) {
+      cache
+        ..clear()
+        ..addAll(updated);
+    }
+    return usage;
   } catch (_) {
     // Neither a path nor a rejected JSON value belongs in the UI/logs.
     return failed;
   }
 }
 
-AiUsage _collect(Map<AiTool, String> folders, List<AiWindow> spans) {
+AiUsage _collect(
+  Map<AiTool, String> folders,
+  List<AiWindow> spans,
+  Map<AiTool, _UsageCounter>? cache,
+) {
   final totals = <AiTool, int>{};
   var unavailable = 0;
   final clock = Stopwatch()..start();
   for (final entry in folders.entries) {
     final tool = entry.key;
     final windows = spans.where((s) => s.tools & tool.bit != 0).toList();
-    final count = _UsageCounter(tool, windows);
+    var count = cache?[tool] ?? _UsageCounter(tool, windows);
+    count.windows = windows;
     final deadline = clock.elapsedMilliseconds + 3200;
     var found = false;
     try {
@@ -62,6 +109,7 @@ AiUsage _collect(Map<AiTool, String> folders, List<AiWindow> spans) {
         unavailable |= tool.bit;
         continue;
       }
+      final files = <String, FileStat>{};
       for (final file in _logs(root, tool, 0)) {
         if (clock.elapsedMilliseconds >= deadline) {
           unavailable |= tool.bit;
@@ -69,16 +117,34 @@ AiUsage _collect(Map<AiTool, String> folders, List<AiWindow> spans) {
         }
         found = true;
         try {
-          if (file.lastModifiedSync().millisecondsSinceEpoch <
+          final stat = file.statSync();
+          if (stat.type != FileSystemEntityType.file) {
+            unavailable |= tool.bit;
+          } else if (stat.modified.millisecondsSinceEpoch >=
               windows.first.from * 1000) {
-            continue;
+            files[file.path] = stat;
           }
-          count.beginFile();
-          _readFile(file, count, clock, deadline);
         } on FileSystemException {
           unavailable |= tool.bit;
         }
       }
+      // Rotation or replacement invalidates cross-file duplicate tracking.
+      if (count.changed(files)) count = _UsageCounter(tool, windows);
+      for (final file in files.entries) {
+        if (clock.elapsedMilliseconds >= deadline) break;
+        try {
+          final cursor = cache == null
+              ? null
+              : count.files.putIfAbsent(file.key, _Cursor.new);
+          if (cursor != null && cursor.offset == file.value.size) continue;
+          count._previous = cursor?.previous;
+          _readFile(File(file.key), count, clock, deadline, cursor);
+          cursor?.modified = file.value.modified;
+        } on FileSystemException {
+          unavailable |= tool.bit;
+        }
+      }
+      if (cache != null) cache[tool] = count;
     } on FileSystemException {
       unavailable |= tool.bit;
     }
@@ -118,13 +184,23 @@ Iterable<File> _logs(Directory dir, AiTool tool, int depth) sync* {
 
 /// Bound memory even when tool output or embedded attachments span megabytes.
 /// Only complete lines from the initial file length are considered.
-void _readFile(File file, _UsageCounter count, Stopwatch clock, int deadline) {
+void _readFile(
+  File file,
+  _UsageCounter count,
+  Stopwatch clock,
+  int deadline,
+  _Cursor? cursor,
+) {
   final input = file.openSync();
   try {
     final chunk = Uint8List(64 * 1024);
     final line = BytesBuilder(copy: true);
     var skip = false;
-    var remaining = input.lengthSync();
+    final length = input.lengthSync();
+    final offset = cursor?.offset ?? 0;
+    if (offset > 0) input.setPositionSync(offset);
+    cursor?.length = length;
+    var remaining = length - offset;
     while (remaining > 0 && clock.elapsedMilliseconds < deadline) {
       final n = input.readIntoSync(chunk, 0, math.min(chunk.length, remaining));
       if (n == 0) break;
@@ -135,19 +211,36 @@ void _readFile(File file, _UsageCounter count, Stopwatch clock, int deadline) {
         if (line.length + i - start > 2 * 1024 * 1024) skip = true;
         if (!skip) line.add(Uint8List.sublistView(chunk, start, i));
         if (i < n) {
-          if (!skip) count.line(line.takeBytes());
+          if (!skip) {
+            final future = count.line(line.takeBytes());
+            // Retry from this row next poll, but keep reading in case a
+            // delayed event with an earlier timestamp was appended after it.
+            if (future) cursor = null;
+          }
+          if (cursor != null) {
+            cursor.offset = length - remaining - n + i + 1;
+            cursor.previous = count._previous;
+          }
           line.clear();
           skip = false;
         }
         start = i + 1;
       }
     }
+    // A complete last JSON object may not yet have a newline. Don't advance
+    // the cursor past it. Request/snapshot deduplication handles replays.
     if (remaining == 0 && !skip && line.isNotEmpty) {
       count.line(line.takeBytes());
     }
   } finally {
     input.closeSync();
   }
+}
+
+class _Cursor {
+  int offset = 0, length = 0;
+  int? previous;
+  DateTime? modified;
 }
 
 int? _number(Object? v) => v is int && v >= 0 && v <= 0x7fffffff ? v : null;
@@ -166,7 +259,7 @@ int? _tokens(Map usage, {required bool codex}) {
 class _UsageCounter {
   _UsageCounter(this.tool, this.windows);
   final AiTool tool;
-  final List<AiWindow> windows;
+  List<AiWindow> windows;
   late final _marker = ascii.encode(
     tool == AiTool.codex ? '"token_count"' : '"usage"',
   );
@@ -174,9 +267,13 @@ class _UsageCounter {
   final _requests = <String, int>{};
   final _snapshots = <String>{};
   int? _previous;
-  void beginFile() {
-    _previous = null;
-  }
+  final files = <String, _Cursor>{};
+  bool changed(Map<String, FileStat> latest) => files.entries.any((entry) {
+    final stat = latest[entry.key], cursor = entry.value;
+    return stat == null ||
+        stat.size < cursor.length ||
+        (stat.size == cursor.length && stat.modified != cursor.modified);
+  });
 
   bool _active(int second) {
     // Intervals are sorted and half open. A pause never earns tokens.
@@ -206,15 +303,15 @@ class _UsageCounter {
     return false;
   }
 
-  void line(Uint8List bytes) {
-    if (!_candidate(bytes)) return;
+  bool line(Uint8List bytes) {
+    if (!_candidate(bytes)) return false;
     try {
       final record = jsonDecode(utf8.decode(bytes));
-      if (record is! Map || record['timestamp'] is! String) return;
+      if (record is! Map || record['timestamp'] is! String) return false;
       final at = DateTime.tryParse(record['timestamp']);
-      if (at == null || !at.isUtc) return;
+      if (at == null || !at.isUtc) return false;
       final second = at.millisecondsSinceEpoch ~/ 1000;
-      if (second >= windows.last.to) return;
+      if (second >= windows.last.to) return true;
       final amount = tool == AiTool.codex ? _codex(record) : _claude(record);
       if (amount > 0 && _active(second)) {
         tokens = math.min(0x7fffffff, tokens + amount);
@@ -222,6 +319,7 @@ class _UsageCounter {
     } on FormatException {
       // Logs can be truncated or concurrently appended.
     }
+    return false;
   }
 
   int _codex(Map row) {

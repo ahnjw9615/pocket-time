@@ -46,7 +46,10 @@ DesktopPartner::DesktopPartner(HWND game, flutter::BinaryMessenger* messenger)
   tray_.uID = 1;
   tray_.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
   tray_.uCallbackMessage = kTray;
-  tray_.hIcon = LoadIcon(wc.hInstance, MAKEINTRESOURCE(IDI_APP_ICON));
+  // Use the small, simplified artwork at the taskbar's system scale.
+  tray_.hIcon = static_cast<HICON>(LoadImageW(
+      wc.hInstance, MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON,
+      GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR));
   wcscpy_s(tray_.szTip, L"Pocket Time");
 
   channel_.SetMethodCallHandler([this](const auto& call, auto result) {
@@ -85,6 +88,7 @@ DesktopPartner::DesktopPartner(HWND game, flutter::BinaryMessenger* messenger)
 DesktopPartner::~DesktopPartner() {
   channel_.SetMethodCallHandler(nullptr);
   if (tray_ready_) Shell_NotifyIconW(NIM_DELETE, &tray_);
+  if (tray_.hIcon) DestroyIcon(tray_.hIcon);
   if (pet_) DestroyWindow(pet_);
 }
 
