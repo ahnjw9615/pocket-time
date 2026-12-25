@@ -466,8 +466,19 @@ extension _Screens on _ConsoleState {
             badge('배지  ${g.badges[g.region]} / 8', textColor: gold),
           ),
           const Spacer(),
-          const Center(
-            child: Icon(Icons.catching_pokemon_rounded, size: 48, color: mint),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.catching_pokemon_rounded, size: 46, color: mint),
+              gap(10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  label('일반 야생', size: 12, color: muted),
+                  label(wildLevelText, size: 18, color: mint),
+                ],
+              ),
+            ],
           ),
           gap(10),
           if (g.gymResult?.leader.region == g.region)

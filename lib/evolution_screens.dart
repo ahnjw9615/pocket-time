@@ -1,6 +1,15 @@
 part of 'main.dart';
 
 extension _EvolutionScreens on _ConsoleState {
+  Widget shedinjaOption(bool selected, VoidCallback toggle) => button(
+    g.canAddShedinja
+        ? '${selected ? "☑" : "☐"}  껍질몬도 얻기  ·  몬스터볼 1개'
+        : '껍질몬 추가 조건  ·  빈자리와 몬스터볼 1개',
+    g.canAddShedinja ? () => refresh(toggle) : null,
+    primary: selected,
+    height: 32,
+  );
+
   void previewEvolution(Evolution route) {
     refresh(() {
       selectedRoute = route;
@@ -198,16 +207,7 @@ extension _EvolutionScreens on _ConsoleState {
               ],
               if (route.target == 291) ...[
                 gap(8),
-                button(
-                  g.canAddShedinja
-                      ? '${addShedinja ? "☑" : "☐"}  껍질몬도 얻기  ·  몬스터볼 1개'
-                      : '껍질몬 추가 조건  ·  빈자리와 몬스터볼 1개',
-                  g.canAddShedinja
-                      ? () => refresh(() => addShedinja = !addShedinja)
-                      : null,
-                  primary: addShedinja,
-                  height: 32,
-                ),
+                shedinjaOption(addShedinja, () => addShedinja = !addShedinja),
               ],
             ],
           ),

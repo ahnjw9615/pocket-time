@@ -42,6 +42,10 @@
 | --- | --- |
 | ![기술 목록](moves.png) | ![교체할 기술 선택](replace.png) |
 
+| 진화 선택 | 경로 바꾸기 | 진화 완료 |
+| --- | --- | --- |
+| ![진화할 수 있는 리아코](evolution_offer.png) | ![이브이의 세 경로](evolution_paths.png) | ![엘리게이로 진화](evolution_complete.png) |
+
 | 진화 도구 상점 | 교환 진화 | 분기 진화 |
 | --- | --- | --- |
 | ![진화 도구](tools.png) | ![통신케이블](trade.png) | ![이브이](branches.png) |

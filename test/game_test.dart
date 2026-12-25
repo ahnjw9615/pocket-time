@@ -117,6 +117,7 @@ void main() {
     for (final (id, hours) in [(144, 24), (151, 72)]) {
       g.encounter(target: id);
       final original = g.enemy!;
+      expect(original.level, id == 144 ? 65 : 80);
       g.run();
       final restored = Game.read(g.encode());
       restored.tick(hours * 3600 - 1);

@@ -32,6 +32,7 @@ part 'collection.dart';
 part 'dex_screens.dart';
 part 'member_screens.dart';
 part 'evolution_screens.dart';
+part 'evolution_event.dart';
 part 'map.dart';
 part 'move_screens.dart';
 part 'shop_screens.dart';
@@ -125,6 +126,9 @@ class _ConsoleState extends State<Console>
   final entrants = <int>[];
   bool gymFromMap = false;
   bool addShedinja = false;
+  int evolutionIndex = 0;
+  bool eventShedinja = false;
+  ({int from, Member member, bool extra})? evolutionResult;
   Pose pose = Pose.front;
   final search = TextEditingController();
   final idField = TextEditingController(text: '1');
@@ -153,7 +157,7 @@ class _ConsoleState extends State<Console>
       onSaveError: () => refresh(() => saveError = true),
     );
     if (g.tick(nowSeconds())) persist();
-    if (g.enemy != null) tab = 4;
+    restoreDestination();
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final now = nowSeconds();
       if (now <= g.last) return;
@@ -261,12 +265,15 @@ class _ConsoleState extends State<Console>
       entrants.clear();
       habitatTrail.clear();
       gymFromMap = restocking = addShedinja = false;
+      evolutionResult = null;
+      evolutionIndex = 0;
+      eventShedinja = false;
       selectedBall = replaceSlot = -1;
       saveError = resetError = false;
       glint.reset();
       starterRegion = partySlot = 0;
-      tab = g.enemy == null ? 0 : 4;
-      page = query = notice = '';
+      restoreDestination();
+      query = notice = '';
       shiny = false;
       generation = 0;
       dexFilter = DexFilter.all;
@@ -276,6 +283,12 @@ class _ConsoleState extends State<Console>
       search.clear();
       pickId(1);
     });
+  }
+
+  void restoreDestination() {
+    final afterBattle = g.evolutionOffer?.origin == EvolutionOrigin.battle;
+    tab = g.enemy != null || afterBattle ? 4 : 0;
+    page = afterBattle && g.gymResult != null ? 'gymResult' : '';
   }
 
   void persist() {
@@ -318,6 +331,7 @@ class _ConsoleState extends State<Console>
 
   void go(int index, [String sub = '']) => setState(() {
     turnPlayback = null;
+    if (showingEvolution) return;
     pendingBackup = null;
     glint.reset();
     if (index == 1) {
@@ -339,6 +353,10 @@ class _ConsoleState extends State<Console>
   void back() {
     if (turnPlayback != null) {
       refresh(() => turnPlayback = null);
+      return;
+    }
+    if (showingEvolution) {
+      closeEvolutionEvent();
       return;
     }
     if (page == 'habitat') {
@@ -417,6 +435,7 @@ class _ConsoleState extends State<Console>
       g.exploration == ExplorationState.paused ? '탐험 재개' : '탐험 시작';
 
   void beginExploration() {
+    if (g.evolutionOffer != null || evolutionResult != null) return;
     if (!g.playing || g.exploring || g.hasResult || importing) return;
     act(() {
       turnPlayback = null;
@@ -520,7 +539,7 @@ class _ConsoleState extends State<Console>
                               color: muted,
                             ),
                           ),
-                          () => go(6),
+                          showingEvolution ? null : () => go(6),
                           tip: '설정 열기',
                         ),
                         gap(4),
@@ -534,51 +553,52 @@ class _ConsoleState extends State<Console>
                       ],
                     ),
                   ),
-                  Container(
-                    height: 34,
-                    decoration: const BoxDecoration(
-                      color: panel,
-                      border: Border.symmetric(
-                        horizontal: BorderSide(color: raised),
+                  if (!showingEvolution)
+                    Container(
+                      height: 34,
+                      decoration: const BoxDecoration(
+                        color: panel,
+                        border: Border.symmetric(
+                          horizontal: BorderSide(color: raised),
+                        ),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        children: [
+                          for (final (i, name) in tabs.indexed)
+                            Expanded(
+                              child: click(
+                                Container(
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(16),
+                                    color: tab == i
+                                        ? const Color(0xff36374e)
+                                        : Colors.transparent,
+                                  ),
+                                  child: label(
+                                    name,
+                                    size: 12,
+                                    color: tab == i ? Colors.white : muted,
+                                  ),
+                                ),
+                                g.playing || i == 0 || i == 3 || i == 6
+                                    ? () => go(i)
+                                    : null,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      children: [
-                        for (final (i, name) in tabs.indexed)
-                          Expanded(
-                            child: click(
-                              Container(
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16),
-                                  color: tab == i
-                                      ? const Color(0xff36374e)
-                                      : Colors.transparent,
-                                ),
-                                child: label(
-                                  name,
-                                  size: 12,
-                                  color: tab == i ? Colors.white : muted,
-                                ),
-                              ),
-                              g.playing || i == 0 || i == 3 || i == 6
-                                  ? () => go(i)
-                                  : null,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(10),
                       child: KeyedSubtree(
                         key: ValueKey('$tab/$page'),
-                        child: content(),
+                        child: showingEvolution ? evolutionEvent() : content(),
                       ),
                     ),
                   ),

@@ -37,6 +37,21 @@ class Habitat {
 
 extension Exploration on Game {
   Habitat get habitat => habitats[region][area];
+
+  /// Inclusive range for the next ordinary encounter, before rolling a species.
+  ({int low, int high}) get wildLevels {
+    final base = 1 + area * 8;
+    final peak = party.fold(1, (level, m) => max(level, m.permanentLevel));
+    // An area above the party's level retains its original three levels.
+    if (peak < base) return (low: base, high: base + 2);
+    return (low: max(base, peak * 4 ~/ 5), high: peak);
+  }
+
+  int _drawWildLevel() {
+    final (:low, :high) = wildLevels;
+    return low + rng.nextInt(high - low + 1);
+  }
+
   bool selectArea(int nextRegion, int nextArea) {
     if (gym ||
         nextRegion < 0 ||

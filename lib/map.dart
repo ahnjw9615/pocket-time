@@ -1,6 +1,11 @@
 part of 'main.dart';
 
 extension _ExplorationScreens on _ConsoleState {
+  String get wildLevelText {
+    final (:low, :high) = g.wildLevels;
+    return low == high ? 'Lv.$low' : 'Lv.$low~$high';
+  }
+
   Widget areaButton(int index) {
     final h = habitats[g.region][index];
     final selected = index == g.area;
@@ -158,12 +163,10 @@ extension _ExplorationScreens on _ConsoleState {
                 localRow(5),
                 Row(
                   children: [
+                    label('일반 $wildLevelText', size: 11, color: mint),
+                    gap(10),
                     Expanded(
-                      child: label(
-                        '도트 위에 마우스를 올려 확률 확인',
-                        size: 11,
-                        color: muted,
-                      ),
+                      child: label('도트에 마우스를 올려 확률 확인', size: 11, color: muted),
                     ),
                     if (h.water)
                       const Icon(
@@ -174,7 +177,7 @@ extension _ExplorationScreens on _ConsoleState {
                     if (h.legends.isNotEmpty)
                       Tooltip(
                         message:
-                            '전설 ${h.legends.length}종 합산 · 각 ${(h.legendPercent / h.legends.length).toStringAsFixed(3)}%',
+                            '전설 Lv.65 · ${h.legends.length}종 합산 · 각 ${(h.legendPercent / h.legends.length).toStringAsFixed(3)}%',
                         child: label(
                           '전설 ${h.legendPercent}%',
                           color: gold,
@@ -184,7 +187,7 @@ extension _ExplorationScreens on _ConsoleState {
                     else if (h.water)
                       label('아름다움 +1', color: mint, size: 11)
                     else
-                      label('일반 10종', color: mint, size: 11),
+                      label('10종', color: mint, size: 11),
                   ],
                 ),
               ],

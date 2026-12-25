@@ -8,15 +8,18 @@ import 'package:pocket_time/main.dart';
 import 'package:pocket_time/storage.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
-// Override only the wild draw, leaving IVs and nature deterministic.
+// Select a species and exercise both ends of the level roll.
 class Draw implements Random {
   int slot = 0;
   int legend = 1;
+  bool upper = false;
   @override
   int nextInt(int max) => max == 200
       ? legend
       : max == 80 || max == 74
       ? slot
+      : upper
+      ? max - 1
       : 0;
   @override
   bool nextBool() => false;
@@ -25,6 +28,83 @@ class Draw implements Random {
 }
 
 void main() {
+  test('Ordinary encounters scale with the highest party member and the selected area', () {
+    final rng = Draw();
+    final g = Game(0, random: rng)
+      ..start(0, 0)
+      ..tickets = 20;
+    expect(g.wildLevels, (low: 1, high: 1));
+    final strongest = Member.roll(158, rng, level: 19);
+    strongest.damage = strongest.maxHp;
+    g.party.add(strongest);
+    g.box.add(Member.roll(149, rng, level: 100));
+    g.badges[0] = 8;
+    for (final (area, low, high) in [
+      (0, 15, 19),
+      (1, 15, 19),
+      (2, 17, 19),
+      (3, 25, 27),
+      (8, 65, 67),
+    ]) {
+      expect(g.selectArea(0, area), isTrue);
+      expect(g.wildLevels, (low: low, high: high));
+      for (final upper in [false, true]) {
+        rng.upper = upper;
+        g.encounter();
+        expect(g.enemy!.level, upper ? high : low);
+        g.run();
+      }
+    }
+    strongest.earn(81 * Member.levelCost);
+    expect(g.wildLevels, (low: 80, high: 100));
+    g.encounter();
+    expect(g.enemy!.level, 100);
+  });
+
+  test(
+    'A new area keeps its floor as party growth reaches the local levels',
+    () {
+      final g = Game(0)..start(3, 2);
+      g.badges[3] = 2;
+      g.selectArea(3, 2);
+      g.party.single.earn(16 * Member.levelCost);
+      expect(g.wildLevels, (low: 17, high: 17));
+      g.party.single.earn(Member.levelCost);
+      expect(g.wildLevels, (low: 17, high: 18));
+      g.party.single.earn(7 * Member.levelCost);
+      expect(g.wildLevels, (low: 20, high: 25));
+    },
+  );
+
+  test('A resumed encounter keeps its rolled level through capture, storage and reload', () {
+    for (final full in [false, true]) {
+      final g = Game(0, random: Draw())..start(0, 0);
+      g.party.first.earn(18 * Member.levelCost);
+      if (full) {
+        while (g.party.length < 6) {
+          g.party.add(Member.roll(7, g.rng));
+        }
+      }
+      g.encounter();
+      expect(g.enemy!.level, 15);
+      g.party.first.earn(40 * Member.levelCost);
+      final resumed = Game.read(g.encode());
+      final wild = resumed.enemy!;
+      expect(wild.level, 15);
+      wild.damage = wild.maxHp - 1;
+      resumed.balls[2] = 1;
+      expect(resumed.chance(2), 1);
+      resumed.toss(2);
+      expect(resumed.enemy, isNull);
+      expect((full ? resumed.box : resumed.party).last, same(wild));
+      final saved = Game.read(resumed.encode());
+      final caught = (full ? saved.box : saved.party).last;
+      expect(caught.id, wild.id);
+      expect(caught.level, 15);
+      expect(caught.xp, wild.xp);
+    }
+  });
+
   test('36 districts, ordinary and regional legendary tables are separate', () {
     expect(habitats.length, 4);
     final wild = <int>{};
@@ -175,6 +255,7 @@ void main() {
   test('One of 200 legendary rolls wins, independent of ordinary weights', () {
     final rng = Draw();
     final g = Game(0, random: rng)..start(0, 0);
+    g.party.first.earn(99 * Member.levelCost);
     g.badges[0] = 6;
     g.selectArea(0, 6);
     int legends = 0;
@@ -185,6 +266,7 @@ void main() {
       if (rankOf(g.enemy!.id) == 1) {
         legends++;
         expect(g.enemy!.id, 144);
+        expect(g.enemy!.level, 65);
       }
       g.run();
     }
@@ -201,6 +283,7 @@ void main() {
     g.badges[0] = 2;
     expect(g.researchPool, [1, 4, 7]);
     expect(g.researchEncounter(), isTrue);
+    expect(g.enemy!.level, 5);
     expect(g.researchPool, contains(g.enemy!.id));
     expect(g.researchEncounter(), isFalse);
     expect(g.free, isTrue);
@@ -224,6 +307,7 @@ void main() {
     final g = Game(nowSeconds())
       ..start(0, 0)
       ..tickets = 1;
+    g.party.first.earn(18 * Member.levelCost);
     g.badges[0] = 2;
     g.register(Member.roll(25, Random(1)), owned: true);
     await tester.pumpWidget(PocketTime(db, g));
@@ -236,9 +320,13 @@ void main() {
 
     await tap('관동 · 1번도로  ›');
     await tap('상록숲');
+    expect(find.text('일반 Lv.15~19'), findsOneWidget);
     expect(find.text('등록 1  ·  미등록 9'), findsOneWidget);
     expect(find.byTooltip('#025 피카츄 · 희귀 5.00%'), findsOneWidget);
     expect(find.byTooltip('#010 · 흔함 15.00%'), findsOneWidget);
+    await tap('달맞이산');
+    expect(find.text('일반 Lv.17~19'), findsOneWidget);
+    await tap('상록숲');
     await tap('돌산터널');
     expect(g.area, 1);
     await tap('신오');
@@ -253,6 +341,7 @@ void main() {
     }
     await tap('관동');
     await tap('배틀로');
+    expect(find.text('Lv.15~19'), findsOneWidget);
     await tap('연구소');
     await tap('연구소 조우  ·  조우권 1장');
     expect(g.tickets, 0);

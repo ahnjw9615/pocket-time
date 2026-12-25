@@ -101,6 +101,7 @@ class Member {
   int beautySeconds = 0;
   final List<int> iv, ev;
   late final MoveSet moves;
+  final _deferredTargets = <int>{};
   int damage = 0, bond = 0;
   _GymStats? _limit;
   int get permanentLevel => min(100, 1 + xp ~/ levelCost);
@@ -141,8 +142,10 @@ class Member {
   int get hp => max(0, maxHp - damage);
   void earn(int amount) {
     final previous = level;
+    final before = permanentLevel;
     final fainted = hp == 0;
     _xp = min(99 * levelCost, xp + amount);
+    if (permanentLevel > before) _deferredTargets.clear();
     if (level > previous) moves._levelUp(id, level);
     if (fainted) damage = maxHp;
   }
@@ -163,6 +166,8 @@ class Member {
     'iv': iv,
     'damage': damage,
     'moves': moves,
+    if (_deferredTargets.isNotEmpty)
+      'deferredTargets': _deferredTargets.toList(),
     'bond': bond,
     'nature': nature,
     'personality': personality,
@@ -204,6 +209,11 @@ class Member {
     moves = version < 4
         ? MoveSet.migrate(id, level, List<int>.from(m['pp']))
         : MoveSet.read(m['moves']);
+    if (m['deferredTargets'] case final List targets) {
+      _deferredTargets.addAll(
+        routes.map((r) => r.target).where(targets.contains),
+      );
+    }
     if (version == 1) {
       // Preserve the old HP fraction, including knockouts and survivors at 1 HP.
       final oldMax = 32 + level * 3 + iv[0] ~/ 4;
@@ -303,6 +313,7 @@ class Game {
     if (!hasResult) return;
     exploration = ExplorationState.ready;
     rewards = ExplorationRewards();
+    _offerEvolution(EvolutionOrigin.exploration);
   }
 
   void adjustFocus(int delta) {
@@ -330,6 +341,7 @@ class Game {
   final _wildHistory = <String, ({int id, bool repeat})>{};
   final retries = <int, int>{};
   final evolutionStock = <int, int>{};
+  EvolutionOffer? _evolutionOffer;
   final _machines = <int, int>{};
   final _bag = <HeldItem, int>{};
   final fixed = <int, Member>{};
@@ -489,7 +501,7 @@ class Game {
       enemy = Member.roll(
         id,
         rng,
-        level: rankOf(id) == 1 ? 65 : 1 + area * 8 + rng.nextInt(3),
+        level: rankOf(id) == 1 ? 65 : _drawWildLevel(),
       );
     }
     _beginBattle(trainer: false, fixedEncounter: target != null);
@@ -529,6 +541,7 @@ class Game {
     special = gym = false;
     active = 0;
     message = text;
+    _offerEvolution(EvolutionOrigin.battle);
   }
 
   void run() {
@@ -589,6 +602,8 @@ class Game {
         (key, v) => MapEntry(key, {'id': v.id, 'repeat': v.repeat}),
       ),
       'evolutionStock': evolutionStock.map((k, v) => MapEntry('$k', v)),
+      if (evolutionOffer case final offer?)
+        'pendingEvolution': offer.origin.name,
       'gymParticipants': _gymParticipants.toList(),
       'last': last,
       'region': region,
@@ -744,6 +759,9 @@ class Game {
           ? BattleField.read(m['field'])
           : BattleField(g.last ^ g.enemy!.id ^ g.turn);
       if (g.special) g.fixed[g.enemy!.id] = g.enemy!;
+    }
+    if (m['pendingEvolution'] case final String origin) {
+      g._offerEvolution(EvolutionOrigin.values.byName(origin));
     }
     return g;
   }

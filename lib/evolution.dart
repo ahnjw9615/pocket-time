@@ -2,6 +2,14 @@ part of 'game.dart';
 
 typedef Requirement = ({String text, bool met});
 
+enum EvolutionOrigin { exploration, battle }
+
+typedef EvolutionOffer = ({
+  EvolutionOrigin origin,
+  Member member,
+  List<Evolution> routes,
+});
+
 class Evolution {
   const Evolution(
     this.target, {
@@ -108,6 +116,34 @@ extension EvolutionGame on Game {
       m.routes.contains(route) &&
       route.requirements(this, m).every((r) => r.met);
 
+  EvolutionOffer? get evolutionOffer =>
+      enemy == null && !exploring && !hasResult ? _evolutionOffer : null;
+
+  // Resolve just one member at a time. Evolving can consume a shared item,
+  // open a second stage, or change a teammate's requirements.
+  void _offerEvolution(EvolutionOrigin origin) {
+    _evolutionOffer = null;
+    if (enemy != null || exploring || hasResult) return;
+    for (final m in party) {
+      final ready = m.routes.where((route) => canEvolve(m, route)).toList();
+      final first = ready.indexWhere(
+        (r) => !m._deferredTargets.contains(r.target),
+      );
+      if (first < 0) continue;
+      // Show the newly available route first, keeping earlier options selectable.
+      if (first > 0) ready.insert(0, ready.removeAt(first));
+      _evolutionOffer = (origin: origin, member: m, routes: ready);
+      return;
+    }
+  }
+
+  void postponeEvolution() {
+    final offer = evolutionOffer;
+    if (offer == null) return;
+    offer.member._deferredTargets.addAll(offer.routes.map((r) => r.target));
+    _offerEvolution(offer.origin);
+  }
+
   bool evolve(Member m, {int? target, bool addShedinja = false}) {
     final route = target == null
         ? m.routes.singleOrNull
@@ -136,9 +172,11 @@ extension EvolutionGame on Game {
     }
     register(m, owned: true);
     m.id = route.target;
+    m._deferredTargets.clear();
     m.moves._levelUp(m.id, m.level);
     m.damage = min(m.damage, m.maxHp - 1);
     register(m, owned: true);
+    if (evolutionOffer case final offer?) _offerEvolution(offer.origin);
     return true;
   }
 }

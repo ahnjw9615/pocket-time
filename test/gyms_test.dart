@@ -585,6 +585,11 @@ void main() {
     await tap('돌아가기');
     await tap('기권');
     expect(g.badgeCount, 0);
+    expect(find.text('리아코'), findsOneWidget);
+    await tap('나중에');
+    expect(find.text('꼬부기'), findsOneWidget);
+    await tap('나중에');
+    expect(find.text('관장전에서 기권했어.'), findsOneWidget);
     await tap('다시 도전');
     await tap('취소');
     await tap('돌아가기');
