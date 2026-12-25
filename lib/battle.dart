@@ -59,7 +59,7 @@ extension Battle on Game {
     for (final (slot, member) in party.indexed) {
       if (!gym || _gymParticipants.contains(slot)) member.train(enemy!.id);
     }
-    m.earn(360);
+    _battleExperience(m);
     if (!gym) {
       finish('승리! ${m.name} 경험치 +360${m.moves.hasNew ? " · 새 기술!" : ""}');
     }

@@ -39,13 +39,16 @@ class CaptureOdds {
     return '${percent.toStringAsFixed(percent >= 99.95 ? 2 : 1)}%';
   }
 
-  bool succeeds(Random rng) {
-    if (threshold == 65536) return true;
+  // Preserve how far this one throw got. A guaranteed capture consumes no RNG.
+  int checksPassed(Random rng) {
+    if (threshold == 65536) return 4;
     for (int i = 0; i < 4; i++) {
-      if (rng.nextInt(65536) >= threshold) return false;
+      if (rng.nextInt(65536) >= threshold) return i;
     }
-    return true;
+    return 4;
   }
+
+  bool succeeds(Random rng) => checksPassed(rng) == 4;
 }
 
 enum HeldItem {

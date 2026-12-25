@@ -136,6 +136,9 @@ void main() {
       expect(find.text('탐험 완료!'), findsOneWidget);
       expect(find.text('진화하기'), findsNothing);
       await tap(tester, '결과 확인');
+      expect(find.text('레벨 업!'), findsOneWidget);
+      expect(find.text('Lv.17 → Lv.18'), findsOneWidget);
+      await tap(tester, '다음');
       expect(find.text('리아코'), findsOneWidget);
       expect(find.text('엘리게이'), findsOneWidget);
       expect(find.text('Lv.18 이상'), findsOneWidget);
@@ -163,7 +166,12 @@ void main() {
   testWidgets('A KO presents the recorded turn before an optional evolution', (
     tester,
   ) async {
-    final starter = battler(158, [10], level: 17)..earn(Member.levelCost - 100);
+    final starter = Member(
+      158,
+      false,
+      17 * Member.levelCost - 100,
+      List.filled(6, 15),
+    );
     final foe = battler(10, [33], level: 1);
     foe.damage = foe.maxHp - 1;
     final g = Game(nowSeconds())
@@ -171,7 +179,7 @@ void main() {
       ..enemy = foe
       ..field = BattleField(1);
     await open(tester, g);
-    await tester.tap(find.text('할퀴기'));
+    await tester.tap(find.text('물대포'));
     await tester.pump();
     expect(g.enemy, isNull);
     expect(starter.level, 18);
@@ -182,6 +190,8 @@ void main() {
       EvolutionOrigin.battle,
     );
     await tap(tester, '건너뛰기');
+    expect(find.text('레벨 업!'), findsOneWidget);
+    await tap(tester, '다음');
     expect(find.text('배틀 종료'), findsOneWidget);
     await tap(tester, '나중에');
     expect(find.textContaining('승리!'), findsOneWidget);
@@ -200,8 +210,8 @@ void main() {
     (tester) async {
       final g = Game(nowSeconds())
         ..party.addAll([
-          battler(133, [33]),
-          battler(290, [10], level: 20),
+          Member(133, false, 14 * Member.levelCost, List.filled(6, 15)),
+          Member(290, false, 19 * Member.levelCost, List.filled(6, 15)),
         ])
         ..evolutionStock.addAll({83: 2, 84: 1});
       explore(g);
@@ -220,6 +230,9 @@ void main() {
       expect(g.stock(83), 1);
       expect(g.stock(84), 1);
       expect(Game.read(lib.saved!).party.first.id, 135);
+      expect(find.text('새 기술 습득'), findsOneWidget);
+      expect(find.text('전기쇼크'), findsOneWidget);
+      await tap(tester, '나중에');
       expect(find.text('토중몬'), findsOneWidget);
       await tester.tap(find.textContaining('껍질몬도 얻기'));
       await tester.pumpAndSettle();
@@ -227,6 +240,10 @@ void main() {
       expect(g.party.map((m) => m.id), [135, 291, 292]);
       expect(g.balls.first, 4);
       await tap(tester, '확인');
+      for (final id in [450, 104, 210, 103]) {
+        expect((g.progressEvent! as MoveLesson).move.id, id);
+        await tap(tester, '나중에');
+      }
       expect(find.text('홈'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     },

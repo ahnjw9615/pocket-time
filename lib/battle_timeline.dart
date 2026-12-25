@@ -46,6 +46,13 @@ class BattleView {
 
 enum BattleStepKind { action, entry, item, ball, residual }
 
+class ThrowResult {
+  const ThrowResult(this.ball, this.checks);
+  final int ball, checks;
+  bool get caught => checks == 4;
+  int get shakes => min(checks, 3);
+}
+
 class BattleStep {
   const BattleStep(
     this.before,
@@ -53,13 +60,15 @@ class BattleStep {
     this.player,
     this.kind,
     this.move,
-    this.details,
-  );
+    this.details, {
+    this.toss,
+  });
   final BattleView before, after;
   final bool player;
   final BattleStepKind kind;
   final Move? move;
   final List<String> details;
+  final ThrowResult? toss;
 }
 
 /// Opt-in, transient observation of one ordinary, synchronous turn.
@@ -70,6 +79,7 @@ class _BattleRecorder {
   final steps = <BattleStep>[];
   BattleView previous;
   int logIndex = 0;
+  ThrowResult? toss;
   bool? acting;
   Move? move;
 
@@ -94,7 +104,17 @@ class _BattleRecorder {
         previous.opponent.status == after.opponent.status) {
       return;
     }
-    steps.add(BattleStep(previous, after, player, kind, move, details));
+    steps.add(
+      BattleStep(
+        previous,
+        after,
+        player,
+        kind,
+        move,
+        details,
+        toss: kind == BattleStepKind.ball ? toss : null,
+      ),
+    );
     previous = after;
   }
 }

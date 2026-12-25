@@ -31,6 +31,7 @@ extension _BattleStage on _ConsoleState {
                 height: 78,
                 child: _vitals(view, step, mine, active == mine, impact),
               ),
+            if (step?.toss case final toss?) _BallFlight(toss, t),
           ],
         ),
       ),
@@ -166,6 +167,8 @@ extension _BattleStage on _ConsoleState {
     final popup = _phase(t, .32, .90);
     final cx = mine ? 68.0 : 270.0;
     final base = mine ? 158.0 : 80.0;
+    final toss = mine ? null : step?.toss;
+    final visible = toss == null ? 1.0 : toss.targetScale(t);
     return Positioned.fill(
       child: Stack(
         clipBehavior: Clip.none,
@@ -174,20 +177,23 @@ extension _BattleStage on _ConsoleState {
             left: cx - diameter / 2 + x,
             top: base - diameter + y,
             child: Opacity(
-              opacity: m.hp == 0 ? 0 : (1 - fall) * appear,
-              child: Transform.flip(
-                flipX: mine,
-                child: Portrait(
-                  lib,
-                  m.id,
-                  diameter,
-                  shiny: m.shiny,
-                  onGround: true,
+              opacity: m.hp == 0 ? 0 : (1 - fall) * appear * visible,
+              child: Transform.scale(
+                scale: visible,
+                child: Transform.flip(
+                  flipX: mine,
+                  child: Portrait(
+                    lib,
+                    m.id,
+                    diameter,
+                    shiny: m.shiny,
+                    onGround: true,
+                  ),
                 ),
               ),
             ),
           ),
-          if (!mine && m.shiny)
+          if (!mine && m.shiny && visible == 1)
             Positioned(
               left: cx - 69,
               top: base - diameter / 2 - 50,
@@ -241,14 +247,22 @@ extension _BattleStage on _ConsoleState {
       }
     }
 
+    final durations = [
+      for (final step in steps) step.toss?.durationMs ?? _beatMs,
+    ];
+    final total = durations.reduce((a, b) => a + b);
     return TweenAnimationBuilder<double>(
       key: ObjectKey(steps),
-      tween: Tween(begin: 0.0, end: steps.length.toDouble()),
-      duration: Duration(milliseconds: _beatMs * steps.length),
+      tween: Tween(begin: 0.0, end: total.toDouble()),
+      duration: Duration(milliseconds: total),
       onEnd: finish,
       builder: (_, progress, child) {
-        final i = math.min(steps.length - 1, progress.floor());
-        final t = progress - i;
+        var i = 0;
+        var elapsed = progress;
+        while (i < steps.length - 1 && elapsed >= durations[i]) {
+          elapsed -= durations[i++];
+        }
+        final t = elapsed / durations[i];
         final current = steps[i];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -259,9 +273,7 @@ extension _BattleStage on _ConsoleState {
               children: [
                 label('턴 ${current.before.turn}', size: 12, color: mint),
                 gap(10),
-                Expanded(
-                  child: bar(progress / steps.length, height: 4, color: mint),
-                ),
+                Expanded(child: bar(progress / total, height: 4, color: mint)),
                 gap(10),
                 click(
                   SizedBox(
@@ -313,9 +325,12 @@ extension _BattleStage on _ConsoleState {
         }
       }
     }
-    final detail = deltas.isNotEmpty && step.kind != BattleStepKind.residual
-        ? deltas.join('  ·  ')
-        : step.details.lastOrNull?.replaceAll('−', '-') ?? deltas.join('  ·  ');
+    final detail =
+        step.toss?.caption(t) ??
+        (deltas.isNotEmpty && step.kind != BattleStepKind.residual
+            ? deltas.join('  ·  ')
+            : step.details.lastOrNull?.replaceAll('−', '-') ??
+                  deltas.join('  ·  '));
     return Opacity(
       opacity: past ? .65 : 1,
       child: tile(
@@ -332,7 +347,7 @@ extension _BattleStage on _ConsoleState {
             ),
             gap(8),
             Opacity(
-              opacity: _phase(t, .29, .38),
+              opacity: step.toss != null ? 1 : _phase(t, .29, .38),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,

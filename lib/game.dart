@@ -8,6 +8,7 @@ part 'evolution.dart';
 part 'evolution_data.dart';
 part 'regions.dart';
 part 'exploration_rewards.dart';
+part 'progress_events.dart';
 part 'collection_rules.dart';
 part 'region_data.dart';
 part 'moves.dart';
@@ -119,9 +120,10 @@ class Member {
     return 0;
   }
 
-  int stat(Stat stat) {
+  int stat(Stat stat) => _statAt(stat, level, _limit?.effort ?? ev);
+
+  int _statAt(Stat stat, int level, List<int> effort) {
     final i = stat.index;
-    final effort = _limit?.effort ?? ev;
     final scaled = (2 * base[i] + iv[i] + effort[i] ~/ 4) * level ~/ 100;
     if (stat == Stat.hp) return id == 292 ? 1 : scaled + level + 10;
     return (scaled + 5) * (10 + natureEffect(stat)) ~/ 10;
@@ -294,11 +296,23 @@ class Game {
     exploration = ExplorationState.ready;
   }
 
-  void acknowledgeExploration() {
+  void acknowledgeExploration({void Function()? persist}) {
     if (!hasResult) return;
+    final receipt = rewards;
+    final previous = _events.length;
+    _reportExploration();
     exploration = ExplorationState.ready;
     rewards = ExplorationRewards();
     _offerEvolution(EvolutionOrigin.exploration);
+    try {
+      persist?.call();
+    } catch (_) {
+      _events.removeRange(previous, _events.length);
+      exploration = ExplorationState.completed;
+      rewards = receipt;
+      _evolutionOffer = null;
+      rethrow;
+    }
   }
 
   void adjustFocus(int delta) {
@@ -327,6 +341,7 @@ class Game {
   final retries = <int, int>{};
   final evolutionStock = <int, int>{};
   EvolutionOffer? _evolutionOffer;
+  final _events = <ProgressEvent>[];
   final _machines = <int, int>{};
   final _bag = <HeldItem, int>{};
   final fixed = <int, Member>{};
@@ -556,15 +571,19 @@ class Game {
     }
     final action = _Turn(this);
     balls[i]--;
-    if (!capture(i).succeeds(action.random)) {
+    final result = ThrowResult(i, capture(i).checksPassed(action.random));
+    _recorder?.toss = result;
+    if (!result.caught) {
       action.resolve(missedBall: true);
       return;
     }
     final m = enemy!;
     _recorder?.capture(true, BattleStepKind.ball, message: '${m.name} 포획!');
+    final first = !caught.contains(m.id);
     register(m, owned: true);
     final full = party.length >= 6;
     (full ? box : party).add(m);
+    _events.add(CatchReport(m, i, first));
     finish('${m.name} 포획! ${full ? "보관함" : "파티"}에 합류했어.', captured: true);
   }
 
@@ -575,6 +594,7 @@ class Game {
     return jsonEncode({
       'version': 7,
       'nextSerial': _nextSerial,
+      if (_events.isNotEmpty) 'progressEvents': _events,
       if (_match != null) 'gymMatch': _match,
       if (gymResult != null) 'gymResult': gymResult,
       'machines': _machines.map((key, n) => MapEntry('$key', n)),
@@ -721,6 +741,14 @@ class Game {
       );
     }
     g._restoreSerials(m['nextSerial']);
+    if (m['progressEvents'] case final List events) {
+      final bySerial = {
+        for (final member in g.companions) member.serial: member,
+      };
+      for (final data in events) {
+        g._events.add(ProgressEvent._read(data, bySerial));
+      }
+    }
     if (version >= 7) g._restoreGym(m);
     // Older saves kept the clinic prompt even after healing or swapping.
     if (g.enemy == null && g.message == '모두 지쳤어. 센터에서 치료해 줘.') {

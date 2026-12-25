@@ -301,7 +301,11 @@ extension GymChallenge on Game {
     }
     gymResult = GymResult(leader, outcome, reward);
     for (final m in combatTeam) {
+      final count = m.moves._pp.length;
       m._limit?.release(m);
+      if (_events.any((e) => e is LevelReport && e.member == m)) {
+        _lessons(m, EvolutionOrigin.battle, m.moves._pp.keys.skip(count));
+      }
     }
     _match = null;
   }

@@ -209,7 +209,13 @@ extension EvolutionGame on Game {
     register(m, owned: true);
     m.id = route.target;
     m._deferredTargets.clear();
+    final count = m.moves._pp.length;
     m.moves._levelUp(m.id, m.level);
+    _lessons(
+      m,
+      evolutionOffer?.origin ?? EvolutionOrigin.exploration,
+      m.moves._pp.keys.skip(count),
+    );
     m.damage = min(m.damage, m.maxHp - 1);
     register(m, owned: true);
     if (evolutionOffer case final offer?) _offerEvolution(offer.origin);

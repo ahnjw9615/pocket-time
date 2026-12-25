@@ -25,6 +25,8 @@ import 'ui.dart';
 part 'screens.dart';
 part 'clinic.dart';
 part 'battle_stage.dart';
+part 'ball_throw.dart';
+part 'progress_screens.dart';
 part 'images.dart';
 part 'backup_screens.dart';
 part 'dashboard.dart';
@@ -121,6 +123,7 @@ class _ConsoleState extends State<Console>
   late ShopItem product;
   int quantity = 1, selectedBall = -1;
   List<BattleStep>? turnPlayback;
+  int? lessonSlot;
   String receipt = '';
   bool restocking = false;
   late Gym selectedGym;
@@ -270,6 +273,8 @@ class _ConsoleState extends State<Console>
       habitatTrail.clear();
       storageFromCenter = gymFromMap = restocking = addShedinja = false;
       evolutionResult = null;
+      lessonSlot = null;
+      turnPlayback = null;
       evolutionIndex = 0;
       eventShedinja = false;
       selectedBall = replaceSlot = -1;
@@ -290,7 +295,9 @@ class _ConsoleState extends State<Console>
   }
 
   void restoreDestination() {
-    final afterBattle = g.evolutionOffer?.origin == EvolutionOrigin.battle;
+    final afterBattle =
+        g.evolutionOffer?.origin == EvolutionOrigin.battle ||
+        g.progressEvent?.origin == EvolutionOrigin.battle;
     tab = g.enemy != null || afterBattle ? 4 : 0;
     page = afterBattle && g.gymResult != null ? 'gymResult' : '';
   }
@@ -335,7 +342,7 @@ class _ConsoleState extends State<Console>
 
   void go(int index, [String sub = '']) => setState(() {
     turnPlayback = null;
-    if (showingEvolution) return;
+    if (showingEvent) return;
     pendingBackup = null;
     glint.reset();
     if (index == 1) {
@@ -358,6 +365,14 @@ class _ConsoleState extends State<Console>
   void back() {
     if (turnPlayback != null) {
       refresh(() => turnPlayback = null);
+      return;
+    }
+    if (showingProgress) {
+      if (lessonSlot != null) {
+        refresh(() => lessonSlot = null);
+      } else {
+        confirmEvent(g.progressEvent!);
+      }
       return;
     }
     if (showingEvolution) {
@@ -444,7 +459,11 @@ class _ConsoleState extends State<Console>
       g.exploration == ExplorationState.paused ? '탐험 재개' : '탐험 시작';
 
   void beginExploration() {
-    if (g.evolutionOffer != null || evolutionResult != null) return;
+    if (g.progressEvent != null ||
+        g.evolutionOffer != null ||
+        evolutionResult != null) {
+      return;
+    }
     if (!g.playing || g.exploring || g.hasResult || importing) return;
     act(() {
       turnPlayback = null;
@@ -466,12 +485,7 @@ class _ConsoleState extends State<Console>
 
   void acknowledgeResult() {
     if (!g.hasResult) return;
-    final rewards = g.rewards;
-    act(g.acknowledgeExploration);
-    if (saveError) {
-      g.exploration = ExplorationState.completed;
-      g.rewards = rewards;
-    }
+    saveDecision((save) => g.acknowledgeExploration(persist: save));
   }
 
   @override
@@ -548,7 +562,7 @@ class _ConsoleState extends State<Console>
                               color: muted,
                             ),
                           ),
-                          showingEvolution ? null : () => go(6),
+                          showingEvent ? null : () => go(6),
                           tip: '설정 열기',
                         ),
                         gap(4),
@@ -562,7 +576,7 @@ class _ConsoleState extends State<Console>
                       ],
                     ),
                   ),
-                  if (!showingEvolution)
+                  if (!showingEvent)
                     Container(
                       height: 34,
                       decoration: const BoxDecoration(
@@ -607,7 +621,11 @@ class _ConsoleState extends State<Console>
                       padding: const EdgeInsets.all(10),
                       child: KeyedSubtree(
                         key: ValueKey('$tab/$page'),
-                        child: showingEvolution ? evolutionEvent() : content(),
+                        child: showingProgress
+                            ? progressScreen(g.progressEvent!)
+                            : showingEvolution
+                            ? evolutionEvent()
+                            : content(),
                       ),
                     ),
                   ),

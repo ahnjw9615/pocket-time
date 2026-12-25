@@ -56,7 +56,9 @@ void main() {
           expect(odds.threshold, limit);
           expect(odds.percent, percent[i]);
           expect(odds.succeeds(Checks(List.filled(4, limit - 1))), isTrue);
+          expect(odds.checksPassed(Checks(List.filled(4, limit - 1))), 4);
           for (int n = 0; n < 4; n++) {
+            expect(odds.checksPassed(Checks([...List.filled(n, 0), limit])), n);
             final r = Checks([...List.filled(n, 0), limit]);
             expect(odds.succeeds(r), isFalse);
             expect(r.count, n + 1);

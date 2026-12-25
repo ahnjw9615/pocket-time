@@ -169,6 +169,8 @@ extension CollectionRules on Game {
     final index = roster.indexOf(m);
     final item = m.held;
     final previous = item == null ? null : _bag[item];
+    final events = [..._events];
+    _events.removeWhere((e) => e.member == m);
     roster.removeAt(index);
     if (item != null) {
       _bag[item] = inBag(item) + 1;
@@ -180,6 +182,9 @@ extension CollectionRules on Game {
       persist?.call();
     } catch (_) {
       roster.insert(index, m);
+      _events
+        ..clear()
+        ..addAll(events);
       m._held = item;
       if (item != null) {
         if (previous == null) {
