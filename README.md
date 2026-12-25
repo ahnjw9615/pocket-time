@@ -9,11 +9,12 @@
 </p>
 
 <p align="center">
-  <code>Windows</code> <code>macOS</code> <code>Flutter 3.50.1</code> <code>오프라인 플레이</code>
+  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe">Windows x64 설치 파일 다운로드</a></strong>
+  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0">v0.2.0 릴리스 노트</a>
 </p>
 
 <p align="center">
-  <a href="#시작하기">시작하기</a> ·
+  <a href="#시작하기">설치 방법</a> ·
   <a href="#둘러보기">둘러보기</a> ·
   <a href="#탐험-중-ai-경험치">AI 경험치</a> ·
   <a href="docs/PLAY.md">플레이 가이드</a> ·
@@ -24,6 +25,22 @@
 ![25분 탐험 예시. 게임기가 숨겨지고 바탕화면의 엘리게이가 남은 시간을 보여 줍니다. 탐험을 마치면 레벨과 보상을 확인합니다.](design/screens/pocket-time.gif)
 
 포켓타임은 **집중한 시간만큼 포켓몬을 키우는 데스크톱 타이머**예요. 일할 때는 게임기를 접어 두고, 쉬는 시간에 모아 둔 조우권으로 야생 포켓몬을 만나세요. 자리를 비운 사이에 포획 기회를 놓칠 일은 없어요.
+
+## 시작하기
+
+### Windows x64
+
+1. [PocketTime-0.2.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe)를 내려받으세요. 이 저장소에 접근할 수 있는 GitHub 계정으로 로그인해야 해요.
+2. 받은 파일을 실행해 설치를 마치세요. 현재 Windows 사용자에게만 설치되며 Flutter나 개발 도구는 필요 없어요.
+3. 시작 메뉴에서 **Pocket Time**을 열고 첫 파트너를 고르세요.
+
+**업데이트할 때**는 [게임 기록을 백업](docs/PLAY.md#백업과-복원)한 뒤 작업 표시줄의 트레이에서 몬스터볼을 우클릭해 **앱 종료**를 선택하세요. 창의 ×를 누르면 트레이에 남아 있어요. 기존 앱을 지우지 않고 새 설치 파일을 실행하면 돼요.
+
+이번 설치 파일에는 코드 서명이 없어요. [릴리스 노트](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0)에 게시한 SHA-256 값을 [다운로드한 파일과 비교](docs/PLAY.md#설치와-업데이트)할 수 있어요.
+
+### macOS
+
+Mac용 DMG는 아직 배포하지 않았어요. Mac에서는 [소스에서 직접 실행](#소스에서-직접-실행)하거나 [DMG를 만드는 방법](packaging/README.md#macos)을 참고하세요.
 
 ## 첫 탐험은 이렇게
 
@@ -97,9 +114,9 @@
 
 캐시와 일시 정지 중 사용량은 제외하고, [탐험 완료 시](design/screens/ai_result.png) 한 번만 경험치를 지급해요. 연결한 도구의 로그는 이 기기에서만 읽고 대화나 코드를 저장하거나 전송하지 않아요. [집계 방식과 보너스 계산 예시](docs/PLAY.md#ai-경험치)
 
-## 시작하기
+## 소스에서 직접 실행
 
-현재는 소스에서 직접 실행하는 데스크톱 프로토타입이에요. 공개 설치 파일은 아직 없어요. Git과 FVM을 준비한 뒤 아래 명령으로 프로젝트와 필요한 패키지를 받아 주세요.
+개발용으로 실행하려면 Git과 FVM을 준비하고 아래 명령으로 프로젝트와 필요한 패키지를 받아 주세요.
 
 ```sh
 git clone https://github.com/h0ng95/pocket-time.git

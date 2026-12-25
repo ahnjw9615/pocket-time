@@ -1,6 +1,6 @@
 # Pocket Time 설치 파일 만들기
 
-버전은 `pubspec.yaml`에서 관리한다. 저장 형식은 버전 7, 내보내는 백업 형식은 버전 1이다. 로컬 시험용 패키지다. 공개 업로드, 배포용 인증서 서명과 macOS 공증은 별도로 결정한다.
+[v0.2.0 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0)에는 Windows x64 설치 파일만 제공한다. 버전은 `pubspec.yaml`에서 관리한다. 저장 형식은 버전 7, 내보내는 백업 형식은 버전 1이다. 아래 스크립트는 로컬 패키지를 만들고 검사한다. GitHub 업로드, 배포용 인증서 서명과 macOS 공증은 자동으로 수행하지 않는다.
 
 ## Windows x64
 
