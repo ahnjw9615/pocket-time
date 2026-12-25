@@ -18,9 +18,20 @@ enum Shell {
   Color get swatch => Color(_value);
 
   Widget frame() {
-    const base = Image(
-      image: AssetImage('design/home-v4.png'),
-      fit: BoxFit.fill,
+    const base = Stack(
+      fit: StackFit.expand,
+      children: [
+        Image(image: AssetImage('design/home-v4.png'), fit: BoxFit.fill),
+        // The reference artwork includes a lamp and POWER label. Continue
+        // the black bezel across both in the shell's 460 × 690 coordinates.
+        Positioned(
+          left: 32,
+          top: 87,
+          width: 19,
+          height: 27,
+          child: ColoredBox(color: Color(0xff090909)),
+        ),
+      ],
     );
     if (this == yellow) return base;
     // Use the yellow plastic's red/blue contrast. Neutrals (buttons,
