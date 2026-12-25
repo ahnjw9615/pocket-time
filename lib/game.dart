@@ -18,6 +18,7 @@ part 'gym_data.dart';
 part 'ability_data.dart';
 part 'battle_state.dart';
 part 'battle.dart';
+part 'battle_timeline.dart';
 part 'battle_rules.dart';
 part 'battle_effects.dart';
 
@@ -321,6 +322,7 @@ class Game {
 
   Member? enemy;
   BattleField field = BattleField(0);
+  _BattleRecorder? _recorder;
   final seen = <int>{},
       caught = <int>{},
       seenShiny = <int>{},
@@ -564,6 +566,7 @@ class Game {
       return;
     }
     final m = enemy!;
+    _recorder?.capture(true, BattleStepKind.ball, message: '${m.name} 포획!');
     register(m, owned: true);
     final full = party.length >= 6;
     (full ? box : party).add(m);

@@ -231,106 +231,6 @@ extension _Screens on _ConsoleState {
     );
   }
 
-  Widget combatant(Member m, {required bool opponent}) {
-    final diameter = battleSize(m.id);
-    final side = opponent ? g.field.opponent : g.field.player;
-    final trait = side.active.has(Effect.suppression)
-        ? '특성 봉인'
-        : (side.copied ?? m.ability).label;
-    return tile(
-      Row(
-        children: [
-          if (opponent)
-            SizedBox(
-              width: 100,
-              height: 90,
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  Portrait(lib, m.id, diameter, shiny: m.shiny),
-                  if (m.shiny)
-                    Positioned(
-                      width: 152,
-                      height: 110,
-                      child: IgnorePointer(
-                        child: CustomPaint(
-                          painter: StarBurst(glint, diameter, compact: true),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          if (opponent) gap(8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  children: [
-                    if (opponent) ...[
-                      label(
-                        g.match != null
-                            ? '${g.match!.leader.name}  ${g.match!.remaining}/${g.match!.capacity}'
-                            : g.gym
-                            ? '관장'
-                            : '야생',
-                        color: muted,
-                        size: 11,
-                      ),
-                      gap(5),
-                    ],
-                    Flexible(child: label(m.name, size: 14)),
-                    gap(6),
-                    label('Lv.${m.level}', size: 11, color: muted),
-                    if (m.status != Status.healthy) ...[
-                      gap(5),
-                      label(m.status.label, size: 11, color: gold),
-                    ],
-                    if (!opponent) ...[
-                      const Spacer(),
-                      types(g.battleTypes(opponent)),
-                    ],
-                  ],
-                ),
-                gap(6),
-                bar(m.hp / m.maxHp, height: 7),
-                gap(5),
-                Row(
-                  children: [
-                    label('HP', size: 10, color: muted),
-                    gap(5),
-                    label('${m.hp} / ${m.maxHp}', size: 11, color: muted),
-                    const Spacer(),
-                    if (opponent)
-                      types(g.battleTypes(opponent))
-                    else
-                      label(
-                        '$trait   ·   스피드 ${g.battleSpeed(false)}',
-                        size: 11,
-                        color: mint,
-                      ),
-                  ],
-                ),
-                if (opponent) ...[
-                  gap(6),
-                  label(
-                    '$trait   ·   스피드 ${g.battleSpeed(true)}',
-                    size: 11,
-                    color: mint,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-      pad: opponent ? 6 : 10,
-    );
-  }
-
   Widget scene(int opponent, bool light) => Container(
     height: 196,
     decoration: BoxDecoration(
@@ -461,7 +361,7 @@ extension _Screens on _ConsoleState {
                         in field.log.isEmpty ? [g.message] : field.log)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: label(entry, size: 12),
+                        child: label(entry.replaceAll('−', '-'), size: 12),
                       ),
                   ],
                 ),
@@ -477,6 +377,7 @@ extension _Screens on _ConsoleState {
   }
 
   Widget battle() {
+    if (turnPlayback case final steps?) return replayTurn(steps);
     final foe = g.enemy;
     if (foe == null) {
       if (page == 'gyms') return gymPreview();
@@ -682,7 +583,7 @@ extension _Screens on _ConsoleState {
                     chosen: g.active == i,
                     tap: g.party[i].hp == 0 || i == g.active
                         ? null
-                        : () => act(() {
+                        : () => playTurn(() {
                             g.switchTo(i);
                             page = '';
                           }),
@@ -697,9 +598,7 @@ extension _Screens on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        combatant(foe, opponent: true),
-        gap(7),
-        combatant(mine, opponent: false),
+        battleStage(BattleView(g)),
         gap(7),
         tile(
           Row(
@@ -713,18 +612,18 @@ extension _Screens on _ConsoleState {
                     child: label(
                       moveDex[g.field.opponent.pending]?.charge == true
                           ? '상대 ${moveDex[g.field.opponent.pending]!.name} 준비 중'
-                          : g.message,
+                          : g.message.replaceAll('−', '-'),
                       size: 12,
                     ),
                   ),
                   () => sub('battleInfo'),
-                  tip: g.message,
+                  tip: g.message.replaceAll('−', '-'),
                 ),
               ),
               if (page != 'balls' && g.needsStruggle)
                 click(
                   label('발버둥', color: gold, size: 12),
-                  () => act(g.useStruggle),
+                  () => playTurn(g.useStruggle),
                   tip: '공격 기술이 없을 때 사용 · 무속성 위력 50 · 최대 HP의 ¼ 반동',
                 ),
               gap(6),
@@ -813,7 +712,7 @@ extension _Screens on _ConsoleState {
                   selectedBall < 0 ? '볼 선택' : '던지기',
                   selectedBall < 0 || g.balls[selectedBall] <= 0
                       ? null
-                      : () => act(() {
+                      : () => playTurn(() {
                           if (page != 'balls' || selectedBall < 0) return;
                           g.toss(selectedBall);
                           selectedBall = -1;
@@ -842,7 +741,7 @@ extension _Screens on _ConsoleState {
                     gap(12),
                     button(
                       g.resting ? '한 턴 쉬기' : '기술 이어가기',
-                      () => act(g.continueTurn),
+                      () => playTurn(g.continueTurn),
                       primary: true,
                     ),
                   ],

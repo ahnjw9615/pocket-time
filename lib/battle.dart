@@ -175,6 +175,7 @@ class _Turn {
   }
 
   void replace(int slot, {bool pass = false}) {
+    game._recorder?.finishAction();
     if (mine.ability == Ability.naturalCure) mine.m.cure();
     final stages = field.player.stages.toList();
     final doll = field.player.substitute;
@@ -190,9 +191,11 @@ class _Turn {
     if (game.gym && foe.alive) game._gymParticipants.add(slot);
     note('${mine.m.name} 출전!');
     mine.onEntry();
+    game._recorder?.capture(true, BattleStepKind.entry);
   }
 
   void replaceFoe(int index, {bool pass = false}) {
+    game._recorder?.finishAction();
     final battle = game._match!;
     final next = battle._bench.removeAt(index);
     if (foe.ability == Ability.naturalCure) foe.m.cure();
@@ -222,6 +225,7 @@ class _Turn {
     game.register(foe.m);
     note('관장 · ${foe.m.name} 출전!');
     foe.onEntry();
+    game._recorder?.capture(false, BattleStepKind.entry);
     useGymItem();
   }
 
@@ -257,6 +261,7 @@ class _Turn {
     }
     match._spent.add(match._activeIndex);
     log('${m.name} · ${item.label} 사용');
+    game._recorder?.capture(false, BattleStepKind.item);
   }
 
   // Later leaders can pivot once in response to an attack already revealed.
@@ -299,7 +304,10 @@ class _Turn {
       }
     } else if (slot != null || missedBall) {
       if (slot != null) replace(slot);
-      if (missedBall) note('볼에서 나왔어!');
+      if (missedBall) {
+        note('볼에서 나왔어!');
+        game._recorder?.capture(true, BattleStepKind.ball);
+      }
       mine.acted = true;
       if (mine.alive) foe.act();
     } else {
@@ -319,11 +327,13 @@ class _Turn {
     if ((foe.alive || game._match?._bench.isNotEmpty == true) && !game.wiped) {
       if (mine.alive) {
         mine.endTurn();
+        game._recorder?.capture(true, BattleStepKind.residual);
       } else {
         field.player.team.tick();
       }
       if (foe.alive) {
         foe.endTurn();
+        game._recorder?.capture(false, BattleStepKind.residual);
         useGymItem(end: true);
       } else {
         field.opponent.team.tick();
@@ -455,7 +465,9 @@ extension _Action on _Actor {
   }
 
   void act() {
+    game._recorder?.acting = player;
     _execute();
+    game._recorder?.finishAction();
     turn.useGymItem();
   }
 
@@ -492,6 +504,7 @@ extension _Action on _Actor {
         ? min(8, side.chain + 1)
         : 0;
     side.lastMove = move.id;
+    game._recorder?.move = move;
     turn.log('${player ? "내" : "상대"} ${m.name} · ${move.name}');
     if (move.charge &&
         !releasing &&

@@ -90,7 +90,7 @@ extension _MoveScreens on _ConsoleState {
       if (target == null) return Tooltip(message: detail, child: body);
       return click(
         body,
-        !g.canUse(move) ? null : () => act(() => g.attack(index)),
+        !g.canUse(move) ? null : () => playTurn(() => g.attack(index)),
         tip: detail,
       );
     }

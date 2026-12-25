@@ -191,7 +191,7 @@ void main() {
     expect(db.select('SELECT variant FROM appearance').single['variant'], 1);
     expect(db.select('SELECT count(*) AS n FROM images').single['n'], 1);
   });
-  testWidgets('Battle has only the opponent portrait and both health bars', (
+  testWidgets('Battle shows both fighters and their health bars', (
     tester,
   ) async {
     final lib = Library(sqlite3.openInMemory());
@@ -204,8 +204,9 @@ void main() {
     await tester.pumpWidget(PocketTime(lib, game));
     await tester.pumpAndSettle();
     final portraits = tester.widgetList<Portrait>(find.byType(Portrait));
-    expect(portraits.single.id, 6);
-    expect(portraits.single.size, 90);
+    expect(portraits.map((p) => p.id), [6, 1]);
+    expect(portraits.first.size, 76);
+    expect(portraits.last.size, 60);
     expect(find.text('이상해씨'), findsOneWidget);
     expect(find.text('HP'), findsNWidgets(2));
     await tester.tap(find.text('도감'));

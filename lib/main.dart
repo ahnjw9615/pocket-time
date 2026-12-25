@@ -11,6 +11,7 @@ import 'package:sqlite3/sqlite3.dart' show sqlite3, SqliteException;
 
 import 'art.dart';
 import 'badge_sprites.dart';
+import 'battle_landscape.dart';
 import 'catalog.dart';
 import 'console_window.dart';
 import 'desktop.dart';
@@ -22,6 +23,7 @@ import 'sparkles.dart';
 import 'ui.dart';
 
 part 'screens.dart';
+part 'battle_stage.dart';
 part 'images.dart';
 part 'backup_screens.dart';
 part 'dashboard.dart';
@@ -114,6 +116,7 @@ class _ConsoleState extends State<Console>
   Shelf shelf = Shelf.balls;
   late ShopItem product;
   int quantity = 1, selectedBall = -1;
+  List<BattleStep>? turnPlayback;
   String receipt = '';
   bool restocking = false;
   late Gym selectedGym;
@@ -302,7 +305,19 @@ class _ConsoleState extends State<Console>
     });
   }
 
+  // Commit and save the full turn before showing it. Navigating away only
+  // skips the presentation, never the counterattack or its PP cost.
+  void playTurn(VoidCallback command) {
+    if (turnPlayback != null || g.enemy == null || tab != 4) return;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    act(() {
+      final steps = g.recordTurn(command);
+      if (steps.isNotEmpty && !reduceMotion) turnPlayback = steps;
+    });
+  }
+
   void go(int index, [String sub = '']) => setState(() {
+    turnPlayback = null;
     pendingBackup = null;
     glint.reset();
     if (index == 1) {
@@ -322,6 +337,10 @@ class _ConsoleState extends State<Console>
     if (name == 'preview' && pose.isShiny) flash();
   });
   void back() {
+    if (turnPlayback != null) {
+      refresh(() => turnPlayback = null);
+      return;
+    }
     if (page == 'habitat') {
       if (habitatTrail.isNotEmpty) {
         refresh(() => pickId(habitatTrail.removeLast()));
@@ -400,6 +419,7 @@ class _ConsoleState extends State<Console>
   void beginExploration() {
     if (!g.playing || g.exploring || g.hasResult || importing) return;
     act(() {
+      turnPlayback = null;
       tab = 0;
       page = '';
       pendingBackup = null;
