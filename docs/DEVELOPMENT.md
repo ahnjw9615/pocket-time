@@ -1,0 +1,51 @@
+# 포켓타임 개발 가이드
+
+[포켓타임 소개](../README.md) · [플레이 가이드](PLAY.md) · [설치 파일 만들기](../packaging/README.md) · [로드맵](../ROADMAP.md)
+
+## 실행과 검사
+
+FVM과 Flutter 3.50.1을 사용한다. macOS에서는 Xcode, Windows에서는 Visual Studio의 C++ 데스크톱 개발 도구가 필요하다.
+
+```sh
+fvm flutter pub get
+fvm flutter analyze
+fvm flutter test
+```
+
+| 호스트 | 개발 실행 | 릴리스 빌드 |
+| --- | --- | --- |
+| macOS | `fvm flutter run -d macos` | `fvm flutter build macos` |
+| Windows | `fvm flutter run -d windows` | `fvm flutter build windows` |
+
+Windows에서 아래 명령은 게임 저장 파일을 열지 않고 별도 창으로 투명 영역과 드래그, 고정, 크기 변경, 트레이 복귀를 검사한다. Visual Studio 개발자 PowerShell에서 실행한다.
+
+```powershell
+fvm flutter build windows --debug
+cmake --build build/windows/x64 --config Debug --target desktop_partner_test
+.\build\windows\x64\runner\Debug\desktop_partner_test.exe
+```
+
+## 게임과 저장 구조
+
+- `lib/game.dart`에 탐험, 파티, 전투, 도감, 진화와 재도전 규칙이 있다. 앱을 종료했다가 열면 실행 중이던 탐험의 남은 시간까지만 반영한다.
+- [바탕화면 연동](../lib/desktop.dart)은 파트너와 탐험 상태에 맞춰 투명 그림 한 장을 보낸다. [Windows](../windows/runner/desktop_partner.cpp)와 [macOS](../macos/Runner/DesktopPartner.swift)에서 창 이동과 메뉴를 처리한다. 저장 버전은 7을 유지하고 위치·크기·숨김·고정은 별도 설정으로 저장한다.
+- `lib/storage.dart`에서 진행 상태와 도트를 SQLite에 따로 저장한다. PNG를 검사한 뒤 일괄 반영하며 최근 사용한 이미지 32장의 원본 바이트를 메모리에 보관한다.
+- `lib/main.dart`, `lib/dashboard.dart`, `lib/screens.dart`, `lib/collection.dart`, `lib/images.dart`에서 게임 화면과 도트 관리를 제공한다. `lib/sprite.dart`는 원본 파일을 변경하지 않고 외곽과 연결된 흰 배경을 화면에서 가린다. 윤곽 안쪽의 빈틈은 `lib/sprite_gaps.dart`에 기록한 좌표에서 이어지는 흰색만 투명하게 처리한다. 일반과 이로치에 같은 마스크를 원본 크기에서 적용한 뒤 확대한다. 직접 등록한 이미지에는 적용하지 않는다.
+
+## 데이터 출처와 재생성
+
+아래 절차는 데이터를 갱신할 때만 필요하다. 일반 빌드에는 저장소에 포함된 데이터와 이미지가 쓰인다.
+
+- [PokéAPI 데이터](https://github.com/PokeAPI/pokeapi/tree/acf7a9d3a061c6865648e8dc6ce970ae664962fc/data/v2/csv)에서 가져온 한국어 이름·4세대 기본 타입·전설 및 환상 구분·진화 관계를 사용한다. 일반 야생 출현 종은 버전별 출현 기록에서 선정했다. 진화는 1~4세대 기본 모습 기준이며 추가 모습은 표시용이다.
+- `lib/catalog.dart`와 `assets/partners/`는 빌드에 포함된다. 카탈로그 재생성 시 위 CSV 경로의 pokemon_species, pokemon_species_names, pokemon_types, pokemon_types_past, type_names CSV를 `.cache/dex/`에 놓고 `python3 tools/catalog.py <ZIP경로>`와 `fvm dart format lib/catalog.dart`를 실행한다. 이 과정은 일반 빌드에는 필요 없다.
+- [기술](../lib/move_data.dart)과 [특성](../lib/ability_data.dart)은 같은 커밋의 CSV를 `.cache/dex/`에 두고 `python3 tools/moves.py`로 재생성한다. 필요한 파일은 `moves`, `move_changelog`, `move_names`, `move_flag_map`, `move_meta`, `move_meta_stat_changes`, `pokemon_moves`, `version_groups`, `type_names`, `type_efficacy`, `type_efficacy_past`, `pokemon`, `abilities`, `ability_names`, `pokemon_abilities`, `pokemon_abilities_past`의 각 `.csv`다. 플래티나 이후의 변경을 역순으로 되돌리고 4세대의 일반 특성 슬롯을 사용한다. [기술 테스트](../test/moves_test.dart)와 [배틀 테스트](../test/battle_test.dart)에서 확인한다.
+- [야생 출현표](../lib/region_data.dart)는 같은 커밋의 `encounters.csv`, `encounter_slots.csv`, `locations.csv`, `location_areas.csv`, `pokemon_species.csv`, `pokemon_species_names.csv`를 `.cache/dex/`에 두고 `python3 tools/regions.py`로 검증하고 재생성한다. 출현표 문서와 원작 대조표도 함께 갱신된다. 일반 빌드와 플레이에는 CSV가 필요 없다.
+- [진화 데이터](../lib/evolution_data.dart)는 같은 커밋의 `pokemon_species.csv`, `pokemon_evolution.csv`, `pokemon_moves.csv`, `item_names.csv`를 `.cache/dex/`에 두고 `python3 tools/evolutions.py`로 재생성한다. [진화 조건과 도구 처리](../lib/evolution.dart)는 [진화 테스트](../test/evolution_test.dart)에서 검증한다.
+- [능력치 데이터](../lib/stat_data.dart)는 위와 같은 PokéAPI 커밋의 `pokemon_stats.csv`, `pokemon_stats_past.csv`, `natures.csv`, `nature_names.csv`를 `.cache/dex/`에 두고 `python3 tools/stats.py`로 재생성한다. 493종 기본 모습의 [종족값](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_base_stats_%28Generation_IV%29)과 [쓰러뜨렸을 때 주는 노력치](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_effort_value_yield_in_Generation_IV)를 4세대 자료와 대조했다. 과거 종족값은 해당 값이 적용된 마지막 세대를 기준으로 되돌린다. 노력치는 현재 표와 다른 야도킹의 특수방어만 과거 값 3을 사용한다.
+- [포획 수치와 기술머신 호환 목록](../lib/item_data.dart)은 같은 커밋의 `pokemon_species.csv`, `pokemon_moves.csv`를 `.cache/dex/`에 두고 [`python3 tools/items.py`](../tools/items.py)로 재생성한다. [포획 판정과 도구](../lib/items.dart), [상점](../lib/shop_screens.dart)은 [포획·도구 테스트](../test/items_test.dart)에서 확인한다.
+
+## 기능별 코드와 테스트
+
+- [관장별 팀과 전술](../lib/gym_data.dart), [출전 및 보상 규칙](../lib/gyms.dart), [경기 화면](../lib/gym_screens.dart)은 [관장전 테스트](../test/gyms_test.dart)에서 확인한다.
+- [도감 및 편성 규칙](../lib/collection_rules.dart), [세대·서식지 화면](../lib/dex_screens.dart), [보관함·비교·방생 화면](../lib/member_screens.dart)은 [수집 테스트](../test/collection_rules_test.dart)에서 확인한다.
+- [백업 형식과 복원 처리](../lib/backup.dart)는 [파일·복원 테스트](../test/backup_test.dart)에서 검사한다. [성장 속도](../test/growth_test.dart)와 [관장전·첫 조우 결과](BALANCE.md)는 실제 게임 규칙으로 재현한다.
