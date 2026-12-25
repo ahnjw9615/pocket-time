@@ -49,6 +49,7 @@ extension _Images on _ConsoleState {
   }
 
   Widget settings() {
+    if (page == 'ai') return aiSettings();
     if (page == 'backup') return backupScreen();
     if (page == 'desktop') return desktopSettings();
     if (page == 'help') return controls();
@@ -196,7 +197,21 @@ extension _Images on _ConsoleState {
           pad: 10,
         ),
         const Spacer(),
-        button('홈으로', () => go(0), height: 32),
+        Row(
+          children: [
+            Expanded(
+              child: button(
+                'AI 경험치',
+                importing ? null : openAiSettings,
+                height: 32,
+                icon: Icons.auto_awesome_rounded,
+                primary: aiFolders.isNotEmpty,
+              ),
+            ),
+            gap(),
+            Expanded(child: button('홈으로', () => go(0), height: 32)),
+          ],
+        ),
       ],
     );
   }

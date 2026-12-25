@@ -321,7 +321,7 @@ void main() {
     copy.run();
     expect(member.level, 6);
     expect(member.moves.unlocked(55), isTrue);
-    expect(member.xp, 4 * Member.levelCost + 15000);
+    expect(member.xp, 4 * Member.levelCost + 13500);
   });
 
   test(

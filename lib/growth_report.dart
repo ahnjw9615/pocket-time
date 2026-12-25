@@ -25,6 +25,21 @@ class _GrowthReportState extends State<_GrowthReport> {
 
   @override
   Widget build(BuildContext context) {
+    if (rewards.aiWindows.isNotEmpty) {
+      return Column(
+        children: [
+          SizedBox(height: 42, child: widget.header),
+          const Spacer(),
+          const CircularProgressIndicator(color: mint),
+          gap(20),
+          label('AI 추가 경험치를 계산하고 있어.', size: 14),
+          gap(6),
+          label('기본 탐험 보상은 지급됐어.', size: 12, color: muted),
+          const Spacer(),
+        ],
+      );
+    }
+    final usage = rewards.aiUsage;
     final members = game.party;
     final leader = members.first;
     final growth = rewards.growth[leader.serial];
@@ -37,7 +52,11 @@ class _GrowthReportState extends State<_GrowthReport> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: details ? 40 : 120,
+          height: details
+              ? 40
+              : usage == null
+              ? 120
+              : 100,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -54,7 +73,7 @@ class _GrowthReportState extends State<_GrowthReport> {
                     child: Portrait(
                       widget.library,
                       leader.id,
-                      65,
+                      usage == null ? 65 : 48,
                       shiny: leader.shiny,
                       onGround: true,
                     ),
@@ -85,6 +104,8 @@ class _GrowthReportState extends State<_GrowthReport> {
             padding: const EdgeInsets.fromLTRB(15, 10, 15, 14),
             child: Column(
               children: [
+                if (!details && usage != null)
+                  _aiSummary(usage, growth?.aiXp ?? 0),
                 Expanded(
                   child: details ? _partyList(order) : _summary(leader, growth),
                 ),
@@ -126,6 +147,33 @@ class _GrowthReportState extends State<_GrowthReport> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _aiSummary(AiUsage usage, int xp) {
+    final pct = game.rewards.aiPercent;
+    final rate = pct == null
+        ? ''
+        : ' · +${pct.toStringAsFixed(pct == pct.round() ? 0 : 1)}%';
+    final info = usage.unavailable == 0
+        ? '${digits(usage.total)}토큰$rate'
+        : '일부 기록 확인 불가';
+    return SizedBox(
+      height: 20,
+      child: Row(
+        children: [
+          const Icon(Icons.auto_awesome_rounded, size: 14, color: gold),
+          gap(4),
+          label('AI 보너스  +${digits(xp)} EXP', color: gold, size: 12),
+          gap(6),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: label(info, color: muted, size: 11),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -238,6 +286,21 @@ class _GrowthReportState extends State<_GrowthReport> {
           ],
         ),
         if (rewards.hasEarlier) ...[gap(8), _earlier()],
+        if (rewards.aiUsage case final usage?) ...[
+          gap(7),
+          label(
+            'Codex  ${digits(usage.codex)}   ·   Claude Code  ${digits(usage.claude)} 토큰',
+            size: 11,
+            color: mint,
+          ),
+          for (final tool in AiTool.values)
+            if (usage.unavailable & tool.bit != 0)
+              label(
+                '${tool.label} 로그 확인 필요 · 확인한 수치만 적용',
+                size: 11,
+                color: gold,
+              ),
+        ],
         for (final row in order) ...[gap(8), _member(row)],
       ],
     );
@@ -287,6 +350,14 @@ class _GrowthReportState extends State<_GrowthReport> {
           ),
           gap(6),
           _XpMeter(result: row, maxFriendship: member?.friendship == 255),
+          if (row.aiXp > 0) ...[
+            gap(6),
+            _note(
+              Icons.auto_awesome_rounded,
+              gold,
+              'AI 보너스 +${digits(row.aiXp)} EXP 포함',
+            ),
+          ],
           if (hint != null) ...[
             gap(7),
             _note(Icons.auto_awesome_rounded, gold, hint),
@@ -333,7 +404,7 @@ class _XpMeter extends StatelessWidget {
       children: [
         Row(
           children: [
-            label('EXP', color: mint, size: 12),
+            label(result.aiXp > 0 ? '총 EXP' : 'EXP', color: mint, size: 12),
             gap(6),
             label(
               xp == 0 && result.endLevel == 100 ? '최대 레벨' : '+${digits(xp)}',

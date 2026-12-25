@@ -167,7 +167,8 @@ void main() {
       ..startExploration()
       ..tick(600)
       ..pauseExploration();
-    m.earn(360);
+    m.earn(540);
+    expect(m.permanentLevel, 21);
     g
       ..startExploration()
       ..tick(1500)

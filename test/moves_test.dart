@@ -125,7 +125,7 @@ void main() {
     final stored = mon(7);
     g.box.add(stored);
     g.adjustFocus(95);
-    for (int i = 1; i <= 4; i++) {
+    for (int i = 1; i <= 5; i++) {
       g.startExploration();
       g.tick(i * 7200);
       g.acknowledgeExploration();

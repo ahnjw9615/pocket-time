@@ -23,6 +23,10 @@ Library library() {
 Game asLegacy(Game game) {
   final data = jsonDecode(game.encode()) as Map<String, dynamic>;
   data.remove('dailyGoal');
+  // These saves predate the 10% adjustment. Keep their original XP intact.
+  final originalXp = game.party.first.bond;
+  data['party'][0]['xp'] += originalXp - game.rewards.partnerXp;
+  data['explorationRewards']['xp'] = originalXp;
   (data['explorationRewards'] as Map)
     ..remove('growth')
     ..remove('leader')
@@ -51,8 +55,8 @@ void main() {
       expect(g.hasResult, isTrue);
       expect(g.rewards.growth.keys, [first, second]);
       final a = g.rewards.growth[first]!, b = g.rewards.growth[second]!;
-      expect((a.xp, a.friendship), (3600, 2));
-      expect((b.xp, b.friendship), (3900, 2));
+      expect((a.xp, a.friendship), (3240, 2));
+      expect((b.xp, b.friendship), (3510, 2));
       expect(g.rewards.partnerXp, b.xp);
       expect(g.dailyGoal, 75);
       final backup = await GameBackup.decode(library().backupBytes(g));
@@ -84,8 +88,8 @@ void main() {
         ..startExploration()
         ..tick(1900);
       final growth = Game.read(g.encode()).rewards.growth;
-      expect(growth[previous.serial]!.xp, 600);
-      expect(growth[late.serial]!.xp, 2400);
+      expect(growth[previous.serial]!.xp, 540);
+      expect(growth[late.serial]!.xp, 2160);
       expect(growth.length, 3);
     },
   );
@@ -99,13 +103,13 @@ void main() {
         ..startExploration()
         ..tick(600)
         ..pauseExploration();
-      m.earn(360);
+      m.earn(540);
       expect(m.moves.unlocked(423), isTrue);
       g
         ..startExploration()
         ..tick(1500);
       final result = Game.read(g.encode()).rewards.growth[m.serial]!;
-      expect((result.xp, result.levelsGained, result.endLevel), (4500, 0, 21));
+      expect((result.xp, result.levelsGained, result.endLevel), (4050, 0, 21));
       expect(result.learned, isEmpty);
       expect(result.xpAt(0), 20 * cost - 2000);
       expect(result.xpAt(.4), 20 * cost + 160);
@@ -125,7 +129,7 @@ void main() {
     final rows = Game.read(g.encode()).rewards.growth;
     final first = rows[lead.serial]!;
     expect((first.startLevel, first.levelsGained, first.endLevel), (1, 2, 3));
-    expect(first.xp, 21600);
+    expect(first.xp, 19440);
     final second = rows[almost.serial]!;
     expect((second.xp, second.friendship, second.levelsGained), (30, 0, 1));
     expect(rows[maxed.serial]!.xp, 0);
@@ -150,10 +154,10 @@ void main() {
       expect((r.earlierXp, r.earlierFriendship), (1800, 1));
       expect(
         (r.partnerXp, r.friendship, r.points, r.tickets),
-        (2700, 1, 125, 1),
+        (2430, 1, 125, 1),
       );
-      expect(r.growth.values.single.xp, 2700);
-      expect(g.party.single.xp, 4500);
+      expect(r.growth.values.single.xp, 2430);
+      expect(g.party.single.xp, 4230);
     },
   );
 
@@ -240,15 +244,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(value(), greaterThan(before));
       await tester.pumpAndSettle();
-      expect(value(), closeTo(3180 / cost, .0001));
+      expect(value(), closeTo(2730 / cost, .0001));
       expect(find.textContaining('Lv.20 → Lv.21'), findsOneWidget);
       expect(find.text('새 기술  얼음엄니'), findsOneWidget);
       expect(find.text('장크로다일 진화까지 9레벨'), findsOneWidget);
       expect(find.text('목표 달성!'), findsOneWidget);
       await tester.tap(find.text('파티 성장  2'));
       await tester.pumpAndSettle();
-      expect(find.text('+4,500'), findsOneWidget);
-      expect(find.text('+3,000'), findsOneWidget);
+      expect(find.text('+4,050'), findsOneWidget);
+      expect(find.text('+2,700'), findsOneWidget);
       await tester.tap(find.text('요약 보기'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('결과 확인'));
@@ -285,10 +289,10 @@ void main() {
             find.byType(LinearProgressIndicator),
           )
           .first;
-      expect(xpBar.value, closeTo(1500 / cost, .0001));
+      expect(xpBar.value, closeTo(1230 / cost, .0001));
       expect(find.textContaining('이전 파트너 합계'), findsOneWidget);
       expect(find.text('새 기술  얼음엄니'), findsOneWidget);
-      expect(find.text('+2,700'), findsOneWidget);
+      expect(find.text('+2,430'), findsOneWidget);
       await tester.tap(find.text('파티 성장  6'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(

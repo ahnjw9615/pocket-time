@@ -37,7 +37,7 @@ void main() {
     expect(next.tick(210000), isFalse);
     expect((next.sessions, next.totalMinutes, next.points), (1, 25, 125));
     expect((next.tickets, next.ticketTime), (1, 300));
-    expect((next.party.first.xp, next.party.first.bond), (4500, 4500));
+    expect((next.party.first.xp, next.party.first.bond), (4050, 4500));
     expect(next.party.single.damage, 0);
     expect(next.enemy, isNull);
     final idle = Game.read(next.encode())..tick(310000);
@@ -71,7 +71,7 @@ void main() {
     expect((running.points, running.tickets, running.sessions), (505, 13, 4));
     expect(
       (running.party.single.xp, running.pointTime, running.ticketTime),
-      (690, 0, 0),
+      (621, 0, 0),
     );
   });
   test('Only one ticket spent on resume, and center cannot interrupt', () {
@@ -101,8 +101,8 @@ void main() {
     g.register(b, owned: true);
     g.startExploration();
     g.tick(100);
-    expect(g.party.first.xp, 300);
-    expect(b.xp, 200);
+    expect(g.party.first.xp, 270);
+    expect(b.xp, 180);
     b.earn(36 * Member.levelCost - b.xp);
     g.evolve(b);
     g.evolve(b);

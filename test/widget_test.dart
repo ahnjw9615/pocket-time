@@ -24,7 +24,7 @@ void main() {
     expect(find.text('탐험 완료!'), findsOneWidget);
     expect(find.text('홈'), findsNothing);
     expect(find.text('+125pt'), findsOneWidget);
-    expect(find.text('+4,500'), findsOneWidget);
+    expect(find.text('+4,050'), findsOneWidget);
     expect((game.sessions, game.points, game.exploring), (1, 125, false));
     expect(Game.read(library.saved!).sessions, 1);
     await tester.tap(find.text('결과 확인'));

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'ai_usage.dart';
 import 'catalog.dart';
 import 'stat_data.dart';
 
@@ -143,6 +144,16 @@ class Member {
 
   int get maxHp => stat(Stat.hp);
   int get hp => max(0, maxHp - damage);
+
+  // Bond counts weighted exploration seconds (3 for a partner, 2 otherwise).
+  // Take the difference of cumulative totals to carry fractional XP across
+  // ticks, saves and party changes without touching battle or bonus XP.
+  void _earnExploration(int units) {
+    final before = bond * 9 ~/ 10;
+    bond += units;
+    earn(bond * 9 ~/ 10 - before);
+  }
+
   void earn(int amount) {
     final previous = level;
     final before = permanentLevel;
@@ -275,6 +286,8 @@ class Game {
 
   ExplorationState exploration = ExplorationState.ready;
   ExplorationRewards rewards = ExplorationRewards();
+  // Opt-in is set by the host, never by an imported game.
+  int aiTools = 0;
   bool exploredHere = false;
   bool get exploring => exploration == ExplorationState.running;
   bool get hasResult => exploration == ExplorationState.completed;
@@ -297,7 +310,7 @@ class Game {
   }
 
   void acknowledgeExploration({void Function()? persist}) {
-    if (!hasResult) return;
+    if (!hasResult || rewards.aiWindows.isNotEmpty) return;
     final receipt = rewards;
     final previous = _events.length;
     _reportExploration();
@@ -395,10 +408,13 @@ class Game {
     ticketTime += seconds;
     tickets = min(20, tickets + ticketTime ~/ 1200);
     ticketTime = tickets == 20 ? 0 : ticketTime % 1200;
+    if (aiTools != 0) {
+      rewards._recordAiTime(previous, previous + seconds, aiTools);
+    }
     for (int i = 0; i < party.length; i++) {
       final m = party[i], gain = seconds * (i == 0 ? 3 : 2);
       _identify(m);
-      rewards._credit(m, gain, partner: i == 0);
+      rewards._credit(m, gain, partner: i == 0, eligible: aiTools != 0);
       if (m.id == 349 && habitat.water) {
         m.beautySeconds = min(255 * 300, m.beautySeconds + seconds);
       }
@@ -416,6 +432,21 @@ class Game {
     rewards.points += completionBonus;
     focus = focusMinutes * 60;
     exploration = ExplorationState.completed;
+    return true;
+  }
+
+  bool settleAi(AiUsage usage) {
+    if (!hasResult || rewards.aiWindows.isEmpty) return false;
+    rewards.aiWindows.clear();
+    rewards.aiUsage = usage;
+    rewards.aiPercent = usage.percent(focusMinutes);
+    for (final m in companions) {
+      final row = rewards.growth[m.serial];
+      if (row == null) continue;
+      final bonus = usage.bonus(row._eligibleXp, focusMinutes);
+      if (bonus > 0) row._credit(m, bonus, bonus: true);
+      row._eligibleXp = 0;
+    }
     return true;
   }
 
@@ -713,6 +744,15 @@ class Game {
       g.rewards = data == null
           ? ExplorationRewards(partial: g.focus < g.focusMinutes * 60)
           : ExplorationRewards.read(data);
+      final seconds = g.rewards.aiWindows.fold<int>(
+        0,
+        (sum, w) => sum + w.to - w.from,
+      );
+      if (seconds > g.focusMinutes * 60 ||
+          g.rewards.aiWindows.any((w) => w.to > g.last) ||
+          (g.rewards.aiUsage != null && !pending)) {
+        throw const FormatException('잘못된 AI 탐험 시간');
+      }
     }
     if (version >= 6) {
       for (final e in (m['machines'] as Map).entries) {

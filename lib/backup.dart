@@ -258,6 +258,7 @@ extension Backups on Library {
     // Restore the exact progress shown in the preview. Do not award the
     // elapsed time between the archive date and this explicit restore.
     final restored = backup.preview..last = now;
+    restored.rewards.discardAiWindows();
     _transaction(() {
       db.execute('INSERT OR REPLACE INTO restore_point VALUES(1,?)', [
         previous,

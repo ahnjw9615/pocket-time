@@ -2,6 +2,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_time/game.dart';
 
 void main() {
+  test('Fractional XP carries through save, reset and partner changes', () {
+    final g = Game(0)..start(1, 2);
+    g.party.add(Member(7, false, 0, List.filled(6, 15)));
+    g
+      ..startExploration()
+      ..tick(1)
+      ..resetExploration();
+    expect((g.party.first.xp, g.party.last.xp), (2, 1));
+    final saved = Game.read(g.encode())
+      ..partner(1)
+      ..startExploration();
+    saved.tick(2);
+    expect((saved.party.first.xp, saved.party.last.xp), (4, 4));
+    saved
+      ..pauseExploration()
+      ..partner(1)
+      ..startExploration()
+      ..tick(11)
+      ..pauseExploration()
+      ..partner(1)
+      ..startExploration()
+      ..tick(20);
+    for (final m in saved.party) {
+      expect((m.xp, m.bond), (45, 50));
+    }
+  });
+
   test('Report counts only actual gains across pauses, caps and restores', () {
     final g = Game(0)
       ..start(1, 2)
@@ -16,8 +43,8 @@ void main() {
       ..tick(1800);
     final done = Game.read(saved.encode());
     final r = done.rewards;
-    expect((r.partnerXp, r.points, r.tickets, r.friendship), (4500, 125, 0, 2));
-    expect((done.points, done.party.first.xp), (105, 4542));
+    expect((r.partnerXp, r.points, r.tickets, r.friendship), (4050, 125, 0, 2));
+    expect((done.points, done.party.first.xp), (105, 4092));
     done.startExploration();
     done.resetExploration();
     done.tick(86400);
@@ -41,7 +68,7 @@ void main() {
         ..start(0, 0)
         ..adjustFocus(95);
       g.party.add(Member(7, false, 0, List.filled(6, 15)));
-      for (int day = 1; day <= 21; day++) {
+      for (int day = 1; day <= 24; day++) {
         for (int i = 0; i < 4; i++) {
           g.startExploration();
           g.tick(g.last + 7200);
@@ -54,11 +81,11 @@ void main() {
         expect(g.sessions, 4 * day);
         expect(g.party.first.bond, 86400 * day);
         expect(g.party.last.bond, 57600 * day);
-        expect(g.party.first.level == 100, day >= 14);
-        expect(g.party.last.level == 100, day >= 21);
+        expect(g.party.first.level == 100, day >= 16);
+        expect(g.party.last.level == 100, day >= 24);
       }
-      expect(99 * Member.levelCost / 3, closeTo(112 * 3600, 33));
-      expect(99 * Member.levelCost / 2, closeTo(168 * 3600, 50));
+      expect((99 * Member.levelCost / 2.7).ceil(), 447994);
+      expect((99 * Member.levelCost / 1.8).ceil(), 671990);
     },
   );
   test('Pause freezes every reward and resume finishes the same timer', () {
@@ -74,7 +101,7 @@ void main() {
       (saved.points, saved.pointTime, saved.tickets, saved.ticketTime),
       (30, 299, 0, 1199),
     );
-    expect((saved.party.single.xp, saved.party.single.bond), (3597, 3597));
+    expect((saved.party.single.xp, saved.party.single.bond), (3237, 3597));
     saved.startExploration();
     saved.tick(86401);
     expect((saved.points, saved.tickets, saved.focus), (40, 1, 300));

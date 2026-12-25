@@ -44,7 +44,8 @@
   <tr>
     <td valign="middle">
       <h3>같은 25분, 각자의 성장</h3>
-      <p>파티를 그대로 두고 25분을 마치면 파트너는 경험치 <strong>4,500</strong>, 다른 멤버는 각각 <strong>3,000</strong>을 얻어요. 누가 레벨을 올렸고 다음 진화까지 얼마나 남았는지 한 마리씩 살펴보세요.</p>
+      <p>파티를 그대로 두고 25분을 마치면 파트너는 기본 경험치 <strong>4,050</strong>, 다른 멤버는 각각 <strong>2,700</strong>을 얻어요. 누가 레벨을 올렸고 다음 진화까지 얼마나 남았는지 한 마리씩 살펴보세요.</p>
+      <p>Codex나 Claude Code를 쓰나요? <a href="docs/PLAY.md#ai-경험치">AI 경험치</a>를 켜면 탐험 중 사용량에 따라 경험치를 최대 <strong>50%</strong> 더 받아요. 25분 탐험에서 1만 토큰을 쓰면 40%, 3만 토큰을 쓰면 50%가 더해져요. 두 도구 모두 기본은 꺼짐이에요.</p>
       <a href="design/screens/level_up.png">레벨업</a> · <a href="design/screens/move_lesson.png">기술 교체</a> · <a href="docs/PLAY.md#혼자서-진화하기">진화 조건</a>
     </td>
     <td align="center">

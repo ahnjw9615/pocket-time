@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
+import 'ai_usage.dart';
 import 'catalog.dart';
 import 'game.dart';
 import 'stat_data.dart' show natures;
@@ -98,6 +99,29 @@ class Library {
     "INSERT OR REPLACE INTO preferences VALUES('desktop',?)",
     [value],
   );
+
+  Map<AiTool, String> get aiFolders {
+    final result = <AiTool, String>{};
+    for (final tool in AiTool.values) {
+      final folder = db.select('SELECT value FROM preferences WHERE key=?', [
+        'ai.${tool.name}',
+      ]).firstOrNull?['value'];
+      if (folder is String && p.isAbsolute(folder)) result[tool] = folder;
+    }
+    return result;
+  }
+
+  void setAiFolder(AiTool tool, String? folder) {
+    final key = 'ai.${tool.name}';
+    if (folder == null) {
+      db.execute('DELETE FROM preferences WHERE key=?', [key]);
+    } else {
+      db.execute('INSERT OR REPLACE INTO preferences VALUES(?,?)', [
+        key,
+        folder,
+      ]);
+    }
+  }
 
   final variants = <int, int>{};
   int variant(int id) => variants[id] ?? 0;

@@ -9,6 +9,8 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3, SqliteException;
 
+import 'ai_logs.dart';
+import 'ai_usage.dart';
 import 'art.dart';
 import 'badge_sprites.dart';
 import 'battle_landscape.dart';
@@ -28,6 +30,7 @@ part 'battle_stage.dart';
 part 'ball_throw.dart';
 part 'progress_screens.dart';
 part 'images.dart';
+part 'ai_settings.dart';
 part 'backup_screens.dart';
 part 'dashboard.dart';
 part 'focus_goal.dart';
@@ -103,6 +106,9 @@ class _ConsoleState extends State<Console>
   bool gameVisible = true;
   bool compact = false;
   late Game g = widget.game;
+  late final aiFolders = lib.aiFolders;
+  final aiStatus = <AiTool, String>{};
+  ExplorationRewards? scanning;
   late final Timer timer;
   int tab = 0, selected = 1, starterRegion = 0, partySlot = 0;
   String page = '', query = '', notice = '';
@@ -163,7 +169,8 @@ class _ConsoleState extends State<Console>
       onHover: () => desktop?.syncPartner(g),
       onSaveError: () => refresh(() => saveError = true),
     );
-    if (g.tick(nowSeconds())) persist();
+    g.aiTools = aiMask;
+    if (advanceClock(nowSeconds())) persist();
     restoreDestination();
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final now = nowSeconds();
@@ -189,6 +196,11 @@ class _ConsoleState extends State<Console>
 
   bool advanceClock(int now) {
     final finished = g.tick(now);
+    if (g.hasResult &&
+        g.rewards.aiWindows.isNotEmpty &&
+        scanning != g.rewards) {
+      unawaited(finishAi(g.rewards));
+    }
     // The hidden window does not rebuild. Keep the partner up to date without
     // rasterizing a countdown every second when nobody is pointing at it.
     if (finished || (g.exploring && desktop?.hovering == true)) {
@@ -267,6 +279,7 @@ class _ConsoleState extends State<Console>
   void loadProgress(Game restored) {
     setState(() {
       g = restored;
+      g.aiTools = aiMask;
       pendingBackup = null;
       backupNotice = '';
       entrants.clear();
@@ -319,7 +332,7 @@ class _ConsoleState extends State<Console>
   void act(VoidCallback change) {
     final previous = g.enemy;
     setState(() {
-      g.tick(nowSeconds());
+      advanceClock(nowSeconds());
       change();
       if (previous != null && g.enemy == null && g.gymResult != null) {
         page = 'gymResult';
@@ -484,7 +497,7 @@ class _ConsoleState extends State<Console>
   }
 
   void acknowledgeResult() {
-    if (!g.hasResult) return;
+    if (!g.hasResult || g.rewards.aiWindows.isNotEmpty) return;
     saveDecision((save) => g.acknowledgeExploration(persist: save));
   }
 

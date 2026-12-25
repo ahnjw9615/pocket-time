@@ -117,7 +117,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       game = Game.read(lib.saved!);
       await open(tester);
-      expect(find.text('+4,500'), findsOneWidget);
+      expect(find.text('+4,050'), findsOneWidget);
       expect(find.text('+125pt'), findsOneWidget);
       expect(find.text('+1장'), findsOneWidget);
       expect(find.text('+2'), findsOneWidget);
@@ -173,7 +173,7 @@ void main() {
       expect(saved.sessions, 1);
       expect(saved.points, 75);
       expect((saved.tickets, saved.ticketTime), (0, 60));
-      expect(saved.party.first.xp - xp, 60 * 3);
+      expect(saved.party.first.xp - xp, 162);
       expect(calls.map((c) => c.method), [
         'configure',
         'image',

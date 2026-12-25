@@ -242,10 +242,16 @@ extension _Dashboard on _ConsoleState {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           label('${g.focusMinutes}분', size: 14),
-                          label(
-                            '완료 보너스 +${g.completionBonus}pt',
-                            color: gold,
-                            size: 11,
+                          gap(4),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: label(
+                                '완료 보너스 +${g.completionBonus}pt',
+                                color: gold,
+                                size: 11,
+                              ),
+                            ),
                           ),
                         ],
                       ),
