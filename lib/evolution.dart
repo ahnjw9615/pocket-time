@@ -109,6 +109,42 @@ extension EvolutionGame on Game {
 
   bool get canAddShedinja => party.length < 6 && balls.first > 0;
 
+  /// Describe the next step without picking a branch or offering a choice
+  /// during an unfinished battle. Gym caps do not change permanent progress.
+  String? nextEvolutionHint(Member m) {
+    final routes = m.routes
+        .where(
+          (r) =>
+              (r.female == null || m.female == r.female) &&
+              (r.silcoon == null || m.silcoon == r.silcoon),
+        )
+        .toList();
+    if (routes.isEmpty) return null;
+    final ready = routes.where((r) => canEvolve(m, r)).toList();
+    if (ready.length == 1) return '${speciesName(ready.single.target)} 진화 가능';
+    if (ready.length > 1) return '진화 경로 ${ready.length}개 선택 가능';
+    final level = routes.first.level;
+    if (level != null &&
+        routes.every((r) => r.level == level) &&
+        m.permanentLevel < level) {
+      final target = routes.length == 1
+          ? '${speciesName(routes.first.target)} '
+          : '';
+      return '$target진화까지 ${level - m.permanentLevel}레벨';
+    }
+    if (enemy != null) return '배틀 종료 후 진화 조건 확인';
+    if (m.hp == 0) return '센터 치료 후 진화 조건 확인';
+    if (routes.length > 1) return '파티에서 진화 경로 ${routes.length}개 확인';
+    final route = routes.single;
+    final missing = route
+        .requirements(this, m)
+        .where((r) => !r.met)
+        .firstOrNull;
+    return missing == null
+        ? null
+        : '${speciesName(route.target)} 진화 · ${missing.text}';
+  }
+
   bool canEvolve(Member m, Evolution route) =>
       enemy == null &&
       party.contains(m) &&

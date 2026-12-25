@@ -18,88 +18,61 @@ extension _ExplorationPanel on _ConsoleState {
               clipBehavior: Clip.antiAliasWithSaveLayer,
               child: ColoredBox(
                 color: ink,
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: 144,
-                      child: Stack(
-                        alignment: Alignment.center,
+                child: finished
+                    ? _GrowthReport(
+                        library: lib,
+                        game: g,
+                        header: _explorationHeader(finished),
+                        saveError: saveError,
+                        acknowledge: acknowledgeResult,
+                      )
+                    : Column(
                         children: [
-                          const Positioned.fill(
-                            child: CustomPaint(painter: Meadow()),
-                          ),
-                          Positioned(
-                            top: 30,
-                            child: Portrait(
-                              lib,
-                              partner.id,
-                              80,
-                              shiny: partner.shiny,
-                              onGround: true,
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 6,
-                            child: badge(
-                              '${regions[g.region]} · ${g.habitat.name}',
-                              color: const Color(0xdd10101e),
-                              size: 12,
-                            ),
-                          ),
-                          const Positioned.fill(
-                            child: WindowDragArea(child: SizedBox.expand()),
-                          ),
-                          Positioned(
-                            left: 15,
-                            top: 11,
-                            child: IgnorePointer(
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    finished
-                                        ? Icons.check_circle_rounded
-                                        : Icons.explore_outlined,
-                                    color: finished ? gold : mint,
-                                    size: 18,
-                                  ),
-                                  gap(6),
-                                  label(
-                                    finished ? '탐험 완료!' : '탐험 중',
-                                    color: finished ? gold : Colors.white,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            right: 5,
-                            top: 2,
-                            child: click(
-                              const SizedBox.square(
-                                dimension: 36,
-                                child: Icon(
-                                  Icons.close_rounded,
-                                  color: Colors.white,
-                                  size: 18,
+                          SizedBox(
+                            height: 144,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                const Positioned.fill(
+                                  child: CustomPaint(painter: Meadow()),
                                 ),
+                                Positioned(
+                                  top: 30,
+                                  child: Portrait(
+                                    lib,
+                                    partner.id,
+                                    80,
+                                    shiny: partner.shiny,
+                                    onGround: true,
+                                  ),
+                                ),
+                                Positioned(
+                                  bottom: 6,
+                                  child: badge(
+                                    '${regions[g.region]} · ${g.habitat.name}',
+                                    color: const Color(0xdd10101e),
+                                    size: 12,
+                                  ),
+                                ),
+                                Positioned.fill(
+                                  child: _explorationHeader(finished),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                18,
+                                12,
+                                18,
+                                16,
                               ),
-                              hideExploration,
-                              tip: '창 숨기기',
+                              child: _countdown(partner),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-                        child: finished
-                            ? _receipt(partner)
-                            : _countdown(partner),
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
           ),
@@ -145,72 +118,52 @@ extension _ExplorationPanel on _ConsoleState {
     );
   }
 
-  Widget _receipt(Member partner) {
-    final r = g.rewards;
-    Widget reward(IconData icon, Color hue, String title, String value) => Row(
-      children: [
-        Icon(icon, color: hue, size: 17),
-        gap(8),
-        label(title, size: 13),
-        const Spacer(),
-        label(value, size: 14, color: hue),
-      ],
-    );
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        label('${partner.name}  ·  ${g.focusMinutes}분 탐험 완료', size: 16),
-        SizedBox(
-          height: 114,
-          child: tile(
-            Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                reward(
-                  Icons.trending_up_rounded,
-                  mint,
-                  '파트너 경험치',
-                  r.partnerXp == 0 && partner.permanentLevel == 100
-                      ? '최대 레벨'
-                      : '+${digits(r.partnerXp)}',
-                ),
-                reward(
-                  Icons.star_rounded,
-                  gold,
-                  '포인트',
-                  '+${digits(r.points)}pt',
-                ),
-                reward(
-                  Icons.confirmation_number_rounded,
-                  const Color(0xff87efb3),
-                  '조우권',
-                  r.tickets == 0 && g.tickets == 20 ? '가득 참' : '+${r.tickets}장',
-                ),
-                reward(
-                  Icons.favorite_rounded,
-                  red,
-                  '파트너 친밀도',
-                  r.friendship > 0
-                      ? '+${r.friendship}'
-                      : partner.friendship == 255
-                      ? '최대'
-                      : '누적 중',
+  Widget _explorationHeader(bool finished) => Stack(
+    children: [
+      const Positioned.fill(child: WindowDragArea(child: SizedBox.expand())),
+      Positioned(
+        left: 15,
+        right: 44,
+        top: 11,
+        child: IgnorePointer(
+          child: Row(
+            children: [
+              Icon(
+                finished ? Icons.check_circle_rounded : Icons.explore_outlined,
+                color: finished ? gold : mint,
+                size: 18,
+              ),
+              gap(6),
+              label(
+                finished ? '탐험 완료!' : '탐험 중',
+                color: finished ? gold : Colors.white,
+              ),
+              if (finished) ...[
+                gap(10),
+                Expanded(
+                  child: label(
+                    '${g.focusMinutes}분 · ${regions[g.region]} ${g.habitat.name}',
+                    size: 11,
+                    color: const Color(0xffdae3ff),
+                  ),
                 ),
               ],
-            ),
+            ],
           ),
         ),
-        label(
-          saveError
-              ? '저장 실패 · 다시 확인해 줘'
-              : r.partial
-              ? '업데이트 이후 적립분 · 완료 보너스 포함'
-              : '완료 보너스 ${g.completionBonus}pt 포함 · 지급 완료',
-          color: saveError ? red : muted,
-          size: 11,
+      ),
+      Positioned(
+        right: 5,
+        top: 2,
+        child: click(
+          const SizedBox.square(
+            dimension: 36,
+            child: Icon(Icons.close_rounded, color: Colors.white, size: 18),
+          ),
+          hideExploration,
+          tip: '창 숨기기',
         ),
-        button('결과 확인', acknowledgeResult, primary: true, height: 40),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }

@@ -133,7 +133,28 @@ extension _Dashboard on _ConsoleState {
           gap(9),
           const Divider(height: 1, color: Colors.white24),
           gap(6),
-          SizedBox(height: 42, child: history()),
+          SizedBox(
+            height: 42,
+            child: Row(
+              children: [
+                Expanded(
+                  child: click(
+                    _GoalMeter(
+                      minutes: g.focusedToday,
+                      goal: g.dailyGoal,
+                      editable: true,
+                    ),
+                    () => sub('goal'),
+                    tip: '하루 집중 목표 변경',
+                  ),
+                ),
+                gap(11),
+                const VerticalDivider(width: 1, color: Colors.white24),
+                gap(11),
+                Expanded(child: history()),
+              ],
+            ),
+          ),
         ],
       ),
       gradient: const LinearGradient(
@@ -284,6 +305,22 @@ extension _Dashboard on _ConsoleState {
 
   Widget home() {
     if (page == 'map') return map();
+    if (page == 'goal') {
+      return _FocusGoal(
+        game: g,
+        cancel: back,
+        save: (minutes) {
+          final previous = g.dailyGoal;
+          act(() => g.setDailyGoal(minutes));
+          if (saveError) {
+            g.setDailyGoal(previous);
+          } else {
+            sub('');
+          }
+        },
+        saveError: saveError,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

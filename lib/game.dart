@@ -7,6 +7,7 @@ import 'stat_data.dart';
 part 'evolution.dart';
 part 'evolution_data.dart';
 part 'regions.dart';
+part 'exploration_rewards.dart';
 part 'collection_rules.dart';
 part 'region_data.dart';
 part 'moves.dart';
@@ -224,33 +225,6 @@ class Member {
 
 enum ExplorationState { ready, running, paused, completed }
 
-/// Only gains credited by the clock belong here. Spending points, swapping
-/// partners or earning battle XP during a break must not change the receipt.
-class ExplorationRewards {
-  int partnerXp = 0, points = 0, tickets = 0, friendship = 0;
-  final bool partial;
-  ExplorationRewards({this.partial = false});
-
-  ExplorationRewards.read(Map<String, dynamic> data)
-    : partnerXp = data['xp'] as int,
-      points = data['points'] as int,
-      tickets = data['tickets'] as int,
-      friendship = data['friendship'] as int,
-      partial = data['partial'] as bool {
-    if (partnerXp < 0 || points < 0 || tickets < 0 || friendship < 0) {
-      throw const FormatException('잘못된 탐험 보상');
-    }
-  }
-
-  Map<String, dynamic> toJson() => {
-    'xp': partnerXp,
-    'points': points,
-    'tickets': tickets,
-    'friendship': friendship,
-    'partial': partial,
-  };
-}
-
 class Game {
   Game(this.last, {Random? random}) : rng = random ?? Random();
   final Random rng;
@@ -264,6 +238,17 @@ class Game {
   int focus = 1500, sessions = 0, active = 0, turn = 1;
   int focusMinutes = 25, totalMinutes = 0;
   final focusDays = <int, int>{};
+  static const defaultDailyGoal = 100;
+  int _dailyGoal = defaultDailyGoal;
+  int get dailyGoal => _dailyGoal;
+  int get focusedToday => focusDays[today] ?? 0;
+
+  void setDailyGoal(int minutes) {
+    if (minutes < 5 || minutes > 1440 || minutes % 5 != 0) {
+      throw const FormatException('잘못된 하루 집중 목표');
+    }
+    _dailyGoal = minutes;
+  }
 
   // Use a local calendar date, independent of daylight-saving day lengths.
   static int dayNumber(int time) {
@@ -389,8 +374,6 @@ class Game {
     final seconds = min(now - previous, focus);
     exploredHere = true;
     final previousPoints = points, previousTickets = tickets;
-    final partner = party.first;
-    final previousXp = partner.xp, previousFriendship = partner.friendship;
     pointTime += seconds;
     points += 10 * (pointTime ~/ 300);
     pointTime %= 300;
@@ -399,14 +382,12 @@ class Game {
     ticketTime = tickets == 20 ? 0 : ticketTime % 1200;
     for (int i = 0; i < party.length; i++) {
       final m = party[i], gain = seconds * (i == 0 ? 3 : 2);
-      m.earn(gain);
-      m.bond += gain;
+      _identify(m);
+      rewards._credit(m, gain, partner: i == 0);
       if (m.id == 349 && habitat.water) {
         m.beautySeconds = min(255 * 300, m.beautySeconds + seconds);
       }
     }
-    rewards.partnerXp += partner.xp - previousXp;
-    rewards.friendship += partner.friendship - previousFriendship;
     rewards.tickets += tickets - previousTickets;
     rewards.points += points - previousPoints;
     focus -= seconds;
@@ -414,6 +395,7 @@ class Game {
     sessions++;
     totalMinutes += focusMinutes;
     final day = dayNumber(previous + seconds);
+    rewards.completedDay = day;
     focusDays[day] = (focusDays[day] ?? 0) + focusMinutes;
     points += completionBonus;
     rewards.points += completionBonus;
@@ -616,6 +598,7 @@ class Game {
       'sessions': sessions,
       'turn': turn,
       'focusMinutes': focusMinutes,
+      'dailyGoal': dailyGoal,
       'totalMinutes': totalMinutes,
       'focusDays': focusDays.map((k, v) => MapEntry('$k', v)),
       'active': active,
@@ -667,6 +650,7 @@ class Game {
       ..sessions = m['sessions']
       ..turn = m['turn'] ?? 1
       ..focusMinutes = m['focusMinutes'] ?? 25
+      ..setDailyGoal(m['dailyGoal'] ?? defaultDailyGoal)
       ..totalMinutes = m['totalMinutes'] ?? (m['sessions'] as int) * 25
       ..active = m['active']
       ..free = m['free']
