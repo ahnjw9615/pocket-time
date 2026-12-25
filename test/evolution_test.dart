@@ -42,6 +42,7 @@ void main() {
           ..region = 3
           ..area = route.area ?? 0
           ..points = 375;
+        if (route.area != null) game.startExploration();
         if (route.companion case final id?) game.party.add(mon(id));
         if (route.move case final move?) {
           if (!m.moves.knows(move)) {
@@ -169,10 +170,17 @@ void main() {
       g.area = 1;
       expect(g.evolve(m, target: 470), isFalse);
       g.region = 3;
-      g.exploring = false;
       expect(g.evolve(m, target: 470), isFalse);
-      g.exploring = true;
+      g.startExploration();
+      g.pauseExploration();
+      expect(g.evolve(m, target: 470), isFalse);
+      g.startExploration();
+      g.tick(1);
+      g.pauseExploration();
+      expect(Game.read(g.encode()).exploredHere, isTrue);
       expect(g.evolve(m, target: 470), isTrue);
+      g.selectArea(3, 0);
+      expect(g.exploredHere, isFalse);
       final aipom = mon(190, level: 31);
       g.party.add(aipom);
       expect(g.evolve(aipom), isFalse);
@@ -188,15 +196,28 @@ void main() {
     final m = mon(349);
     final g = Game(0)
       ..party.add(m)
+      ..adjustFocus(-15)
+      ..startExploration()
       ..tick(600);
     expect(m.beauty, 0);
     g.area = 6;
-    g.tick(600 + 85 * 300);
+    g.tick(1200);
+    expect(m.beauty, 0);
+    g.acknowledgeExploration();
+    g.adjustFocus(75);
+    void explore(Game game) {
+      for (int i = 0; i < 5; i++) {
+        game.startExploration();
+        game.tick(game.last + 85 * 60);
+        game.acknowledgeExploration();
+      }
+    }
+
+    explore(g);
     expect(m.beauty, 85);
     expect(g.evolve(m), isFalse);
-    final saved = Game.read(g.encode())
-      ..area = 4
-      ..tick(600 + 170 * 300);
+    final saved = Game.read(g.encode())..area = 4;
+    explore(saved);
     expect(saved.evolve(saved.party.first), isTrue);
     expect(saved.party.first.id, 350);
   });

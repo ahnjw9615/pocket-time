@@ -108,6 +108,7 @@ void main() {
     () {
       final g = Game(0)
         ..start(0, 0)
+        ..startExploration()
         ..tick(901);
       g.badges[0] = 3;
       expect(g.selectArea(0, 3), isTrue);

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -19,32 +20,59 @@ void main() {
     expect(next.message, isEmpty);
   });
 
-  test('Time, cap, focus, pause, no automatic encounters', () {
-    final g = start()
-      ..focusing = true
-      ..tick(1199);
+  test('Only the active timer earns rewards, including on a late reload', () {
+    final g = start()..tick(86400);
+    expect(g.exploration, ExplorationState.ready);
+    expect(
+      (g.points, g.tickets, g.party.first.xp, g.party.first.bond),
+      (0, 0, 0, 0),
+    );
+    g.startExploration();
+    g.tick(86400 + 1199);
     expect(g.tickets, 0);
-    final next = Game.read(g.encode())
-      ..tick(1200)
-      ..tick(1500);
+    final next = Game.read(g.encode())..tick(86400 + 1200);
     expect(next.tickets, 1);
-    expect(next.points, 125);
-    next.exploring = false;
-    next.tick(2000);
-    expect(next.ticketTime, 300);
-    next.exploring = true;
-    next.tick(100000);
-    expect(next.points, 1085);
-    expect(next.tickets, 20);
-    expect(next.ticketTime, 0);
+    expect(next.tick(200000), isTrue);
+    expect(next.exploration, ExplorationState.completed);
+    expect(next.tick(210000), isFalse);
+    expect((next.sessions, next.totalMinutes, next.points), (1, 25, 125));
+    expect((next.tickets, next.ticketTime), (1, 300));
+    expect((next.party.first.xp, next.party.first.bond), (4500, 4500));
     expect(next.party.single.damage, 0);
     expect(next.enemy, isNull);
-    next.free = false;
-    next.encounter();
-    next.tick(101199);
-    expect(next.tickets, 19);
-    next.tick(101200);
-    expect(next.tickets, 20);
+    final idle = Game.read(next.encode())..tick(310000);
+    expect((idle.exploring, idle.points, idle.sessions), (false, 125, 1));
+  });
+
+  test('Old automatic saves keep progress and only resume an active timer', () {
+    final g = start()
+      ..points = 420
+      ..tickets = 12
+      ..pointTime = 70
+      ..ticketTime = 970
+      ..sessions = 3
+      ..totalMinutes = 75;
+    final data = jsonDecode(g.encode()) as Map<String, dynamic>;
+    data['exploring'] = true;
+    data['focusing'] = false;
+    final idle = Game.read(jsonEncode(data))..tick(50000);
+    expect(idle.exploration, ExplorationState.ready);
+    expect(
+      (idle.points, idle.tickets, idle.pointTime, idle.ticketTime),
+      (420, 12, 70, 970),
+    );
+    expect((idle.sessions, idle.totalMinutes), (3, 75));
+    data['focus'] = 230;
+    final paused = Game.read(jsonEncode(data))..tick(50000);
+    expect(paused.exploration, ExplorationState.paused);
+    expect(paused.focus, 230);
+    data['focusing'] = true;
+    final running = Game.read(jsonEncode(data))..tick(50000);
+    expect((running.points, running.tickets, running.sessions), (505, 13, 4));
+    expect(
+      (running.party.single.xp, running.pointTime, running.ticketTime),
+      (690, 0, 0),
+    );
   });
   test('Only one ticket spent on resume, and center cannot interrupt', () {
     final g = start()
@@ -71,13 +99,14 @@ void main() {
     final b = Member(4, true, 0, List.filled(6, 20));
     g.party.add(b);
     g.register(b, owned: true);
+    g.startExploration();
     g.tick(100);
     expect(g.party.first.xp, 300);
     expect(b.xp, 200);
     b.earn(36 * Member.levelCost - b.xp);
     g.evolve(b);
     g.evolve(b);
-    final restored = Game.read(g.encode())..exploring = false;
+    final restored = Game.read(g.encode())..pauseExploration();
     expect(restored.caughtShiny, containsAll([4, 5, 6]));
     expect(restored.party.last.id, 6);
   });
@@ -89,7 +118,7 @@ void main() {
       g.encounter(target: id);
       final original = g.enemy!;
       g.run();
-      final restored = Game.read(g.encode())..exploring = false;
+      final restored = Game.read(g.encode());
       restored.tick(hours * 3600 - 1);
       expect(restored.canChallenge(id), isFalse);
       restored.tick(hours * 3600);

@@ -178,6 +178,7 @@ void main() {
     final copy = resume(g)..run();
     final m = copy.party.first;
     final before = m.damage;
+    copy.startExploration();
     copy.tick(600);
     expect(m.damage, before);
     expect(m.status, Status.poison);

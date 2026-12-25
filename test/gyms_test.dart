@@ -304,6 +304,8 @@ void main() {
     final m = Member(158, false, 4 * Member.levelCost, List.filled(6, 15));
     final g = Game(0)
       ..party.add(m)
+      ..adjustFocus(65)
+      ..startExploration()
       ..enterGym(gyms.first, [0]);
     final stats = Stat.values.map(m.stat).toList();
     final hp = m.hp;

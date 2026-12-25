@@ -65,7 +65,11 @@ DesktopPartner::DesktopPartner(HWND game, flutter::BinaryMessenger* messenger)
         return;
       }
       rgba_ = data ? *data : std::vector<uint8_t>{};
-      Layout();
+      if (!rgba_.empty() && IsWindowVisible(pet_)) {
+        Draw(true);
+      } else {
+        Layout();
+      }
     } else if (method == "show") {
       OpenGame();
     } else if (method == "quit") {
@@ -109,6 +113,7 @@ void DesktopPartner::Configure(const flutter::EncodableMap& options) {
   pinned_ = pin;
   scale_ = std::clamp(Read<int32_t>(options, "scale").value_or(100), 80, 125);
   reduced_ = Read<bool>(options, "reduced").value_or(false);
+  walking_ = Read<bool>(options, "walking").value_or(false);
   Layout();
 }
 
@@ -207,10 +212,10 @@ void DesktopPartner::Layout(HMONITOR target) {
                           std::max(work_.top, work_.bottom - size_.cy));
   Draw();
   ShowWindow(pet_, SW_SHOWNOACTIVATE);
-  if (!pinned_ && !reduced_) SetTimer(pet_, kWalk, 66, nullptr);
+  if (walking_ && !pinned_ && !reduced_) SetTimer(pet_, kWalk, 66, nullptr);
 }
 
-void DesktopPartner::Draw() {
+void DesktopPartner::Draw(bool keep_position) {
   // Flutter supplies premultiplied RGBA. UpdateLayeredWindow needs BGRA.
   BITMAPINFO bitmap{};
   auto& header = bitmap.bmiHeader;
@@ -250,7 +255,7 @@ void DesktopPartner::Draw() {
     const auto old = SelectObject(dc, dib);
     POINT origin{};
     BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
-    UpdateLayeredWindow(pet_, nullptr, &*anchor_, &size_, dc, &origin, 0,
+    UpdateLayeredWindow(pet_, nullptr, keep_position ? nullptr : &*anchor_, &size_, dc, &origin, 0,
                         &blend, ULW_ALPHA);
     SelectObject(dc, old);
     DeleteObject(dib);
@@ -267,7 +272,7 @@ void DesktopPartner::Move(int dx, int dy) {
 }
 
 void DesktopPartner::Step() {
-  if (!anchor_ || !visible_ || rgba_.empty() || pinned_ || reduced_ ||
+  if (!anchor_ || !visible_ || !walking_ || rgba_.empty() || pinned_ || reduced_ ||
       menu_open_ || GetCapture() == pet_) return;
   POINT pt{};
   RECT rect{};
@@ -364,6 +369,14 @@ LRESULT CALLBACK DesktopPartner::PetProc(HWND hwnd, UINT msg, WPARAM wp,
       self->BeginDrag(pt);
       return 0;
     case WM_MOUSEMOVE:
+      if (!self->hovering_ && GetCapture() != hwnd) {
+        TRACKMOUSEEVENT event{sizeof(TRACKMOUSEEVENT), TME_LEAVE, hwnd, 0};
+        if (TrackMouseEvent(&event)) {
+          self->hovering_ = true;
+          self->Notify("hover", Value(true));
+        }
+      }
+      [[fallthrough]];
     case WM_LBUTTONUP:
       if (GetCapture() != hwnd) break;
       GetCursorPos(&pt);
@@ -371,6 +384,12 @@ LRESULT CALLBACK DesktopPartner::PetProc(HWND hwnd, UINT msg, WPARAM wp,
         self->EndDrag(pt);
       } else {
         self->TrackDrag(pt);
+      }
+      return 0;
+    case WM_MOUSELEAVE:
+      if (self->hovering_) {
+        self->hovering_ = false;
+        self->Notify("hover", Value(false));
       }
       return 0;
     case WM_RBUTTONUP:

@@ -345,6 +345,7 @@ void main() {
       if (species == 427) expect(m.ability, Ability.klutz);
       g.enemy = battler(143, [110]);
       if (block) g.field.player.active[Effect.healBlock] = 2;
+      g.startExploration();
       g.tick(10);
       expect(m.damage, 20);
       final next = Game.read(g.encode())..attack(0);

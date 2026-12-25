@@ -25,6 +25,7 @@ part 'screens.dart';
 part 'images.dart';
 part 'backup_screens.dart';
 part 'dashboard.dart';
+part 'exploration_panel.dart';
 part 'collection.dart';
 part 'dex_screens.dart';
 part 'member_screens.dart';
@@ -92,6 +93,7 @@ class _ConsoleState extends State<Console>
   Library get lib => widget.library;
   DesktopPartner? get desktop => widget.desktop;
   bool gameVisible = true;
+  bool compact = false;
   late Game g = widget.game;
   late final Timer timer;
   int tab = 0, selected = 1, starterRegion = 0, partySlot = 0;
@@ -139,23 +141,25 @@ class _ConsoleState extends State<Console>
     desktop?.listen(
       window: (visible) {
         gameVisible = visible;
-        g.tick(nowSeconds());
+        advanceClock(nowSeconds());
         persist();
         if (visible) refresh(() {});
       },
       action: desktopAction,
+      onHover: () => desktop?.syncPartner(g),
       onSaveError: () => refresh(() => saveError = true),
     );
-    g.tick(nowSeconds());
+    if (g.tick(nowSeconds())) persist();
     if (g.enemy != null) tab = 4;
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final now = nowSeconds();
       if (now <= g.last) return;
       final previous = (g.last ~/ 30, g.tickets, g.points);
-      g.tick(now);
-      if (g.playing && previous.$1 != g.last ~/ 30) persist();
+      final finished = advanceClock(now);
+      if (finished || (g.playing && previous.$1 != g.last ~/ 30)) persist();
       if (!gameVisible) return;
-      if (tab == 0 ||
+      if (g.exploring ||
+          tab == 0 ||
           (tab == 4 && g.enemy == null) ||
           (tab == 2 &&
               page.isNotEmpty &&
@@ -169,9 +173,19 @@ class _ConsoleState extends State<Console>
     });
   }
 
+  bool advanceClock(int now) {
+    final finished = g.tick(now);
+    // The hidden window does not rebuild. Keep the partner up to date without
+    // rasterizing a countdown every second when nobody is pointing at it.
+    if (finished || (g.exploring && desktop?.hovering == true)) {
+      desktop?.syncPartner(g);
+    }
+    return finished;
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    g.tick(nowSeconds());
+    advanceClock(nowSeconds());
     persist();
   }
 
@@ -380,14 +394,47 @@ class _ConsoleState extends State<Console>
     idField.text = '$id';
   }
 
-  void toggleFocus() => act(() {
-    g.exploring = true;
-    g.focusing = !g.focusing;
-  });
+  String get explorationAction =>
+      g.exploration == ExplorationState.paused ? '탐험 재개' : '탐험 시작';
+
+  void beginExploration() {
+    if (!g.playing || g.exploring || g.hasResult || importing) return;
+    act(() {
+      tab = 0;
+      page = '';
+      pendingBackup = null;
+      g.startExploration();
+    });
+    if (!saveError && desktop != null) {
+      desktop!.syncPartner(g);
+      hideGame();
+    }
+  }
+
+  void hideExploration() {
+    act(() {});
+    if (desktop != null && !saveError) hideGame();
+  }
+
+  void acknowledgeResult() {
+    if (!g.hasResult) return;
+    final rewards = g.rewards;
+    act(g.acknowledgeExploration);
+    if (saveError) {
+      g.exploration = ExplorationState.completed;
+      g.rewards = rewards;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     desktop?.sync(g, reduced: MediaQuery.disableAnimationsOf(context));
-    return consoleWindow();
+    final showPanel = g.exploring || g.hasResult;
+    if (desktop != null && compact != showPanel) {
+      compact = showPanel;
+      compactWindow(compact);
+    }
+    return showPanel ? explorationWindow() : consoleWindow();
   }
 
   Widget consoleWindow() => ConsoleWindow(
@@ -541,19 +588,7 @@ class _ConsoleState extends State<Console>
               (79, 558, 26, 26, '홈', () => go(0)),
               (79, 610, 26, 26, '도트 관리', () => go(6, 'images')),
               (179, 604, 44, 31, '설정', () => go(6)),
-              (
-                234,
-                604,
-                43,
-                31,
-                '집중 시작 / 정지',
-                () {
-                  if (g.playing) {
-                    go(0);
-                    toggleFocus();
-                  }
-                },
-              ),
+              (234, 604, 43, 31, '탐험 시작 / 재개', beginExploration),
               (306, 581, 44, 44, '뒤로', back),
               (362, 560, 45, 46, '배틀 화면', () => go(g.playing ? 4 : 0)),
             ])

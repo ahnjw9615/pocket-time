@@ -2,6 +2,7 @@
 
 #include <dwmapi.h>
 #include <flutter_windows.h>
+#include <algorithm>
 
 #include "resource.h"
 
@@ -320,6 +321,29 @@ Win32Window::MessageHandler(HWND hwnd,
   return DefWindowProc(window_handle_, message, wparam, lparam);
 }
 
+void Win32Window::SetCompact(int width, int height) {
+  const bool compact = width > 0 && height > 0;
+  if (compact == compact_) return;
+  if (compact) GetWindowRect(window_handle_, &console_frame_);
+  const auto monitor = MonitorFromRect(&console_frame_, MONITOR_DEFAULTTONEAREST);
+  MONITORINFO info{};
+  info.cbSize = sizeof(info);
+  if (!GetMonitorInfo(monitor, &info)) return;
+  const auto& work = info.rcWork;
+  const int dpi = FlutterDesktopGetDpiForMonitor(monitor);
+  const auto& frame = console_frame_;
+  const LONG w = compact ? MulDiv(width, dpi, 96) : frame.right - frame.left;
+  const LONG h = compact ? MulDiv(height, dpi, 96) : frame.bottom - frame.top;
+  const LONG x = (frame.left + frame.right - w) / 2;
+  const LONG y = (frame.top + frame.bottom - h) / 2;
+  compact_ = compact;
+  region_size_ = {};
+  SetWindowPos(window_handle_, nullptr,
+               std::clamp(x, work.left, std::max(work.left, work.right - w)),
+               std::clamp(y, work.top, std::max(work.top, work.bottom - h)),
+               w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 void Win32Window::UpdateShell(bool reset_composition) {
   const RECT frame = GetClientArea();
   if (reset_composition) {
@@ -327,7 +351,11 @@ void Win32Window::UpdateShell(bool reset_composition) {
   } else if (frame.right == region_size_.cx && frame.bottom == region_size_.cy) {
     return;
   }
-  HRGN region = CreateShellRegion(frame.right, frame.bottom, shell_alpha_);
+  // Let Flutter blend the card corners, without the console's tapered base.
+  const int diameter = MulDiv(shell_alpha_ ? 28 : 36, frame.right, 328);
+  HRGN region = compact_
+      ? CreateRoundRectRgn(0, 0, frame.right + 1, frame.bottom + 1, diameter, diameter)
+      : CreateShellRegion(frame.right, frame.bottom, shell_alpha_);
   if (!region) return;
   // Cache the size before SetWindowRgn, which can re-enter WM_SIZE.
   region_size_ = {frame.right, frame.bottom};

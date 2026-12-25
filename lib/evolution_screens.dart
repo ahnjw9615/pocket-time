@@ -150,7 +150,7 @@ extension _EvolutionScreens on _ConsoleState {
                       label('통신 없이 표시된 도구 1개만 사용해.', color: muted, size: 12)
                     else if (route.beauty != null)
                       label(
-                        '지도에 물방울이 있는 곳에서 5분마다 아름다움 +1',
+                        '물방울 표시 지역에서 탐험 5분마다 아름다움 +1',
                         color: muted,
                         size: 12,
                       )
@@ -171,7 +171,7 @@ extension _EvolutionScreens on _ConsoleState {
                     else if (route.friendship != null)
                       label('파티에서 함께 탐험하면 친밀도가 올라.', color: muted, size: 12)
                     else if (route.area != null)
-                      label('홈에서 탐험 지역을 바꿀 수 있어.', color: muted, size: 12)
+                      label('해당 지역을 탐험하고 이동하기 전에 진화해.', color: muted, size: 12)
                     else if (item != null)
                       label('진화를 확정하면 도구 1개를 사용해.', color: muted, size: 12)
                     else

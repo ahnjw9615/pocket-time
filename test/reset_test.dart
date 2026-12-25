@@ -20,7 +20,8 @@ void main() {
       ..points = 415
       ..tickets = 9
       ..sessions = 5
-      ..focusing = true
+      ..startExploration()
+      ..pauseExploration()
       ..encounter();
     game.badges[2] = 3;
     game.box.add(Member(6, true, 10, List.filled(6, 8)));
@@ -85,7 +86,8 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(PocketTime(lib, restarted));
       await tester.pumpAndSettle();
-      expect(find.text('집중 시작'), findsOneWidget);
+      expect(find.text('탐험 시작'), findsOneWidget);
+      expect(restarted.exploring, isFalse);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

@@ -124,7 +124,12 @@ void main() {
     final m = mon(1, 6), g = Game(0)..party.add(m);
     final stored = mon(7);
     g.box.add(stored);
-    g.tick(28800);
+    g.adjustFocus(95);
+    for (int i = 1; i <= 4; i++) {
+      g.startExploration();
+      g.tick(i * 7200);
+      g.acknowledgeExploration();
+    }
     expect(m.level, 13);
     expect(ids(m), [33, 45, 73, 22]);
     expect(m.moves.hasNew, isTrue);

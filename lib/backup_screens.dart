@@ -117,7 +117,7 @@ extension _BackupScreens on _ConsoleState {
               ),
               gap(5),
               label(
-                '${digits(data.points)}pt  ·  조우권 ${data.tickets}장  ·  집중 ${data.totalMinutes}분',
+                '${digits(data.points)}pt  ·  조우권 ${data.tickets}장  ·  탐험 ${data.totalMinutes}분',
                 size: 12,
                 color: muted,
               ),

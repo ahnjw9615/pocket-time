@@ -16,6 +16,8 @@ typedef PartnerLook = ({
   int form,
   bool shiny,
   bool exploring,
+  bool finished,
+  int? remaining,
   Uint8List? custom,
 });
 
@@ -48,6 +50,7 @@ class DesktopPartner {
   bool visible = true, pinned = false;
   (int, int)? position;
   bool? _reduced;
+  bool _walking = false, hovering = false;
   PartnerLook? _look;
   int _revision = 0;
   bool _disposed = false;
@@ -56,6 +59,7 @@ class DesktopPartner {
     required ValueChanged<bool> window,
     required ValueChanged<String> action,
     required VoidCallback onSaveError,
+    required VoidCallback onHover,
   }) {
     channel.setMethodCallHandler((call) async {
       switch (call.method) {
@@ -63,6 +67,9 @@ class DesktopPartner {
           window(call.arguments as bool);
         case 'action':
           action(call.arguments as String);
+        case 'hover':
+          hovering = call.arguments as bool;
+          onHover();
         case 'position':
           final point = call.arguments as List;
           position = (point[0] as int, point[1] as int);
@@ -110,6 +117,7 @@ class DesktopPartner {
       channel.invokeMethod<void>('configure', {
         ..._options(includePosition: initial),
         'reduced': _reduced ?? false,
+        'walking': _walking,
         'reset': reset,
       }),
     );
@@ -119,7 +127,16 @@ class DesktopPartner {
     if (_reduced != reduced) {
       final initial = _reduced == null;
       _reduced = reduced;
+      _walking = game.exploring;
       _configure(initial: initial);
+    }
+    syncPartner(game);
+  }
+
+  void syncPartner(Game game) {
+    if (_walking != game.exploring) {
+      _walking = game.exploring;
+      _configure();
     }
     final partner = game.party.firstOrNull;
     final PartnerLook? next = partner == null
@@ -129,6 +146,8 @@ class DesktopPartner {
             form: library.variant(partner.id),
             shiny: partner.shiny,
             exploring: game.exploring,
+            finished: game.hasResult,
+            remaining: hovering && game.exploring ? game.focus : null,
             custom: library
                 .image(partner.id, Pose.select(shiny: partner.shiny))
                 ?.$2,
@@ -185,7 +204,7 @@ Future<Uint8List> renderPartner(PartnerLook look) async {
     Offset.zero & size,
     Alignment.bottomCenter.inscribe(
       fitted.destination,
-      const Rect.fromLTWH(12, 3, 88, 88),
+      Rect.fromLTWH(12, look.finished ? 30 : 3, 88, 88),
     ),
     Paint()..filterQuality = FilterQuality.none,
   );
@@ -209,7 +228,20 @@ Future<Uint8List> renderPartner(PartnerLook look) async {
     );
     canvas.drawPath(star, Paint()..color = const Color(0xffffdf58));
   }
-  if (look.exploring) {
+  if (look.finished) {
+    const center = Offset(56, 14);
+    canvas.drawCircle(center, 14, Paint()..color = const Color(0xff29243e));
+    canvas.drawCircle(center, 12, Paint()..color = const Color(0xffffdf48));
+    final ink = Paint()..color = const Color(0xff29243e);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(54, 6, 4, 10),
+        const Radius.circular(2),
+      ),
+      ink,
+    );
+    canvas.drawCircle(const Offset(56, 20), 2.2, ink);
+  } else if (look.exploring) {
     final pill = RRect.fromRectAndRadius(
       const Rect.fromLTWH(14, 94, 84, 24),
       const Radius.circular(12),
@@ -228,7 +260,7 @@ Future<Uint8List> renderPartner(PartnerLook look) async {
     );
     final label = TextPainter(
       text: TextSpan(
-        text: '탐험 중…',
+        text: look.remaining == null ? '탐험 중…' : clockText(look.remaining!),
         style: TextStyle(
           color: const Color(0xfff1f2ff),
           fontSize: 12,

@@ -102,6 +102,10 @@ extension _ExplorationScreens on _ConsoleState {
           '탐험 지역',
           Row(
             children: [
+              const Icon(Icons.timer_outlined, size: 14, color: mint),
+              gap(4),
+              label(clockText(g.focus), color: mint, size: 12),
+              gap(12),
               label('배지 ${g.badges[g.region]} / 8', color: gold, size: 12),
               gap(10),
               button('돌아가기', back, height: 29),
@@ -192,14 +196,7 @@ extension _ExplorationScreens on _ConsoleState {
         Row(
           children: [
             Expanded(
-              child: button(
-                g.exploring ? '탐험 일시 정지' : '탐험 재개',
-                () => act(() {
-                  g.exploring = !g.exploring;
-                  if (!g.exploring) g.focusing = false;
-                }),
-                height: 33,
-              ),
+              child: button(explorationAction, beginExploration, height: 33),
             ),
             gap(7),
             if (g.enemy == null) ...[

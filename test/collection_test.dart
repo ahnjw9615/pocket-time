@@ -96,36 +96,34 @@ void main() {
     },
   );
 
-  test(
-    'Focus minutes, finish date and streak survive pause and offline time',
-    () {
-      final start =
-          DateTime(2026, 12, 20, 23, 50).millisecondsSinceEpoch ~/ 1000;
-      final g = Game(start)
-        ..start(0, 0)
-        ..adjustFocus(-100)
-        ..focusing = true;
-      g.adjustFocus(5);
-      expect(g.focusMinutes, 5);
-      g.tick(start + 120);
-      g.focusing = false;
-      g.adjustFocus(10);
-      expect(g.focus, 180);
-      g.focusing = true;
-      g.tick(start + 86400);
-      expect(g.focusDays, {Game.dayNumber(start): 5});
-      expect(g.totalMinutes, 5);
-      expect(g.points, 975);
-      g.focusing = true;
-      g.tick(start + 86700);
-      final restored = Game.read(g.encode());
-      expect(restored.streak, 2);
-      expect(restored.totalMinutes, 10);
-      restored.adjustFocus(150);
-      expect(restored.focusMinutes, 120);
-      expect(restored.focus, 7200);
-    },
-  );
+  test('Exploration minutes, finish date and streak survive pause and offline time', () {
+    final start = DateTime(2026, 12, 20, 23, 50).millisecondsSinceEpoch ~/ 1000;
+    final g = Game(start)
+      ..start(0, 0)
+      ..adjustFocus(-100)
+      ..startExploration();
+    g.adjustFocus(5);
+    expect(g.focusMinutes, 5);
+    g.tick(start + 120);
+    g.pauseExploration();
+    g.adjustFocus(10);
+    expect(g.focus, 180);
+    g.startExploration();
+    g.tick(start + 86400);
+    expect(g.focusDays, {Game.dayNumber(start): 5});
+    expect(g.totalMinutes, 5);
+    expect(g.points, 25);
+    g.acknowledgeExploration();
+    g.startExploration();
+    g.tick(start + 86700);
+    final restored = Game.read(g.encode());
+    expect(restored.streak, 2);
+    expect(restored.totalMinutes, 10);
+    restored.acknowledgeExploration();
+    restored.adjustFocus(150);
+    expect(restored.focusMinutes, 120);
+    expect(restored.focus, 7200);
+  });
   test('Legacy save retains total minutes without fabricating a graph', () {
     final g = Game(0)..sessions = 3;
     final old = jsonDecode(g.encode()) as Map<String, dynamic>;

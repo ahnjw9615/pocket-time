@@ -591,9 +591,11 @@ extension _Screens on _ConsoleState {
             child: label(
               '조우권  ${g.tickets} / 20${g.tickets == 20
                   ? ""
-                  : !g.exploring
-                  ? "   ·   탐험 정지"
-                  : "   ·   다음 ${clockText(1200 - g.ticketTime)}"}',
+                  : g.exploring
+                  ? "   ·   다음 ${clockText(1200 - g.ticketTime)}"
+                  : g.exploration == ExplorationState.paused
+                  ? "   ·   탐험 일시 정지"
+                  : "   ·   탐험 20분마다 1장"}',
               size: 12,
               color: muted,
             ),

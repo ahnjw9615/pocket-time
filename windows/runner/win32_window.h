@@ -71,6 +71,8 @@ class Win32Window {
   // Called when Destroy is called.
   virtual void OnDestroy();
 
+  void SetCompact(int width, int height);
+
  private:
   friend class WindowClassRegistrar;
 
@@ -94,6 +96,8 @@ class Win32Window {
 
   // SetWindowRgn may synchronously trigger another size notification.
   SIZE region_size_{};
+  RECT console_frame_{};
+  bool compact_ = false;
   bool shell_alpha_ = false;
   bool quit_on_close_ = false;
 

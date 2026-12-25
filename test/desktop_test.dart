@@ -14,6 +14,8 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const channel = DesktopPartner.channel;
+  const window = MethodChannel('pocket_time/window');
+  late List<MethodCall> windowCalls;
   late Library lib;
   late Game game;
   late List<MethodCall> calls;
@@ -22,6 +24,11 @@ void main() {
     lib = Library(sqlite3.openInMemory());
     game = Game(nowSeconds())..start(1, 2);
     calls = [];
+    windowCalls = [];
+    messenger.setMockMethodCallHandler(window, (call) async {
+      windowCalls.add(call);
+      return null;
+    });
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
       return null;
@@ -30,6 +37,7 @@ void main() {
 
   tearDown(() {
     messenger.setMockMethodCallHandler(channel, null);
+    messenger.setMockMethodCallHandler(window, null);
     lib.db.dispose();
   });
 
@@ -47,33 +55,136 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Hiding and reopening repeatedly uses one clock and one image', (
-    tester,
-  ) async {
-    await open(tester);
-    await native('window', false);
-    game.last = nowSeconds() - 1200;
-    game.pointTime = game.ticketTime = 0;
-    game.focusing = true;
-    game.focus = 60;
-    final xp = game.party.first.xp;
-    final start = game.last;
-    await tester.pump(const Duration(seconds: 1));
-    expect(game.sessions, 1);
-    for (int i = 0; i < 3; i++) {
-      await native('window', true);
+  testWidgets(
+    'Start hides, hover reads the clock, reopening stays locked until pause',
+    (tester) async {
+      final looks = <PartnerLook>[];
+      final desktop = DesktopPartner(
+        lib,
+        render: (look) async {
+          looks.add(look);
+          return Uint8List.fromList([look.id]);
+        },
+      );
+      game.last = nowSeconds() + 60;
+      await tester.pumpWidget(PocketTime(lib, game, desktop: desktop));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('탐험 시작'));
+      await tester.pumpAndSettle();
+      expect(windowCalls.map((c) => c.method), ['close', 'compact']);
+      expect(windowCalls.last.arguments, [328, 392]);
+      expect(Game.read(lib.saved!).exploring, isTrue);
       await native('window', false);
-    }
-    await native('window', true);
-    await tester.pumpAndSettle();
-    final saved = Game.read(lib.saved!);
-    expect(saved.sessions, 1);
-    expect(saved.points, 40 + 75);
-    expect(saved.tickets, 1);
-    expect(saved.party.first.xp - xp, (saved.last - start) * 3);
-    expect(calls.map((c) => c.method), ['configure', 'image']);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      await native('hover', true);
+      expect(looks.last.remaining, 1500);
+      game.last = nowSeconds() - 3;
+      await tester.pump(const Duration(seconds: 1));
+      expect(looks.last.remaining, game.focus);
+      await native('hover', false);
+      expect(looks.last.remaining, isNull);
+      await native('window', true);
+      await tester.pumpAndSettle();
+      expect(find.text('상점'), findsNothing);
+      await tester.tap(find.text('계속 탐험'));
+      await tester.pumpAndSettle();
+      expect(game.exploring, isTrue);
+      expect(windowCalls.last.method, 'close');
+      await native('window', false);
+      await native('window', true);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('일시 정지하고 열기'));
+      await tester.pumpAndSettle();
+      expect(windowCalls.last.arguments, [0, 0]);
+      expect(Game.read(lib.saved!).exploration, ExplorationState.paused);
+      expect(find.text('상점'), findsOneWidget);
+      await tester.tap(find.text('탐험 재개'));
+      await tester.pumpAndSettle();
+      expect(windowCalls.where((c) => c.method == 'close'), hasLength(3));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'Result survives restart, failed write and retry without paying twice',
+    (tester) async {
+      final now = nowSeconds();
+      game = Game(now - 1900)
+        ..start(1, 2)
+        ..startExploration();
+      await open(tester);
+      expect(game.points, 125);
+      expect(Game.read(lib.saved!).hasResult, isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+      game = Game.read(lib.saved!);
+      await open(tester);
+      expect(find.text('+4,500'), findsOneWidget);
+      expect(find.text('+125pt'), findsOneWidget);
+      expect(find.text('+1장'), findsOneWidget);
+      expect(find.text('+2'), findsOneWidget);
+      lib.db.execute('PRAGMA query_only = ON');
+      await tester.tap(find.text('결과 확인'));
+      await tester.pumpAndSettle();
+      expect(find.text('결과 확인'), findsOneWidget);
+      expect(find.textContaining('저장 실패'), findsOneWidget);
+      lib.db.execute('PRAGMA query_only = OFF');
+      await tester.tap(find.text('결과 확인'));
+      await tester.pumpAndSettle();
+      final restored = Game.read(lib.saved!);
+      expect(
+        (
+          restored.points,
+          restored.tickets,
+          restored.sessions,
+          restored.hasResult,
+        ),
+        (125, 1, 1, false),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'Hidden timer settles once and marks the result without showing a window',
+    (tester) async {
+      game.startExploration();
+      await open(tester);
+      await native('window', false);
+      game.last = nowSeconds() - 1200;
+      game.pointTime = game.ticketTime = 0;
+      game.focus = 60;
+      final xp = game.party.first.xp;
+      await tester.pump(const Duration(seconds: 1));
+      expect(game.sessions, 1);
+      expect(Game.read(lib.saved!).exploring, isFalse);
+      expect(calls.map((c) => c.method), [
+        'configure',
+        'image',
+        'configure',
+        'image',
+      ]);
+      expect(calls[2].arguments, containsPair('walking', false));
+      for (int i = 0; i < 3; i++) {
+        await native('window', true);
+        await native('window', false);
+      }
+      await native('window', true);
+      await tester.pumpAndSettle();
+      final saved = Game.read(lib.saved!);
+      expect(saved.sessions, 1);
+      expect(saved.points, 75);
+      expect((saved.tickets, saved.ticketTime), (0, 60));
+      expect(saved.party.first.xp - xp, 60 * 3);
+      expect(calls.map((c) => c.method), [
+        'configure',
+        'image',
+        'configure',
+        'image',
+      ]);
+      expect(find.text('탐험 완료!'), findsOneWidget);
+      expect(find.text('결과 확인'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets(
     'Tray and settings share pin, visibility, position and explicit quit',
@@ -140,6 +251,7 @@ void main() {
       );
       addTearDown(desktop.dispose);
       void sync() => desktop.sync(game, reduced: false);
+      game.startExploration();
       sync();
       game.tick(game.last + 300);
       sync();
@@ -158,7 +270,7 @@ void main() {
       lib.keys.add((6, Pose.shiny));
       sync();
       expect(snapshots.last.custom, [3]);
-      game.exploring = false;
+      game.pauseExploration();
       sync();
       expect(snapshots.last.exploring, isFalse);
       pending.last.complete(Uint8List.fromList([7]));
@@ -170,26 +282,45 @@ void main() {
         item.complete(Uint8List.fromList([4]));
       }
       await Future<void>.delayed(Duration.zero);
-      expect(calls.map((c) => c.method), ['configure', 'image', 'image']);
+      expect(calls.map((c) => c.method), [
+        'configure',
+        'configure',
+        'image',
+        'image',
+      ]);
       expect(calls.last.arguments, isNull);
     },
   );
 
   test('Rendered surface has transparent margins and only labels active exploration', () async {
-    Future<Uint8List> frame(bool exploring) => renderPartner((
+    Future<Uint8List> frame(
+      bool exploring, {
+      bool finished = false,
+      int? remaining,
+    }) => renderPartner((
       id: 158,
       form: 0,
       shiny: false,
       exploring: exploring,
+      finished: finished,
+      remaining: remaining,
       custom: null,
     ));
     final walking = await frame(true);
     final paused = await frame(false);
+    final finished = await frame(false, finished: true);
+    final hovered = await frame(true, remaining: 134);
+    expect(
+      hovered.skip(224 * 186 * 4),
+      isNot(orderedEquals(walking.skip(224 * 186 * 4))),
+    );
     expect(walking, hasLength(224 * 240 * 4));
     int alpha(Uint8List pixels, int x, int y) => pixels[4 * (y * 224 + x) + 3];
     expect(alpha(walking, 0, 0), 0);
     expect(alpha(walking, 112, 212), greaterThan(200));
     expect(alpha(paused, 112, 212), 0);
+    expect(alpha(finished, 112, 28), 255);
+    expect(alpha(paused, 112, 3), 0);
     expect(paused.take(224 * 182 * 4).where((a) => a > 0), isNotEmpty);
     expect(paused.skip(224 * 186 * 4).every((a) => a == 0), isTrue);
   });

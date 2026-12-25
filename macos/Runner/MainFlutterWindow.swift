@@ -7,6 +7,7 @@ class MainFlutterWindow: NSWindow {
   private var resizeFrame = NSRect.zero
   private var resizeStart = NSPoint.zero
   private var desktop: DesktopPartner?
+  private var consoleFrame: NSRect?
 
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { true }
@@ -62,6 +63,25 @@ class MainFlutterWindow: NSWindow {
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self = self else { result(nil); return }
       switch call.method {
+      case "compact":
+        guard let data = (call.arguments as? FlutterStandardTypedData)?.data,
+              data.count == 8 else {
+          result(FlutterError(code: "size", message: "Expected window dimensions", details: nil))
+          return
+        }
+        var dimensions = [Int32](repeating: 0, count: 2)
+        _ = dimensions.withUnsafeMutableBytes { data.copyBytes(to: $0) }
+        if dimensions[0] > 0 && dimensions[1] > 0 {
+          if self.consoleFrame == nil { self.consoleFrame = self.frame }
+          let w = CGFloat(dimensions[0]), h = CGFloat(dimensions[1])
+          let card = NSRect(x: self.frame.midX - w / 2, y: self.frame.midY - h / 2,
+                            width: w, height: h)
+          self.setFrame(self.constrainFrameRect(card, to: self.screen), display: true)
+        } else if let frame = self.consoleFrame {
+          self.setFrame(frame, display: true)
+          self.consoleFrame = nil
+        }
+        self.invalidateShadow()
       case "drag":
         if let event = self.mouseDownEvent, NSEvent.pressedMouseButtons & 1 != 0 {
           self.mouseDownEvent = nil

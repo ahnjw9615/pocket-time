@@ -211,6 +211,35 @@ class Member {
   }
 }
 
+enum ExplorationState { ready, running, paused, completed }
+
+/// Only gains credited by the clock belong here. Spending points, swapping
+/// partners or earning battle XP during a break must not change the receipt.
+class ExplorationRewards {
+  int partnerXp = 0, points = 0, tickets = 0, friendship = 0;
+  final bool partial;
+  ExplorationRewards({this.partial = false});
+
+  ExplorationRewards.read(Map<String, dynamic> data)
+    : partnerXp = data['xp'] as int,
+      points = data['points'] as int,
+      tickets = data['tickets'] as int,
+      friendship = data['friendship'] as int,
+      partial = data['partial'] as bool {
+    if (partnerXp < 0 || points < 0 || tickets < 0 || friendship < 0) {
+      throw const FormatException('잘못된 탐험 보상');
+    }
+  }
+
+  Map<String, dynamic> toJson() => {
+    'xp': partnerXp,
+    'points': points,
+    'tickets': tickets,
+    'friendship': friendship,
+    'partial': partial,
+  };
+}
+
 class Game {
   Game(this.last, {Random? random}) : rng = random ?? Random();
   final Random rng;
@@ -246,22 +275,42 @@ class Game {
     return count;
   }
 
-  void resetFocus() {
+  ExplorationState exploration = ExplorationState.ready;
+  ExplorationRewards rewards = ExplorationRewards();
+  bool exploredHere = false;
+  bool get exploring => exploration == ExplorationState.running;
+  bool get hasResult => exploration == ExplorationState.completed;
+  bool get canSetDuration => exploration == ExplorationState.ready;
+  int get completionBonus => focusMinutes * 3;
+
+  void startExploration() {
+    if (playing && !hasResult) exploration = ExplorationState.running;
+  }
+
+  void pauseExploration() {
+    if (exploring) exploration = ExplorationState.paused;
+  }
+
+  void resetExploration() {
+    if (hasResult) return;
+    rewards = ExplorationRewards();
     focus = focusMinutes * 60;
-    focusing = false;
+    exploration = ExplorationState.ready;
+  }
+
+  void acknowledgeExploration() {
+    if (!hasResult) return;
+    exploration = ExplorationState.ready;
+    rewards = ExplorationRewards();
   }
 
   void adjustFocus(int delta) {
-    if (focusing || focus != focusMinutes * 60) return;
+    if (!canSetDuration) return;
     focusMinutes = (focusMinutes + delta).clamp(5, 120);
-    resetFocus();
+    resetExploration();
   }
 
-  bool exploring = true,
-      focusing = false,
-      free = true,
-      gym = false,
-      special = false;
+  bool free = true, gym = false, special = false;
   String message = '';
   List<int> badges = [0, 0, 0, 0], balls = [5, 0, 0];
   List<Member> party = [], box = [];
@@ -316,12 +365,18 @@ class Game {
     register(m, owned: true);
   }
 
-  void tick(int now) {
+  /// Advance wall time for cooldowns, but credit at most the current timer.
+  /// Returns true only on the tick that completes an exploration.
+  bool tick(int now) {
     final previous = last;
-    final seconds = (now - last).clamp(0, 28800);
-    if (now <= last) return;
+    if (now <= last) return false;
     last = now;
-    if (!playing || !exploring) return;
+    if (!playing || !exploring) return false;
+    final seconds = min(now - previous, focus);
+    exploredHere = true;
+    final previousPoints = points, previousTickets = tickets;
+    final partner = party.first;
+    final previousXp = partner.xp, previousFriendship = partner.friendship;
     pointTime += seconds;
     points += 10 * (pointTime ~/ 300);
     pointTime %= 300;
@@ -336,17 +391,21 @@ class Game {
         m.beautySeconds = min(255 * 300, m.beautySeconds + seconds);
       }
     }
-    if (focusing) {
-      focus -= seconds;
-      if (focus <= 0) {
-        sessions++;
-        totalMinutes += focusMinutes;
-        final day = dayNumber(previous + seconds + focus);
-        focusDays[day] = (focusDays[day] ?? 0) + focusMinutes;
-        points += focusMinutes * 3;
-        resetFocus();
-      }
-    }
+    rewards.partnerXp += partner.xp - previousXp;
+    rewards.friendship += partner.friendship - previousFriendship;
+    rewards.tickets += tickets - previousTickets;
+    rewards.points += points - previousPoints;
+    focus -= seconds;
+    if (focus > 0) return false;
+    sessions++;
+    totalMinutes += focusMinutes;
+    final day = dayNumber(previous + seconds);
+    focusDays[day] = (focusDays[day] ?? 0) + focusMinutes;
+    points += completionBonus;
+    rewards.points += completionBonus;
+    focus = focusMinutes * 60;
+    exploration = ExplorationState.completed;
+    return true;
   }
 
   void heal() {
@@ -543,7 +602,12 @@ class Game {
       'focusDays': focusDays.map((k, v) => MapEntry('$k', v)),
       'active': active,
       'exploring': exploring,
-      'focusing': focusing,
+      // Older v7 readers require both flags. Only one clock runs now.
+      'focusing': exploring,
+      if (exploration == ExplorationState.paused) 'paused': true,
+      if (exploredHere) 'exploredHere': true,
+      if (hasResult) 'pendingResult': true,
+      if (exploration != ExplorationState.ready) 'explorationRewards': rewards,
       'free': free,
       'gym': gym,
       'special': special,
@@ -587,8 +651,6 @@ class Game {
       ..focusMinutes = m['focusMinutes'] ?? 25
       ..totalMinutes = m['totalMinutes'] ?? (m['sessions'] as int) * 25
       ..active = m['active']
-      ..exploring = m['exploring']
-      ..focusing = m['focusing']
       ..free = m['free']
       ..gym = m['gym']
       ..special = m['special']
@@ -603,6 +665,33 @@ class Game {
       ..seenShiny.addAll(ints('seenShiny'))
       ..caughtShiny.addAll(ints('caughtShiny'))
       ..completed.addAll(ints('completed'));
+    // A legacy automatic expedition without an active timer must stay idle.
+    final wasExploring = m['exploring'] as bool;
+    final wasFocusing = m['focusing'] as bool;
+    g.exploredHere = m['exploredHere'] as bool? ?? false;
+    final pending = m['pendingResult'] as bool? ?? false;
+    if (pending) {
+      if (!g.playing ||
+          wasExploring ||
+          wasFocusing ||
+          m['paused'] == true ||
+          g.focus != g.focusMinutes * 60 ||
+          m['explorationRewards'] == null) {
+        throw const FormatException('잘못된 탐험 결과');
+      }
+      g.exploration = ExplorationState.completed;
+    } else if (wasExploring && wasFocusing) {
+      g.startExploration();
+    } else if ((m['paused'] as bool? ?? false) ||
+        g.focus < g.focusMinutes * 60) {
+      g.exploration = ExplorationState.paused;
+    }
+    if (g.exploration != ExplorationState.ready) {
+      final data = m['explorationRewards'];
+      g.rewards = data == null
+          ? ExplorationRewards(partial: g.focus < g.focusMinutes * 60)
+          : ExplorationRewards.read(data);
+    }
     if (version >= 6) {
       for (final e in (m['machines'] as Map).entries) {
         final move = int.parse(e.key);

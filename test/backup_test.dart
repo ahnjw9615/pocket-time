@@ -82,6 +82,25 @@ void main() {
     expect(reopened.image(158, Pose.front)!.$2, replacement);
   });
 
+  test('Restore preserves running and paused timers without crediting archive time', () async {
+    game.startExploration();
+    game.tick(1600);
+    final active = await GameBackup.decode(lib.backupBytes(game));
+    game.pauseExploration();
+    final paused = await GameBackup.decode(lib.backupBytes(game));
+    final idle = lib.restore(paused, game, 20000)..tick(40000);
+    expect(idle.exploration, ExplorationState.paused);
+    expect((idle.focus, idle.ticketTime, idle.points), (900, 600, 145));
+    final running = lib.restore(active, idle, 50000);
+    expect(running.exploring, isTrue);
+    expect(
+      (running.focus, running.ticketTime, running.points),
+      (900, 600, 145),
+    );
+    running.tick(60000);
+    expect((running.sessions, running.tickets, running.points), (1, 1, 250));
+  });
+
   test('Every gym roster and pending battle can be backed up', () async {
     for (final gym in gyms) {
       game = Game(100, random: Random(gym.id))
@@ -192,7 +211,7 @@ void main() {
       await tap('복원 직전으로');
       await tap('이 기록으로 복원');
       expect(Game.read(lib.saved!).points, 400);
-      expect(find.text('집중 시작'), findsOneWidget);
+      expect(find.text('탐험 시작'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },

@@ -74,7 +74,10 @@ class Evolution {
     if (area != null)
       (
         text: '신오 · ${habitats[3][area!].name} 탐험',
-        met: game.exploring && game.region == 3 && game.area == area,
+        met:
+            (game.exploring || game.exploredHere) &&
+            game.region == 3 &&
+            game.area == area,
       ),
     if (item != null)
       (text: '${evolutionItems[item]!.name} ×1', met: game.stock(item!) > 0),

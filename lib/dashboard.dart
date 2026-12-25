@@ -89,7 +89,7 @@ extension _Dashboard on _ConsoleState {
                   Icons.timer_rounded,
                   const Color(0xffffb7a6),
                   g.sessions,
-                  '집중 횟수',
+                  '탐험 횟수',
                   '회',
                 ),
                 (
@@ -103,7 +103,7 @@ extension _Dashboard on _ConsoleState {
                   Icons.local_fire_department_rounded,
                   gold,
                   g.streak,
-                  '연속 집중',
+                  '연속 탐험',
                   '일',
                 ),
               ])
@@ -145,8 +145,13 @@ extension _Dashboard on _ConsoleState {
     );
   }
 
-  Widget focusPanel() {
-    final ready = !g.focusing && g.focus == g.focusMinutes * 60;
+  Widget explorationPanel() {
+    final (status, hue) = switch (g.exploration) {
+      ExplorationState.ready => ('휴식 중', muted),
+      ExplorationState.running => ('탐험 중', const Color(0xff87efb3)),
+      ExplorationState.paused => ('일시 정지 중', mint),
+      ExplorationState.completed => ('탐험 완료', gold),
+    };
     Widget step(int diff) => Expanded(
       child: click(
         Container(
@@ -158,7 +163,9 @@ extension _Dashboard on _ConsoleState {
           ),
           child: label(diff > 0 ? '+$diff' : '$diff', size: 12),
         ),
-        ready && g.focusMinutes + diff >= 5 && g.focusMinutes + diff <= 120
+        g.canSetDuration &&
+                g.focusMinutes + diff >= 5 &&
+                g.focusMinutes + diff <= 120
             ? () => act(() => g.adjustFocus(diff))
             : null,
       ),
@@ -168,18 +175,11 @@ extension _Dashboard on _ConsoleState {
         children: [
           Row(
             children: [
-              const Icon(Icons.timer_outlined, size: 17, color: Colors.white),
+              const Icon(Icons.explore_outlined, size: 17, color: Colors.white),
               gap(5),
-              label('집중 모드'),
+              label('탐험 타이머'),
               const Spacer(),
-              badge(
-                g.focusing
-                    ? '집중 중'
-                    : ready
-                    ? '대기 중'
-                    : '일시 정지 중',
-                textColor: g.focusing ? red : muted,
-              ),
+              badge(status, textColor: hue),
             ],
           ),
           Expanded(
@@ -222,7 +222,7 @@ extension _Dashboard on _ConsoleState {
                         children: [
                           label('${g.focusMinutes}분', size: 14),
                           label(
-                            '완료 +${g.focusMinutes * 3} pt',
+                            '완료 보너스 +${g.completionBonus}pt',
                             color: gold,
                             size: 11,
                           ),
@@ -252,17 +252,17 @@ extension _Dashboard on _ConsoleState {
                                 size: 20,
                               ),
                             ),
-                            () => act(g.resetFocus),
-                            tip: '타이머 초기화',
+                            g.canSetDuration
+                                ? null
+                                : () => act(g.resetExploration),
+                            tip: '탐험 타이머 초기화',
                           ),
                           gap(4),
                           Expanded(
                             child: button(
-                              g.focusing ? '일시 정지' : '집중 시작',
-                              toggleFocus,
-                              icon: g.focusing
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
+                              explorationAction,
+                              beginExploration,
+                              icon: Icons.play_arrow_rounded,
                               height: 35,
                               primary: true,
                               accent: const Color(0xffdd4c5a),
@@ -289,11 +289,17 @@ extension _Dashboard on _ConsoleState {
       children: [
         summary(),
         gap(8),
-        Expanded(child: focusPanel()),
+        Expanded(child: explorationPanel()),
         gap(7),
         Row(
           children: [
-            label(g.exploring ? '탐험 중…' : '탐험 정지', color: mint, size: 11),
+            label(
+              g.exploring || g.pointTime > 0
+                  ? '다음 10pt  ${clockText(300 - g.pointTime)}'
+                  : '탐험 5분마다 +10pt',
+              color: mint,
+              size: 11,
+            ),
             const Spacer(),
             label(
               g.tickets == 20

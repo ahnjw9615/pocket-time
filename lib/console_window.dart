@@ -6,6 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import 'ui.dart';
 
 const _channel = MethodChannel('pocket_time/window');
+const explorationSize = Size(328, 392);
+
+void compactWindow(bool compact) {
+  final size = compact ? explorationSize : Size.zero;
+  _channel.invokeMethod<void>(
+    'compact',
+    Int32List.fromList([size.width.toInt(), size.height.toInt()]),
+  );
+}
 
 /// The artwork's screen and buttons use the original 460 x 690 coordinates.
 /// Crop the surrounding paper without moving their hit targets.
@@ -103,6 +112,10 @@ class WindowDragArea extends StatelessWidget {
 
 void closeGame(VoidCallback save) {
   save();
+  hideGame();
+}
+
+void hideGame() {
   _channel.invokeMethod<void>('close');
 }
 

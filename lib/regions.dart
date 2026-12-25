@@ -46,6 +46,7 @@ extension Exploration on Game {
         nextArea > badges[nextRegion]) {
       return false;
     }
+    if (region != nextRegion || area != nextArea) exploredHere = false;
     region = nextRegion;
     area = nextArea;
     return true;

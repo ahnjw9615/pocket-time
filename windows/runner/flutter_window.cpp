@@ -45,6 +45,13 @@ bool FlutterWindow::OnCreate() {
     HWND hwnd = GetHandle();
     if (method == "close") {
       PostMessage(hwnd, WM_CLOSE, 0, 0);
+    } else if (method == "compact") {
+      const auto* size = std::get_if<std::vector<int32_t>>(call.arguments());
+      if (!size || size->size() != 2) {
+        result->Error("size", "Expected window dimensions");
+        return;
+      }
+      SetCompact((*size)[0], (*size)[1]);
     } else if (method == "minimize") {
       ShowWindow(hwnd, SW_MINIMIZE);
     } else if (method == "drag") {

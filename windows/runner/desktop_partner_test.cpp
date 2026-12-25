@@ -183,6 +183,21 @@ class DesktopPartnerTest {
     Check(messenger.notifications.back() == "window", "visibility notification");
     options.clear();
     messenger.Call("configure", Value(options));
+    desktop.Step();
+    Check(desktop.phase_ == 0, "rest while not exploring");
+    options[Value("walking")] = Value(true);
+    messenger.Call("configure", Value(options));
+    Check(desktop.walking_, "walk during exploration");
+    SendMessage(pet, WM_MOUSEMOVE, 0, 0);
+    Check(desktop.hovering_ && messenger.notifications.back() == "hover",
+          "notify on hover");
+    GetWindowRect(pet, &rect);
+    messenger.Call("image", Value(rgba));
+    GetWindowRect(pet, &moved);
+    Check(EqualRect(&rect, &moved), "countdown refresh does not move partner");
+    SendMessage(pet, WM_MOUSELEAVE, 0, 0);
+    Check(!desktop.hovering_ && messenger.notifications.back() == "hover",
+          "notify on leave");
     CheckMonitorDrag(desktop);
     options[Value("x")] = Value(-1000000);
     options[Value("y")] = Value(-1000000);

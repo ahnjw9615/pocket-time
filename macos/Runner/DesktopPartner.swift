@@ -61,6 +61,8 @@ final class DesktopPartner: NSObject {
   private var phase = 0
   private var visible = true
   private var reduced = false
+  private var walking = false
+  private var hovering = false
   private(set) var pinned = false
   private(set) var ready = false
 
@@ -161,6 +163,7 @@ final class DesktopPartner: NSObject {
     pet.setContentSize(NSSize(width: (112 * scale).rounded(), height: (120 * scale).rounded()))
     visible = options["visible"] as? Bool ?? true
     reduced = options["reduced"] as? Bool ?? false
+    walking = options["walking"] as? Bool ?? false
     status.menu = makeMenu()
     layoutPartner()
   }
@@ -180,7 +183,7 @@ final class DesktopPartner: NSObject {
     }
     pixels = data
     view.image = NSImage(cgImage: image, size: view.frame.size)
-    layoutPartner()
+    if !pet.isVisible { layoutPartner() }
   }
 
   func rememberPosition() {
@@ -201,6 +204,10 @@ final class DesktopPartner: NSObject {
     phase = 0
     guard visible, pixels != nil, let main = NSScreen.screens.first else {
       pet.orderOut(nil)
+      if hovering {
+        hovering = false
+        channel.invokeMethod("hover", arguments: false)
+      }
       return
     }
     let origin = anchor ?? NSPoint(x: main.visibleFrame.maxX - pet.frame.width - 40,
@@ -228,7 +235,11 @@ final class DesktopPartner: NSObject {
       opaque = data[(y * 224 + x) * 4 + 3] != 0
     }
     if pet.ignoresMouseEvents == opaque { pet.ignoresMouseEvents = !opaque }
-    guard !pinned, !reduced, !inside else { return }
+    if hovering != opaque {
+      hovering = opaque
+      channel.invokeMethod("hover", arguments: opaque)
+    }
+    guard walking, !pinned, !reduced, !inside else { return }
     phase = (phase + 1) % 360
     if phase > 180 || phase % 2 != 0 { return }
     let dx = (26 * sin(CGFloat(phase) * .pi / 90)).rounded()

@@ -27,7 +27,7 @@ class DesktopPartner {
   void Menu();
   void Remember();
   void Layout(HMONITOR target = nullptr);
-  void Draw();
+  void Draw(bool keep_position = false);
   void Step();
   void Move(int dx, int dy);
   void Configure(const flutter::EncodableMap& options);
@@ -43,6 +43,8 @@ class DesktopPartner {
   bool visible_ = true;
   bool pinned_ = false;
   bool reduced_ = false;
+  bool walking_ = false;
+  bool hovering_ = false;
   bool dragging_ = false;
   bool menu_open_ = false;
   std::optional<POINT> anchor_;

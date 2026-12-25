@@ -149,7 +149,7 @@ void main() {
 
 ## 첫 30분
 
-각 스타팅으로 $trials번씩 첫 무료 조우를 시작한다. 첫 행동부터 몬스터볼을 던지고, 잡거나 기절하거나 5개를 다 쓰면 멈춘다. 전투가 남으면 도주한다. 첫 조우 이후 30분 동안 상점과 센터, 집중 타이머를 쓰지 않는다.
+각 스타팅으로 $trials번씩 첫 무료 조우를 시작한다. 첫 행동부터 몬스터볼을 던지고, 잡거나 기절하거나 5개를 다 쓰면 멈춘다. 전투가 남으면 도주한다. 첫 조우 이후 기본 25분 탐험을 한 번 시작하고 5분간 쉰다. 상점과 센터는 쓰지 않는다.
 
 | 지방 | 파트너 | 포획 성공 | 전멸 | 평균 투구 수 | 30분 후 평균 포인트 | 조우권 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |''');
@@ -171,8 +171,16 @@ void main() {
         if (game.party.length > 1) wins++;
         if (game.wiped) wipes++;
         throws += 5 - game.balls[0];
+        game.startExploration();
         game.tick(1800);
-        if (game.tickets != 1 || game.free) throw StateError('First ticket');
+        if (game.tickets != 1 ||
+            game.ticketTime != 300 ||
+            game.free ||
+            game.sessions != 1 ||
+            game.exploring ||
+            game.points != 125) {
+          throw StateError('Unexpected first exploration rewards');
+        }
         points += game.points;
       }
       final name = speciesName(boundaries[region] + choice * 3);

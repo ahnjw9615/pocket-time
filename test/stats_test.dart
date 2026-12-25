@@ -105,6 +105,7 @@ void main() {
     final g = Game(0)
       ..party.addAll([member(1), member(4)])
       ..box.add(member(7));
+    g.startExploration();
     g.tick(300);
     g.enemy = member(25);
     g.run();

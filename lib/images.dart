@@ -296,11 +296,11 @@ extension _Images on _ConsoleState {
             children: [
               label('파트너 조작', color: mint),
               gap(7),
-              label('클릭하면 게임이 열리고 우클릭하면 메뉴가 떠.', size: 12),
+              label('탐험 중에는 마우스를 올리면 남은 시간이 보여.', size: 12),
               gap(5),
               label('드래그로 옮길 수 있어. 고정하면 산책도 멈춰.', size: 12),
               gap(5),
-              label('창을 닫거나 파트너를 숨겨도 탐험은 계속돼.', size: 12),
+              label('클릭하면 탐험 상태나 결과를, 우클릭하면 메뉴를 봐.', size: 12),
               gap(5),
               label(
                 Platform.isMacOS
@@ -334,7 +334,7 @@ extension _Images on _ConsoleState {
             for (final (k, v) in [
               ('◀ ▶   /   ▲ ▼', '탭 이동  /  홈 · 도트 관리'),
               ('A  B', '배틀 화면 / 뒤로'),
-              ('SELECT  START', '설정 / 집중 타이머'),
+              ('SELECT  START', '설정 / 탐험 타이머'),
             ])
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -381,7 +381,7 @@ extension _Images on _ConsoleState {
             gap(4),
             label('포인트 · 조우권 · 볼 · 기술머신 · 모든 도구 · 배지', size: 12),
             gap(4),
-            label('탐험과 집중 기록 · 진행 중인 배틀과 재도전 기록', size: 13),
+            label('탐험 기록 · 진행 중인 배틀과 재도전 기록', size: 13),
             if (lib.hasRestorePoint)
               label('복원 직전의 임시 기록도 삭제돼.', size: 12, color: red),
           ],
