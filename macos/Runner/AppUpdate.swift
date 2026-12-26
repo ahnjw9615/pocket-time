@@ -118,7 +118,7 @@ final class AppUpdate: NSObject, SPUUserDriver, SPUUpdaterDelegate {
   func showDownloadDidStartExtractingUpdate() { report(100) }
   func showExtractionReceivedProgress(_ progress: Double) {}
 
-  func showReadyToInstallAndRelaunch(_ reply: @escaping (SPUUserUpdateChoice) -> Void) {
+  func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
     reply(approved && pending != nil ? .install : .dismiss)
   }
 
