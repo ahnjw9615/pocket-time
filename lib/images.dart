@@ -49,6 +49,7 @@ extension _Images on _ConsoleState {
   }
 
   Widget settings() {
+    if (page == 'updates' && updates != null) return updateSettings(updates!);
     if (page == 'language') return languageSettings();
     if (page == 'ai') return aiSettings();
     if (page == 'backup') return backupScreen();
@@ -190,6 +191,17 @@ extension _Images on _ConsoleState {
                   Expanded(
                     child: button(tr('조작 방법'), () => sub('help'), height: 34),
                   ),
+                  if (updates != null) ...[
+                    gap(),
+                    Expanded(
+                      child: button(
+                        tr('업데이트'),
+                        () => sub('updates'),
+                        height: 34,
+                        primary: updates?.release != null,
+                      ),
+                    ),
+                  ],
                   gap(),
                   Expanded(
                     child: button(

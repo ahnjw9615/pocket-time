@@ -45,6 +45,8 @@
 
 운영체제에 맞는 설치 파일을 받으세요. Flutter나 개발 도구는 필요 없어요.
 
+**개발 버전(v0.4.0)부터** 앱 시작 시와 이후 6시간마다 새 버전을 확인해요. [설정 → 업데이트](docs/PLAY.md#설치와-업데이트)에서 설치를 누르면 기록을 백업하고 업데이트 후 다시 열어요. 오프라인에서도 플레이할 수 있어요. 아래 v0.3.0에서는 새 버전을 한 번 직접 설치해야 해요.
+
 ### Windows x64
 
 1. [PocketTime-0.3.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe)를 내려받으세요.

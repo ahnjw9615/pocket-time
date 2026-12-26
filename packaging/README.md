@@ -2,6 +2,22 @@
 
 [v0.3.0 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0)에서 Windows x64 설치 파일과 macOS 유니버설 DMG를 제공한다. 버전은 `pubspec.yaml`에서 관리한다. 저장 형식은 버전 7, 내보내는 백업 형식은 버전 1이다. 아래 스크립트는 패키지를 만들고 검사한다. 릴리스 게시, 배포용 인증서 서명과 macOS 공증은 별도 단계다.
 
+## v0.4.0 이후 업데이트용 릴리스
+
+현재 배포본 v0.3.0은 앱 안에서 업데이트할 수 없다. 업데이터를 처음 포함하는 v0.4.0은 직접 설치하고 이후 버전부터 아래 방식으로 배포한다.
+
+1. `pubspec.yaml`의 버전과 빌드 번호를 모두 올린다. `lib/updates.dart`의 `appVersion`과 `appBuild`도 맞추고 `fvm flutter test test/updates_test.dart`로 확인한다.
+2. 같은 커밋에서 아래 절차로 Windows EXE와 macOS DMG를 만든다. 파일 이름과 버전을 확인하고 두 파일 모두 서명용 PC의 `dist/`에 둔다. 운영체제용 코드 서명 등 파일을 바꾸는 작업은 이 단계에서 끝낸다.
+3. 저장소 루트에서 Node.js 22 이상으로 `node packaging/updates.mjs sign`을 실행한다. 이 명령은 게시하지 않는다. `dist/PocketTime-update.json`에 버전, 빌드 번호, 두 파일 크기와 EXE의 SHA-256을 담아 Ed25519로 서명한다. `dist/appcast.xml`에는 [Sparkle](https://sparkle-project.org/documentation/publishing/)이 검증할 DMG 서명이 들어간다.
+4. GitHub Releases에서 `vX.Y.Z` 태그의 초안을 만들고 EXE, DMG, `PocketTime-update.json`, `appcast.xml` 네 파일을 함께 올린다. 릴리스 파일을 변경하면 다시 서명한다. 검증을 마친 뒤 최신 정식 릴리스로 공개한다. 커밋 또는 시험판만 올리면 업데이트 알림이 뜨지 않는다.
+5. 이전 업데이터 버전의 Windows 설치본과 Applications의 Mac 앱에서 **지금 확인 → 업데이트 후 재실행**으로 실제 버전, 백업, 데이터 보존을 확인한다. Windows 격리 검사에서는 일반 설치와 `/S /UPDATE`를 구분하고 실제 게임을 여는 대신 재실행 요청을 기록한다.
+
+### 서명 키 관리
+
+서명 PC의 사용자 홈 아래 `.pocket-time-signing/updates.pem`에 개인 키가 있다. 별도의 안전한 위치에 백업하고 저장소, 배포 파일, 로그에 넣지 않는다. 기존 설치본은 내장된 공개 키에 맞는 업데이트만 받으므로 다른 컴퓨터에서 서명하려면 기존 키가 필요하다.
+
+`node packaging/updates.mjs init`은 독립 배포판의 최초 키를 만들 때만 사용한다. 생성된 공개 키를 `lib/updates.dart`와 `macos/Runner/Info.plist`에 넣는다. 업데이트 서명과 Windows Authenticode, Apple Developer ID 서명 및 공증은 별개다.
+
 ## Windows x64
 
 Visual Studio C++ 데스크톱 도구와 [NSIS 3](https://nsis.sourceforge.io/Download)가 필요하다. 게임을 트레이에서 완전히 종료하고 프로젝트 루트에서 실행한다.

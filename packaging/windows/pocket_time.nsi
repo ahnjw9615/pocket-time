@@ -4,6 +4,8 @@ SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "x64.nsh"
+!include "FileFunc.nsh"
+Var Updating
 !define MUI_ICON "..\..\windows\runner\resources\app_icon.ico"
 !define MUI_UNICON "${MUI_ICON}"
 !define NAME "Pocket Time"
@@ -71,7 +73,48 @@ Function .onInit
   ${EndIf}
   SetShellVarContext current
   StrCpy $INSTDIR "${ROOT}"
+  ${GetParameters} $0
+  ${If} $0 == "/S /UPDATE"
+    StrCpy $Updating 1
+    !ifndef TESTROOT
+      ; The caller exits only after starting this verified installer.
+      ; Close each handle so we don't keep the single-instance mutex alive.
+      StrCpy $1 120
+      ${Do}
+        System::Call 'kernel32::OpenMutexW(i 0x00100000, i 0, w "Local\dev.h0ng95.PocketTime") p.r0'
+        ${If} $0 == 0
+          ${ExitDo}
+        ${EndIf}
+        System::Call 'kernel32::CloseHandle(p r0)'
+        Sleep 250
+        IntOp $1 $1 - 1
+      ${LoopWhile} $1 > 0
+    !endif
+  ${EndIf}
   !insertmacro checkRunning
+FunctionEnd
+
+Function LaunchUpdatedGame
+  StrCmp $Updating 1 0 done
+  IfFileExists "$INSTDIR\app\.pocket-time" 0 done
+  SetOutPath "$INSTDIR\app"
+  !ifdef TESTROOT
+    FileOpen $0 "${TESTROOT}\restarted" w
+    FileWrite $0 "${VERSION}"
+    FileClose $0
+  !else
+    Exec '"$INSTDIR\app\pocket_time.exe"'
+  !endif
+  done:
+FunctionEnd
+
+Function .onInstSuccess
+  Call LaunchUpdatedGame
+FunctionEnd
+
+Function .onInstFailed
+  ; After rollback the marker once again belongs to the previous build.
+  Call LaunchUpdatedGame
 FunctionEnd
 
 Function un.onInit

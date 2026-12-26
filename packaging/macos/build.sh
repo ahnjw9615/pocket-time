@@ -43,6 +43,11 @@ mv "$work/update.app" "$installed"
 cmp "$app/Contents/MacOS/pocket_time" "$installed/Contents/MacOS/pocket_time"
 cmp "$app/Contents/Frameworks/App.framework/App" "$installed/Contents/Frameworks/App.framework/App"
 plutil -lint "$installed/Contents/Info.plist"
+test -x "$installed/Contents/Frameworks/Sparkle.framework/Sparkle"
+test -d "$installed/Contents/Frameworks/Sparkle.framework/Versions/Current/XPCServices/Installer.xpc"
+test "$(plutil -extract SUEnableInstallerLauncherService raw "$installed/Contents/Info.plist")" = true
+test "$(plutil -extract SUVerifyUpdateBeforeExtraction raw "$installed/Contents/Info.plist")" = true
+test -n "$(plutil -extract SUPublicEDKey raw "$installed/Contents/Info.plist")"
 plutil -extract LSMinimumSystemVersion raw "$installed/Contents/Info.plist"
 for lang in ko ja; do
   menu="$installed/Contents/Resources/$lang.lproj/MainMenu"

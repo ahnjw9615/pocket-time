@@ -2,6 +2,8 @@ node_modules/
 dist/
 .cache/
 *.ptbackup
+.pocket-time-signing/
+updates.pem
 __pycache__/
 .DS_Store
 .dart_tool/

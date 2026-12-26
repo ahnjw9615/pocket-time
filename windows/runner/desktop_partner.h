@@ -52,7 +52,7 @@ class DesktopPartner {
   bool dragging_ = false;
   bool menu_open_ = false;
   struct MenuLabels {
-    std::wstring open, pin, visibility, reset, quit;
+    std::wstring open, pin, visibility, reset, quit, update;
   } labels_;
   std::optional<POINT> anchor_;
   POINT pointer_{};

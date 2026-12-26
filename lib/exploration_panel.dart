@@ -267,6 +267,8 @@ extension _ExplorationPanel on _ConsoleState {
                   ),
                 ),
               ],
+              if (finished && updates?.release != null)
+                const Icon(Icons.system_update_alt, color: mint, size: 16),
             ],
           ),
         ),

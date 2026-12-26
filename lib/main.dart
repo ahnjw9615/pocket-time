@@ -24,6 +24,7 @@ import 'shell.dart';
 import 'pixel_art.dart';
 import 'sparkles.dart';
 import 'ui.dart';
+import 'updates.dart';
 
 part 'screens.dart';
 part 'clinic.dart';
@@ -48,6 +49,7 @@ part 'shop_screens.dart';
 part 'gym_screens.dart';
 part 'gym_badges.dart';
 part 'language_settings.dart';
+part 'update_settings.dart';
 
 AppLanguage _deviceLanguage() => AppLanguage.resolve(
   null,
@@ -68,7 +70,16 @@ Future<void> main() async {
     language = AppLanguage.fromCode(library.languageCode) ?? language;
     final data = library.saved;
     final game = data == null ? Game(nowSeconds()) : Game.read(data);
-    runApp(PocketTime(library, game, desktop: DesktopPartner(library)));
+    runApp(
+      PocketTime(
+        library,
+        game,
+        desktop: DesktopPartner(
+          library,
+          updates: Updates(GitHubUpdates().latest),
+        ),
+      ),
+    );
   } catch (e) {
     runApp(
       MaterialApp(
@@ -179,6 +190,7 @@ class _ConsoleState extends State<Console>
   static const tabs = ['홈', '상점', '파티', '도감', '배틀', '센터'];
   Library get lib => widget.library;
   DesktopPartner? get desktop => widget.desktop;
+  Updates? get updates => desktop?.updates;
   bool gameVisible = true;
   bool compact = false;
   late Game g = widget.game;
@@ -249,7 +261,10 @@ class _ConsoleState extends State<Console>
     g.aiTools = aiMask;
     if (advanceClock(nowSeconds())) persist();
     restoreDestination();
+    updates?.addListener(updateChanged);
+    unawaited(updates?.check());
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      unawaited(updates?.check());
       final now = nowSeconds();
       if (now <= g.last) return;
       final previous = (g.last ~/ 30, g.tickets, g.points);
@@ -289,6 +304,7 @@ class _ConsoleState extends State<Console>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(updates?.check());
     advanceClock(nowSeconds());
     persist();
   }
@@ -308,6 +324,7 @@ class _ConsoleState extends State<Console>
   @override
   void dispose() {
     timer.cancel();
+    updates?.dispose();
     aiMonitor = null;
     desktop?.dispose();
     glint.dispose();
@@ -325,6 +342,14 @@ class _ConsoleState extends State<Console>
   String backupNotice = '';
 
   void desktopAction(String action, {int? size}) {
+    if (updates?.installing == true) return;
+    if (action == 'update') {
+      if (!g.exploring && !g.hasResult && !showingEvent && !importing) {
+        go(_settingsPage, 'updates');
+      }
+      unawaited(DesktopPartner.channel.invokeMethod<void>('show'));
+      return;
+    }
     if (action == 'quit') {
       g.tick(nowSeconds());
       persist();
@@ -609,7 +634,10 @@ class _ConsoleState extends State<Console>
       compact = showPanel;
       compactWindow(compact);
     }
-    return showPanel ? explorationWindow() : consoleWindow();
+    return AbsorbPointer(
+      absorbing: updates?.installing == true,
+      child: showPanel ? explorationWindow() : consoleWindow(),
+    );
   }
 
   Widget consoleWindow() => ConsoleWindow(
@@ -669,10 +697,25 @@ class _ConsoleState extends State<Console>
                           SizedBox(
                             width: 26,
                             height: 30,
-                            child: Icon(
-                              Icons.settings_outlined,
-                              size: 18,
-                              color: tab == _settingsPage ? mint : muted,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Icon(
+                                  Icons.settings_outlined,
+                                  size: 18,
+                                  color: tab == _settingsPage ? mint : muted,
+                                ),
+                                if (updates?.release != null)
+                                  const Positioned(
+                                    right: 0,
+                                    top: 2,
+                                    child: Icon(
+                                      Icons.circle,
+                                      color: red,
+                                      size: 8,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                           showingEvent ? null : () => go(_settingsPage),

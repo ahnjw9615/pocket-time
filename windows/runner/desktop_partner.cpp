@@ -130,7 +130,7 @@ void DesktopPartner::Configure(const flutter::EncodableMap& options) {
   if (const auto labels = Read<flutter::EncodableMap>(options, "menu")) {
     labels_ = {MenuLabel(*labels, "open"), MenuLabel(*labels, "pin"),
                MenuLabel(*labels, "visibility"), MenuLabel(*labels, "reset"),
-               MenuLabel(*labels, "quit")};
+               MenuLabel(*labels, "quit"), MenuLabel(*labels, "update")};
   }
   if (!tray_ready_) tray_ready_ = Shell_NotifyIconW(NIM_ADD, &tray_) != FALSE;
   ready_ = true;
@@ -204,6 +204,9 @@ void DesktopPartner::Menu() {
   AppendMenuW(menu, MF_STRING, 2, labels_.pin.c_str());
   AppendMenuW(menu, MF_STRING, 3, labels_.visibility.c_str());
   AppendMenuW(menu, MF_STRING, 4, labels_.reset.c_str());
+  if (!labels_.update.empty()) {
+    AppendMenuW(menu, MF_STRING, 6, labels_.update.c_str());
+  }
   AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
   AppendMenuW(menu, MF_STRING, 5, labels_.quit.c_str());
   POINT cursor{};
@@ -219,6 +222,7 @@ void DesktopPartner::Menu() {
   if (selection == 3) Notify("action", Value("visibility"));
   if (selection == 4) Notify("action", Value("reset"));
   if (selection == 5) Notify("action", Value("quit"));
+  if (selection == 6) Notify("action", Value("update"));
 }
 
 void DesktopPartner::Remember() {

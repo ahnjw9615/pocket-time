@@ -1,6 +1,27 @@
 // Korean source text maps to English and Japanese. Numbered slots can move.
 // dart format off
 const messages = <String, (String, String)>{
+  // updates
+  "업데이트": ("Update", "アップデート"),
+  "업데이트 · v{0}": ("Update · v{0}", "アップデート · v{0}"),
+  "버전을 확인해 주세요": ("Check for updates", "最新バージョンを確認してください"),
+  "최신 버전 확인 중…": ("Checking for updates…", "最新バージョンを確認中…"),
+  "최신 버전이에요": ("You’re up to date", "最新バージョンです"),
+  "새 버전을 설치할 수 있어요": ("An update is available", "新しいバージョンがあります"),
+  "확인 실패 · 연결 후 다시 시도해 주세요": ("Check failed · Retry when online", "確認できません。接続後に再試行してください"),
+  "업데이트 파일을 검증할 수 없어요": ("Couldn’t verify the update", "更新ファイルを検証できません"),
+  "게임 기록 백업 중…": ("Backing up your save…", "ゲームをバックアップ中…"),
+  "백업 실패 · 저장 공간을 확인해 주세요": ("Backup failed · Check free space", "バックアップ失敗。空き容量を確認してください"),
+  "업데이트 준비 중…": ("Preparing update…", "アップデートを準備中…"),
+  "검증 및 설치 중…": ("Verifying and installing…", "検証・インストール中…"),
+  "다운로드 중 · {0}%": ("Downloading · {0}%", "ダウンロード中 · {0}%"),
+  "업데이트 실패 · 다시 시도해 주세요": ("Update failed · Please try again", "更新できません。もう一度お試しください"),
+  "업데이트 후 재실행": ("Update and restart", "更新して再起動"),
+  "진행 중인 작업을 마친 뒤 설치해 주세요": ("Finish your current activity first", "進行中の操作を終えてから更新してください"),
+  "지금 확인": ("Check now", "今すぐ確認"),
+  "앱 시작 시, 이후 6시간마다 자동 확인": ("Checks at launch and every 6 hours", "起動時と6時間ごとに自動確認します"),
+  "오프라인에서도 게임은 계속돼요": ("You can keep playing offline", "オフラインでもプレイできます"),
+  "설치 전에 게임 기록을 자동 백업해요": ("Your save is backed up before installation", "更新前にゲームを自動バックアップします"),
   // ai_settings
   "폴더 연결됨 · 탐험 중 10초마다 갱신": ("Connected · Updates every 10s on expeditions", "連携中 · 探検中は10秒ごとに更新"),
   "접근 불가 · 폴더를 다시 선택해 줘": ("No access · Choose the folder again", "アクセスできません · フォルダを再選択"),

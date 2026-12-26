@@ -47,6 +47,8 @@ The player guide, developer guide, and roadmap are in Korean.
 
 Download the installer for your operating system. You can run Pocket Time without Flutter or any developer tools.
 
+**Starting with the development build (v0.4.0)**, Pocket Time checks for updates at launch and every six hours. Choose **Settings → Update → Update and restart** to back up your save, install and reopen the app. You can keep playing offline. The v0.3.0 build below requires one manual upgrade.
+
 ### Windows x64
 
 1. Download [PocketTime-0.3.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe).

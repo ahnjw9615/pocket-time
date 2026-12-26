@@ -58,6 +58,7 @@ final class DesktopPartner: NSObject {
   private static let positionOffset = (surface.width - 112) / 2
   private weak var game: MainFlutterWindow?
   private let channel: FlutterMethodChannel
+  private lazy var appUpdate = AppUpdate(channel: channel)
   private let pet: PartnerPanel
   private let view: PartnerView
   private let bubble: PartnerPanel
@@ -123,6 +124,9 @@ final class DesktopPartner: NSObject {
         self.updateBubble(call.arguments as? [String: Any])
       case "show":
         self.openGame()
+      case "installUpdate":
+        self.appUpdate.install(call.arguments, result: result)
+        return
       case "quit":
         result(nil)
         NSApp.terminate(nil)
@@ -165,6 +169,7 @@ final class DesktopPartner: NSObject {
     add("pin")
     add("visibility")
     add("reset")
+    add("update")
     menu.addItem(.separator())
     add("quit")
     return menu

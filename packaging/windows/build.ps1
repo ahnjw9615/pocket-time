@@ -47,8 +47,8 @@ function New-PocketInstaller([string]$Source, [string]$OutputDir, [string]$TestI
   if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $file)) { throw "NSIS build failed for $version" }
   return $file
 }
-function Invoke-PocketSetup([string]$Installer) {
-  $process = Start-Process -FilePath $Installer -ArgumentList '/S' -PassThru -Wait -WindowStyle Hidden
+function Invoke-PocketSetup([string]$Installer, [string]$Options = '/S') {
+  $process = Start-Process -FilePath $Installer -ArgumentList $Options -PassThru -Wait -WindowStyle Hidden
   if ($process.ExitCode -ne 0) { throw "Setup failed with code $($process.ExitCode)" }
 }
 $dist = (New-Item -ItemType Directory -Force -Path "$root\dist").FullName
@@ -68,8 +68,12 @@ $original = (Get-FileHash -LiteralPath $sentinel).Hash
 if (!$PreviousBundle) { $PreviousBundle = $Bundle }
 foreach ($source in @($PreviousBundle, $Bundle)) {
   $setup = New-PocketInstaller $source $work $id
-  Invoke-PocketSetup $setup
+  $upgrade = Test-Path -LiteralPath "$app\app\.pocket-time"
+  if ($upgrade) { Invoke-PocketSetup $setup '/S /UPDATE' } else { Invoke-PocketSetup $setup }
   $version = (Get-Item -LiteralPath "$source\pocket_time.exe").VersionInfo.ProductVersion.Split('+')[0]
+  if ($upgrade) {
+    if ((Get-Content -LiteralPath "$work\restarted" -Raw) -ne $version) { throw 'Update did not request relaunch' }
+  } elseif (Test-Path -LiteralPath "$work\restarted") { throw 'Silent install unexpectedly requested relaunch' }
   if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne $version -or !(Test-Path -LiteralPath $shortcut)) {
     throw 'Missing registration or shortcut'
   }

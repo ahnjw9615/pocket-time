@@ -12,6 +12,7 @@ import 'i18n.dart';
 import 'sprite.dart';
 import 'storage.dart';
 import 'ui.dart' show appFont, appFontFallback, digits;
+import 'updates.dart';
 
 typedef PartnerLook = ({
   int id,
@@ -43,6 +44,7 @@ const _centerX = _frameWidth / 2;
 class DesktopPartner {
   DesktopPartner(
     this.library, {
+    this.updates,
     this.render = renderPartner,
     this.renderBubble = renderPartnerBubble,
   }) {
@@ -71,6 +73,8 @@ class DesktopPartner {
   };
   int scale = 100;
   final Library library;
+  final Updates? updates;
+  String? _updateVersion;
   final Future<PartnerFrame> Function(PartnerLook) render;
   final Future<Uint8List> Function(PartnerBubble) renderBubble;
   bool visible = true, pinned = false;
@@ -100,6 +104,8 @@ class DesktopPartner {
           window(call.arguments as bool);
         case 'action':
           action(call.arguments as String);
+        case 'updateProgress':
+          updates?.reportProgress(call.arguments as int);
         case 'hover':
           // Hosts report the available space in logical pixels on entry
           // and null on exit, mouse down or a change to the window layout.
@@ -175,6 +181,8 @@ class DesktopPartner {
           'pin': pinned ? tr('고정 해제') : tr('위치 고정'),
           'visibility': visible ? tr('파트너 숨기기') : tr('파트너 표시'),
           'reset': tr('위치 초기화'),
+          if (_updateVersion != null)
+            'update': tr('업데이트 · v{0}', [_updateVersion!]),
           'quit': tr('앱 종료'),
         },
         'reduced': _reduced ?? false,
@@ -186,6 +194,7 @@ class DesktopPartner {
 
   void sync(Game game, {required bool reduced, AiUsage? usage}) {
     if (_reduced != reduced || _menuLanguage != language) {
+      _updateVersion = updates?.release?.version;
       final initial = _reduced == null;
       // The bitmap can contain text even if the partner and timer are unchanged.
       if (_menuLanguage != language) _look = null;
@@ -198,7 +207,9 @@ class DesktopPartner {
   }
 
   void syncPartner(Game game, {AiUsage? usage}) {
-    if (_walking != game.exploring) {
+    if (_walking != game.exploring ||
+        _updateVersion != updates?.release?.version) {
+      _updateVersion = updates?.release?.version;
       _walking = game.exploring;
       _configure();
     }
