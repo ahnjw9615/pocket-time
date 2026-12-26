@@ -48,8 +48,8 @@ extension _AiSettings on _ConsoleState {
     if (!mounted || aiFolders[tool] != folder) return;
     refresh(
       () => aiStatus[tool] = available
-          ? '폴더 연결됨 · 탐험 중 10초마다 갱신'
-          : '접근 불가 · 폴더를 다시 선택해 줘',
+          ? tr('폴더 연결됨 · 탐험 중 10초마다 갱신')
+          : tr('접근 불가 · 폴더를 다시 선택해 줘'),
     );
   }
 
@@ -71,18 +71,18 @@ extension _AiSettings on _ConsoleState {
       if (!turningOff) {
         if (choose) {
           folder = await getDirectoryPath(
-            confirmButtonText: '${tool.folder} 연결',
+            confirmButtonText: tr('{0} 연결', [tool.folder]),
           );
           if (folder == null) return;
           if (path.basename(path.normalize(folder)) != tool.folder) {
-            aiStatus[tool] = '${tool.folder} 폴더를 선택해 줘';
+            aiStatus[tool] = tr('{0} 폴더를 선택해 줘', [tool.folder]);
             return;
           }
         } else {
           folder = defaultAiDirectory(tool, Platform.environment);
         }
         if (folder == null || !await _available(folder)) {
-          aiStatus[tool] = '폴더를 찾을 수 없어 · 직접 선택 가능';
+          aiStatus[tool] = tr('폴더를 찾을 수 없어 · 직접 선택 가능');
           return;
         }
       }
@@ -94,7 +94,7 @@ extension _AiSettings on _ConsoleState {
         aiStatus.remove(tool);
       } else {
         aiFolders[tool] = folder;
-        aiStatus[tool] = '폴더 연결됨 · 탐험 중 10초마다 갱신';
+        aiStatus[tool] = tr('폴더 연결됨 · 탐험 중 10초마다 갱신');
       }
       g.aiTools = aiMask;
       if (previous != null &&
@@ -104,9 +104,9 @@ extension _AiSettings on _ConsoleState {
         persist();
       }
     } on SqliteException {
-      aiStatus[tool] = '설정을 저장하지 못했어';
+      aiStatus[tool] = tr('설정을 저장하지 못했어');
     } catch (_) {
-      aiStatus[tool] = '폴더 접근 권한을 확인해 줘';
+      aiStatus[tool] = tr('폴더 접근 권한을 확인해 줘');
     } finally {
       if (mounted) refresh(() => importing = false);
     }
@@ -133,13 +133,13 @@ extension _AiSettings on _ConsoleState {
                     ),
                   ),
                   importing ? null : () => configureAi(tool, choose: true),
-                  tip: '${tool.label}의 ${tool.folder} 폴더 연결',
+                  tip: tr('{0}의 {1} 폴더 연결', [tool.label, tool.folder]),
                 ),
                 gap(4),
                 SizedBox(
                   width: 76,
                   child: button(
-                    active ? '연결 해제' : '연결',
+                    active ? tr('연결 해제') : tr('연결'),
                     importing ? null : () => configureAi(tool),
                     height: 30,
                     primary: !active,
@@ -150,7 +150,9 @@ extension _AiSettings on _ConsoleState {
             gap(4),
             label(
               aiStatus[tool] ??
-                  (active ? '폴더 확인 중…' : '꺼짐 · ~/${tool.home}/${tool.folder}'),
+                  (active
+                      ? tr('폴더 확인 중…')
+                      : tr('꺼짐 · ~/{0}/{1}', [tool.home, tool.folder])),
               size: 11,
               color: active ? const Color(0xff83eaca) : muted,
             ),
@@ -164,7 +166,10 @@ extension _AiSettings on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('AI 경험치', button('돌아가기', importing ? null : back, height: 30)),
+        heading(
+          tr('AI 경험치'),
+          button(tr('돌아가기'), importing ? null : back, height: 30),
+        ),
         gap(7),
         tile(
           Column(
@@ -174,23 +179,28 @@ extension _AiSettings on _ConsoleState {
                 children: [
                   const Icon(Icons.auto_awesome_rounded, color: gold, size: 17),
                   gap(6),
-                  label('탐험 경험치', size: 14),
-                  const Spacer(),
-                  badge('최대 +50%', textColor: gold),
+                  Expanded(child: label(tr('탐험 경험치'), size: 14)),
+                  badge(tr('최대 +50%'), textColor: gold),
                 ],
               ),
               gap(8),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: label(
-                  '${g.focusMinutes}분 기준  '
-                  '${digits(AiUsage.firstTarget(g.focusMinutes))}토큰 +40% · '
-                  '${digits(AiUsage.target(g.focusMinutes))}토큰 +50%',
+                  tr('{0}분 기준  {1}토큰 +40% · {2}토큰 +50%', [
+                    g.focusMinutes,
+                    digits(AiUsage.firstTarget(g.focusMinutes)),
+                    digits(AiUsage.target(g.focusMinutes)),
+                  ]),
                   size: 12,
                 ),
               ),
               gap(4),
-              label('탐험 중 입출력만 합산해. 캐시와 일시 정지는 제외해.', size: 11, color: muted),
+              label(
+                tr('탐험 중 입출력만 합산해. 캐시와 일시 정지는 제외해.'),
+                size: 11,
+                color: muted,
+              ),
             ],
           ),
           pad: 11,
@@ -201,13 +211,13 @@ extension _AiSettings on _ConsoleState {
         gap(7),
         source(AiTool.claude),
         const Spacer(),
-        label('이 기기에서만 사용', size: 12, color: mint),
+        label(tr('이 기기에서만 사용'), size: 12, color: mint),
         gap(5),
-        label('탐험 중 10초마다 로그를 읽고 완료 시 정산해.', size: 12),
+        label(tr('탐험 중 10초마다 로그를 읽고 완료 시 정산해.'), size: 12),
         gap(4),
-        label('대화·코드는 저장하거나 전송하지 않아.', size: 12, color: muted),
+        label(tr('대화·코드는 저장하거나 전송하지 않아.'), size: 12, color: muted),
         gap(5),
-        label('회사에서 허용한 도구만 연결해 줘.', size: 11, color: muted),
+        label(tr('회사에서 허용한 도구만 연결해 줘.'), size: 11, color: muted),
         gap(5),
       ],
     );

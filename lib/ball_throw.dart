@@ -17,10 +17,10 @@ extension _ThrowTiming on ThrowResult {
 
   String caption(double t) {
     final elapsed = t * durationMs;
-    if (elapsed >= reveal) return caught ? '찰칵!  포획 성공!' : '볼에서 나왔어!';
-    if (elapsed < landing) return '${ballNames[ball]}을 던졌다!';
+    if (elapsed >= reveal) return caught ? tr('찰칵!  포획 성공!') : tr('볼에서 나왔어!');
+    if (elapsed < landing) return tr('{0}을 던졌다!', [ballNames[ball]]);
     final n = 1 + (elapsed - landing) ~/ shake;
-    return '두근${'  ·' * n}';
+    return tr('두근{0}', ['  ·' * n]);
   }
 }
 

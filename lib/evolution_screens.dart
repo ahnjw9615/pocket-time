@@ -3,8 +3,8 @@ part of 'main.dart';
 extension _EvolutionScreens on _ConsoleState {
   Widget shedinjaOption(bool selected, VoidCallback toggle) => button(
     g.canAddShedinja
-        ? '${selected ? "☑" : "☐"}  껍질몬도 얻기  ·  몬스터볼 1개'
-        : '껍질몬 추가 조건  ·  빈자리와 몬스터볼 1개',
+        ? tr('{0}  껍질몬도 얻기  ·  몬스터볼 1개', [selected ? "☑" : "☐"])
+        : tr('껍질몬 추가 조건  ·  빈자리와 몬스터볼 1개'),
     g.canAddShedinja ? () => refresh(toggle) : null,
     primary: selected,
     height: 32,
@@ -20,12 +20,15 @@ extension _EvolutionScreens on _ConsoleState {
 
   Widget branches(Member m) => Column(
     children: [
-      heading('${speciesName(m.id)}의 진화', button('돌아가기', back, height: 29)),
+      heading(
+        tr('{0}의 진화', [speciesName(m.id)]),
+        button(tr('돌아가기'), back, height: 29),
+      ),
       gap(4),
       Align(
         alignment: Alignment.centerLeft,
         child: label(
-          '총 ${m.routes.length}종  ·  진화할 모습을 선택해 조건을 확인해.',
+          tr('총 {0}종  ·  진화할 모습을 선택해 조건을 확인해.', [m.routes.length]),
           color: muted,
           size: 12,
         ),
@@ -61,7 +64,7 @@ extension _EvolutionScreens on _ConsoleState {
                         ],
                       ),
                     ),
-                    if (ready) badge('가능', color: green),
+                    if (ready) badge(tr('가능'), color: green),
                     const Icon(Icons.chevron_right, color: muted, size: 19),
                   ],
                 ),
@@ -95,7 +98,7 @@ extension _EvolutionScreens on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('진화 미리보기', wallet(g.points)),
+        heading(tr('진화 미리보기'), wallet(g.points)),
         gap(6),
         Expanded(
           child: ListView(
@@ -128,10 +131,17 @@ extension _EvolutionScreens on _ConsoleState {
                   children: [
                     Row(
                       children: [
-                        label(route.trade ? '교환 진화' : '진화 조건', size: 13),
+                        label(
+                          route.trade ? tr('교환 진화') : tr('진화 조건'),
+                          size: 13,
+                        ),
                         const Spacer(),
                         if (item != null)
-                          label('보유 ${g.stock(item)}개', color: gold, size: 12),
+                          label(
+                            tr('보유 {0}개', [g.stock(item)]),
+                            color: gold,
+                            size: 12,
+                          ),
                       ],
                     ),
                     for (final req in route.requirements(g, m)) ...[
@@ -156,47 +166,57 @@ extension _EvolutionScreens on _ConsoleState {
                     ],
                     gap(7),
                     if (route.trade)
-                      label('통신 없이 표시된 도구 1개만 사용해.', color: muted, size: 12)
+                      label(tr('통신 없이 표시된 도구 1개만 사용해.'), color: muted, size: 12)
                     else if (route.beauty != null)
                       label(
-                        '물방울 표시 지역에서 탐험 5분마다 아름다움 +1',
+                        tr('물방울 표시 지역에서 탐험 5분마다 아름다움 +1'),
                         color: muted,
                         size: 12,
                       )
                     else if (route.move != null)
-                      label('진화하려면 배틀 기술에 넣어 줘.', color: muted, size: 12)
+                      label(tr('진화하려면 배틀 기술에 넣어 줘.'), color: muted, size: 12)
                     else if (route.comparison != null)
                       label(
-                        '현재 공격 ${m.stat(Stat.attack)}  ·  방어 ${m.stat(Stat.defense)}',
+                        tr('현재 공격 {0}  ·  방어 {1}', [
+                          m.stat(Stat.attack),
+                          m.stat(Stat.defense),
+                        ]),
                         color: muted,
                         size: 12,
                       )
                     else if (route.female != null)
                       label(
-                        '현재 개체  ·  ${m.female! ? '암컷' : '수컷'}',
+                        tr('현재 개체  ·  {0}', [m.female! ? tr('암컷') : tr('수컷')]),
                         color: muted,
                         size: 12,
                       )
                     else if (route.friendship != null)
-                      label('파티에서 함께 탐험하면 친밀도가 올라.', color: muted, size: 12)
+                      label(tr('파티에서 함께 탐험하면 친밀도가 올라.'), color: muted, size: 12)
                     else if (route.area != null)
-                      label('해당 지역을 탐험하고 이동하기 전에 진화해.', color: muted, size: 12)
+                      label(
+                        tr('해당 지역을 탐험하고 이동하기 전에 진화해.'),
+                        color: muted,
+                        size: 12,
+                      )
                     else if (item != null)
-                      label('진화를 확정하면 도구 1개를 사용해.', color: muted, size: 12)
+                      label(tr('진화를 확정하면 도구 1개를 사용해.'), color: muted, size: 12)
                     else
-                      label('진화해도 성격과 육성 기록은 유지돼.', color: muted, size: 12),
+                      label(tr('진화해도 성격과 육성 기록은 유지돼.'), color: muted, size: 12),
                   ],
                 ),
                 pad: 11,
               ),
               if (route.move != null && !m.moves.knows(route.move!)) ...[
                 gap(8),
-                button('기술 관리', () => openMoves(m), height: 32),
+                button(tr('기술 관리'), () => openMoves(m), height: 32),
               ],
               if (product != null && item != null && g.stock(item) == 0) ...[
                 gap(8),
                 button(
-                  '${product.name} 1개 구매  ·  ${product.price} pt',
+                  tr('{0} 1개 구매  ·  {1} pt', [
+                    term(product.name),
+                    product.price,
+                  ]),
                   g.points >= product.price &&
                           g.enemy == null &&
                           (route.female == null || route.female == m.female)
@@ -216,12 +236,12 @@ extension _EvolutionScreens on _ConsoleState {
         Center(
           child: label(
             g.enemy != null
-                ? '배틀을 마친 뒤 진화할 수 있어.'
+                ? tr('배틀을 마친 뒤 진화할 수 있어.')
                 : m.hp == 0
-                ? '센터에서 치료한 뒤 진화할 수 있어.'
+                ? tr('센터에서 치료한 뒤 진화할 수 있어.')
                 : ready
-                ? '진화하면 이전 모습으로 돌아갈 수 없어.'
-                : '위의 조건을 충족하면 진화할 수 있어.',
+                ? tr('진화하면 이전 모습으로 돌아갈 수 없어.')
+                : tr('위의 조건을 충족하면 진화할 수 있어.'),
             size: 12,
             color: ready ? gold : muted,
           ),
@@ -229,12 +249,12 @@ extension _EvolutionScreens on _ConsoleState {
         gap(8),
         Row(
           children: [
-            Expanded(child: button('취소', back, height: 34)),
+            Expanded(child: button(tr('취소'), back, height: 34)),
             gap(8),
             Expanded(
               flex: 2,
               child: button(
-                '진화 확정',
+                tr('진화 확정'),
                 ready
                     ? () => act(() {
                         if (page == 'evolve' &&

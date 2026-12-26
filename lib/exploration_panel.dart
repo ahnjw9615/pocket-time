@@ -86,7 +86,7 @@ extension _ExplorationPanel on _ConsoleState {
   Widget _countdown(Member partner) {
     final progress = 1 - g.focus / (g.focusMinutes * 60);
     final live = g.aiTools != 0;
-    final status = saveError ? '저장 실패 · 다시 시도해 줘' : '탐험 진행률';
+    final status = saveError ? tr('저장 실패 · 다시 시도해 줘') : tr('탐험 진행률');
     final percent = '${(progress * 100).floor()}%';
     return Column(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -114,7 +114,10 @@ extension _ExplorationPanel on _ConsoleState {
           bar(progress, height: 6, color: mint),
           _aiProgress(),
         ] else ...[
-          label('${partner.name}  ·  ${g.focusMinutes}분 탐험', size: 15),
+          label(
+            tr('{0}  ·  {1}분 탐험', [partner.name, g.focusMinutes]),
+            size: 15,
+          ),
           label(clockText(g.focus), size: 40),
           bar(progress, height: 7, color: mint),
           Row(
@@ -127,14 +130,14 @@ extension _ExplorationPanel on _ConsoleState {
           gap(1),
         ],
         button(
-          '계속 탐험',
+          tr('계속 탐험'),
           hideExploration,
           icon: Icons.play_arrow_rounded,
           primary: true,
           height: 41,
         ),
         button(
-          '일시 정지하고 열기',
+          tr('일시 정지하고 열기'),
           () => act(g.pauseExploration),
           icon: Icons.pause_rounded,
           height: 39,
@@ -153,11 +156,16 @@ extension _ExplorationPanel on _ConsoleState {
     final noData = missing == g.aiTools && tokens == 0;
     final next = beforeFirst ? first : max;
     final hint = switch (usage) {
-      null => '사용량 확인 중 · 10초마다 갱신',
+      null => tr('사용량 확인 중 · 10초마다 갱신'),
       _ when missing != 0 =>
-        noData ? '기록을 확인할 수 없어 · 10초 후 재시도' : '일부 기록 확인 불가 · 확인된 사용량만 표시',
-      _ when tokens >= max => '최대 보너스 달성 · 탐험 완료 시 지급',
-      _ => '+${beforeFirst ? 40 : 50}%까지 ${digits(next - tokens)}토큰 남음',
+        noData
+            ? tr('기록을 확인할 수 없어 · 10초 후 재시도')
+            : tr('일부 기록 확인 불가 · 확인된 사용량만 표시'),
+      _ when tokens >= max => tr('최대 보너스 달성 · 탐험 완료 시 지급'),
+      _ => tr('+{0}%까지 {1}토큰 남음', [
+        beforeFirst ? 40 : 50,
+        digits(next - tokens),
+      ]),
     };
     String perTool(AiTool tool) {
       final value = tool == AiTool.codex ? usage?.codex : usage?.claude;
@@ -180,7 +188,7 @@ extension _ExplorationPanel on _ConsoleState {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: label('예상 AI 보너스', size: 13),
+                  child: label(tr('예상 AI 보너스'), size: 13),
                 ),
               ),
               gap(4),
@@ -199,7 +207,9 @@ extension _ExplorationPanel on _ConsoleState {
             child: Row(
               children: [
                 label(
-                  usage == null || noData ? '— 토큰' : '${digits(tokens)} 토큰',
+                  usage == null || noData
+                      ? tr('— 토큰')
+                      : tr('{0} 토큰', [digits(tokens)]),
                   size: 12,
                 ),
                 gap(10),
@@ -237,15 +247,21 @@ extension _ExplorationPanel on _ConsoleState {
                 size: 18,
               ),
               gap(6),
-              label(
-                finished ? '탐험 완료!' : '탐험 중',
-                color: finished ? gold : Colors.white,
+              Flexible(
+                child: label(
+                  finished ? tr('탐험 완료!') : tr('탐험 중'),
+                  color: finished ? gold : Colors.white,
+                ),
               ),
               if (finished || g.aiTools != 0) ...[
                 gap(10),
                 Expanded(
                   child: label(
-                    '${g.focusMinutes}분 · ${regions[g.region]} ${g.habitat.name}',
+                    tr('{0}분 · {1} {2}', [
+                      g.focusMinutes,
+                      regions[g.region],
+                      g.habitat.name,
+                    ]),
                     size: 11,
                     color: const Color(0xffdae3ff),
                   ),
@@ -264,7 +280,7 @@ extension _ExplorationPanel on _ConsoleState {
             child: Icon(Icons.close_rounded, color: Colors.white, size: 18),
           ),
           hideExploration,
-          tip: '창 숨기기',
+          tip: tr('창 숨기기'),
         ),
       ),
     ],

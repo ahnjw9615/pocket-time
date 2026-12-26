@@ -61,7 +61,12 @@ extension Battle on Game {
     }
     _battleExperience(m);
     if (!gym) {
-      finish('승리! ${m.name} 경험치 +360${m.moves.hasNew ? " · 새 기술!" : ""}');
+      finish(
+        tr('승리! {0} 경험치 +360{1}', [
+          m.name,
+          m.moves.hasNew ? tr(' · 새 기술!') : "",
+        ]),
+      );
     }
   }
 }
@@ -189,7 +194,7 @@ class _Turn {
     }
     game.active = slot;
     if (game.gym && foe.alive) game._gymParticipants.add(slot);
-    note('${mine.m.name} 출전!');
+    note(tr('{0} 출전!', [mine.m.name]));
     mine.onEntry();
     game._recorder?.capture(true, BattleStepKind.entry);
   }
@@ -223,7 +228,7 @@ class _Turn {
       ..addAll(next.participants);
     if (mine.alive) game._gymParticipants.add(game.active);
     game.register(foe.m);
-    note('관장 · ${foe.m.name} 출전!');
+    note(tr('관장 · {0} 출전!', [foe.m.name]));
     foe.onEntry();
     game._recorder?.capture(false, BattleStepKind.entry);
     useGymItem();
@@ -260,7 +265,7 @@ class _Turn {
         }
     }
     match._spent.add(match._activeIndex);
-    log('${m.name} · ${item.label} 사용');
+    log(tr('{0} · {1} 사용', [m.name, item.label]));
     game._recorder?.capture(false, BattleStepKind.item);
   }
 
@@ -305,7 +310,7 @@ class _Turn {
     } else if (slot != null || missedBall) {
       if (slot != null) replace(slot);
       if (missedBall) {
-        note('볼에서 나왔어!');
+        note(tr('볼에서 나왔어!'));
         game._recorder?.capture(true, BattleStepKind.ball);
       }
       mine.acted = true;
@@ -321,7 +326,7 @@ class _Turn {
       }
     }
     if (escaped) {
-      game.finish('배틀에서 벗어났어.');
+      game.finish(tr('배틀에서 벗어났어.'));
       return;
     }
     if ((foe.alive || game._match?._bench.isNotEmpty == true) && !game.wiped) {
@@ -341,7 +346,7 @@ class _Turn {
     }
     field.global.tick();
     if (field.weatherTurns > 0 && --field.weatherTurns == 0) {
-      log('${field.weather.label} 끝');
+      log(tr('{0} 끝', [field.weather.label]));
       field.weather = Weather.clear;
     }
     game.turn++;
@@ -351,14 +356,14 @@ class _Turn {
     while (!mine.alive || !foe.alive) {
       if (game.wiped) {
         // The lobby derives the need for healing from the current party.
-        game.finish(game.gym ? '관장전 패배' : '');
+        game.finish(game.gym ? tr('관장전 패배') : '');
         return;
       }
       if (!foe.alive) {
         game._rewardOpponent();
         if (!game.gym) return;
         if (game._match?._bench.isNotEmpty != true) {
-          game.finish('관장전 승리!');
+          game.finish(tr('관장전 승리!'));
           return;
         }
         replaceFoe(0);
@@ -477,7 +482,7 @@ extension _Action on _Actor {
     final releasing = side.pending != 0;
     side.pending = 0;
     if (move == null || has(Effect.recharge)) {
-      turn.note('${m.name} 반동');
+      turn.note(tr('{0} 반동', [m.name]));
       return;
     }
     if (!ready(move)) {
@@ -486,7 +491,7 @@ extension _Action on _Actor {
     }
     if (!releasing && move != struggle) {
       if (!canUse(move) || !m.moves._spend(move.id)) {
-        turn.note('${move.name} 사용 불가');
+        turn.note(tr('{0} 사용 불가', [move.name]));
         return;
       }
       if (other.ability == Ability.pressure && !move.targetsSelf) {
@@ -505,13 +510,13 @@ extension _Action on _Actor {
         : 0;
     side.lastMove = move.id;
     game._recorder?.move = move;
-    turn.log('${player ? "내" : "상대"} ${m.name} · ${move.name}');
+    turn.log('${player ? tr('내') : tr('상대')} ${m.name} · ${move.name}');
     if (move.charge &&
         !releasing &&
         !(move.id == 76 && turn.weather == Weather.sun)) {
       side.pending = move.id;
       if (move.id == 130) change(Stage.defense, 1, self: true);
-      turn.note('${move.name} 준비');
+      turn.note(tr('{0} 준비', [move.name]));
       return;
     }
     if (move.id == 117 && (!releasing || side.bide > 1)) {
@@ -522,7 +527,7 @@ extension _Action on _Actor {
         side.bide--;
       }
       side.pending = 117;
-      turn.note('참기 준비');
+      turn.note(tr('참기 준비'));
       return;
     }
     perform(move);
@@ -539,7 +544,7 @@ extension _Action on _Actor {
   void perform(Move move, {bool called = false}) {
     final id = move.id;
     if (!move.targetsSelf && other.protect && id != 364 && id != 467) {
-      turn.note('${move.name} 차단');
+      turn.note(tr('{0} 차단', [move.name]));
       return;
     }
     if (id == 252 && side.turns != 0 ||
@@ -553,22 +558,22 @@ extension _Action on _Actor {
             (m.moves.length < 2 ||
                 m.moves.equipped.any((v) => !side.used.contains(v.id))) ||
         move.requiresItem) {
-      turn.note('${move.name} 실패');
+      turn.note(tr('{0} 실패', [move.name]));
       return;
     }
     if (id == 364 || id == 467) other.protect = false;
     if (id == 120 || id == 153) {
       if (ability == Ability.damp || other.ability == Ability.damp) {
-        turn.note('습기 · 실패');
+        turn.note(tr('습기 · 실패'));
         return;
       }
     }
     if (!turn.roll(accuracy(move))) {
-      turn.note('${move.name} 빗나감');
+      turn.note(tr('{0} 빗나감', [move.name]));
       if (id == 26 || id == 136) hurt(max(1, m.maxHp ~/ 2), indirect: true);
     } else if (id == 248 || id == 353) {
       if (other.side.team.has(Effect.delayed)) {
-        turn.note('${move.name} 실패');
+        turn.note(tr('{0} 실패', [move.name]));
       } else {
         other.side.team[Effect.delayed] = 3;
         other.side.delayedDamage = damage(
@@ -577,15 +582,15 @@ extension _Action on _Actor {
           false,
           85 + turn.random.nextInt(16),
         );
-        turn.note('${move.name} 예고');
+        turn.note(tr('{0} 예고', [move.name]));
       }
     } else if (factor(move) == 0) {
       other.absorb(element(move));
-      turn.note('${move.name} 무효');
+      turn.note(tr('{0} 무효', [move.name]));
     } else if (move.damaging) {
       strike(move);
     } else if (!move.targetsSelf && other.side.substitute > 0) {
-      turn.note('대타가 막았어');
+      turn.note(tr('대타가 막았어'));
     } else if (!called &&
         ((!move.targetsSelf && other.reflected) ||
             (move.targetsSelf && other.snatch))) {

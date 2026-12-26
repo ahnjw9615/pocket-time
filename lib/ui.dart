@@ -1,4 +1,21 @@
+import 'dart:io' show Platform;
+
 import 'package:material_ui/material_ui.dart';
+
+import 'i18n.dart';
+
+String get appFont => switch (language) {
+  AppLanguage.ko => Platform.isMacOS ? 'Apple SD Gothic Neo' : 'Malgun Gothic',
+  AppLanguage.ja => Platform.isMacOS ? 'Hiragino Sans' : 'Yu Gothic UI',
+  AppLanguage.en => Platform.isMacOS ? '.AppleSystemUIFont' : 'Segoe UI',
+};
+
+const appFontFallback = [
+  'Apple SD Gothic Neo',
+  'Malgun Gothic',
+  'Hiragino Sans',
+  'Yu Gothic UI',
+];
 
 const ink = Color(0xff10101e),
     panel = Color(0xff1b1c30),
@@ -21,17 +38,34 @@ Widget label(
   double size = 14,
   Color color = Colors.white,
   FontWeight weight = FontWeight.w700,
-}) => Text(
-  value,
-  style: TextStyle(
-    fontSize: size,
-    color: color,
-    fontWeight: weight,
-    height: 1.25,
-  ),
-  maxLines: 1,
-  overflow: TextOverflow.ellipsis,
+}) {
+  final text = Text(
+    value,
+    style: TextStyle(
+      fontSize: size,
+      color: color,
+      fontWeight: weight,
+      height: 1.25,
+    ),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+  );
+  // Keep short names and actions legible inside the fixed-width console.
+  // Longer logs and file paths retain the normal ellipsis.
+  if (language == AppLanguage.ko || value.length > 48) return text;
+  return FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: text,
+  );
+}
+
+Widget infoRow(List<Widget> fields) => Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  spacing: 5,
+  children: [for (final field in fields) Flexible(child: field)],
 );
+
 Widget gap([double size = 8]) => SizedBox(height: size, width: size);
 Widget tile(
   Widget child, {
@@ -177,19 +211,23 @@ const affinity = {
   '페어리': 0xffb95591,
 };
 
-Widget types(String names) => Row(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    for (final name in names.split(' · '))
-      Padding(
-        padding: const EdgeInsets.only(right: 4),
-        child: badge(
-          name,
-          color: Color(affinity[name] ?? 0xff53587c),
-          size: 10,
+Widget types(String names) => FittedBox(
+  fit: BoxFit.scaleDown,
+  alignment: Alignment.centerLeft,
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final name in names.split(' · '))
+        Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: badge(
+            term(name),
+            color: Color(affinity[name] ?? 0xff53587c),
+            size: 10,
+          ),
         ),
-      ),
-  ],
+    ],
+  ),
 );
 
 Widget wallet(int points) => Row(

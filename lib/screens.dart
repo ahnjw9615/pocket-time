@@ -28,11 +28,11 @@ extension _Screens on _ConsoleState {
                     label('Lv.${m.level}', size: 11, color: muted),
                     const Spacer(),
                     if (m.moves.hasNew) ...[
-                      label('새 기술', size: 10, color: gold),
+                      label(tr('새 기술'), size: 10, color: gold),
                       gap(5),
                     ],
                     if (star)
-                      badge('★ 파트너', textColor: gold, size: 10)
+                      badge(tr('★ 파트너'), textColor: gold, size: 10)
                     else
                       types(catalog[m.id].types),
                   ],
@@ -84,8 +84,8 @@ extension _Screens on _ConsoleState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         heading(
-          '내 파티   ${g.party.length} / 6',
-          button('보관함  ›', () => sub('storage'), height: 29),
+          tr('내 파티   {0} / 6', [g.party.length]),
+          button(tr('보관함  ›'), () => sub('storage'), height: 29),
         ),
         gap(4),
         Expanded(
@@ -109,7 +109,7 @@ extension _Screens on _ConsoleState {
                       SizedBox(
                         height: 43,
                         child: Center(
-                          child: label('＋  야생 조우', color: muted, size: 12),
+                          child: label(tr('＋  야생 조우'), color: muted, size: 12),
                         ),
                       ),
                       pad: 5,
@@ -195,13 +195,17 @@ extension _Screens on _ConsoleState {
             Row(
               children: [
                 label(
-                  opponent ? '상대' : '우리',
+                  opponent ? tr('상대') : tr('우리'),
                   size: 11,
                   color: opponent ? coral : mint,
                 ),
                 gap(8),
                 Expanded(child: label(m.name, size: 13)),
-                label('스피드 ${g.battleSpeed(opponent)}', size: 11, color: muted),
+                label(
+                  tr('스피드 {0}', [g.battleSpeed(opponent)]),
+                  size: 11,
+                  color: muted,
+                ),
               ],
             ),
             gap(7),
@@ -211,8 +215,8 @@ extension _Screens on _ConsoleState {
               children: [
                 badge(
                   side.active.has(Effect.suppression)
-                      ? '특성 봉인'
-                      : (side.copied ?? m.ability).label,
+                      ? tr('특성 봉인')
+                      : (side.copied ?? m.ability).displayName,
                   textColor: mint,
                 ),
                 for (final text in effects) badge(text, textColor: gold),
@@ -226,7 +230,7 @@ extension _Screens on _ConsoleState {
 
     return Column(
       children: [
-        heading('배틀 상황', button('돌아가기', back, height: 29)),
+        heading(tr('배틀 상황'), button(tr('돌아가기'), back, height: 29)),
         gap(),
         Expanded(
           child: ListView(
@@ -235,7 +239,7 @@ extension _Screens on _ConsoleState {
                 spacing: 6,
                 runSpacing: 5,
                 children: [
-                  badge('턴 ${g.turn}', textColor: mint),
+                  badge(tr('턴 {0}', [g.turn]), textColor: mint),
                   badge(field.forecast, textColor: gold),
                   for (final effect in field.global.labels) badge(effect),
                 ],
@@ -243,7 +247,10 @@ extension _Screens on _ConsoleState {
               gap(10),
               if (g.match case final match?) ...[
                 label(
-                  '${match.leader.name} 관장  ·  ${match.leader.tactic}',
+                  tr('{0} 관장  ·  {1}', [
+                    match.leader.name,
+                    match.leader.tactic,
+                  ]),
                   size: 11,
                   color: mint,
                 ),
@@ -253,7 +260,11 @@ extension _Screens on _ConsoleState {
               gap(7),
               sideCard(g.party[g.active], field.player, false),
               gap(14),
-              label(g.turn == 1 ? '등장 기록' : '지난 턴 기록', size: 13, color: mint),
+              label(
+                g.turn == 1 ? tr('등장 기록') : tr('지난 턴 기록'),
+                size: 13,
+                color: mint,
+              ),
               gap(6),
               tile(
                 Column(
@@ -294,9 +305,9 @@ extension _Screens on _ConsoleState {
       if (page == 'special') {
         return Column(
           children: [
-            heading('특별 조우', button('돌아가기', back, height: 29)),
+            heading(tr('특별 조우'), button(tr('돌아가기'), back, height: 29)),
             gap(),
-            label('배지 8개 달성 후 전설 3종을 등록하면 환상 해금', size: 12, color: muted),
+            label(tr('배지 8개 달성 후 전설 3종을 등록하면 환상 해금'), size: 12, color: muted),
             gap(12),
             Expanded(
               child: ListView(
@@ -326,7 +337,7 @@ extension _Screens on _ConsoleState {
                                         : '???',
                                   ),
                                   label(
-                                    rankOf(i) == 2 ? '환상' : '전설',
+                                    rankOf(i) == 2 ? tr('환상') : tr('전설'),
                                     color: gold,
                                     size: 12,
                                   ),
@@ -335,14 +346,16 @@ extension _Screens on _ConsoleState {
                             ),
                             button(
                               g.completed.contains(i)
-                                  ? '완료'
+                                  ? tr('완료')
                                   : !g.unlocked(i)
-                                  ? '잠김'
+                                  ? tr('잠김')
                                   : (g.retries[i] ?? 0) > g.last
-                                  ? '${((g.retries[i]! - g.last) / 60).ceil()}분 후'
+                                  ? tr('{0}분 후', [
+                                      ((g.retries[i]! - g.last) / 60).ceil(),
+                                    ])
                                   : g.specialCost(i) > 0
-                                  ? '조우권 5장'
-                                  : '무료 도전',
+                                  ? tr('조우권 5장')
+                                  : tr('무료 도전'),
                               g.canChallenge(i)
                                   ? () => act(() {
                                       g.encounter(target: i);
@@ -365,7 +378,7 @@ extension _Screens on _ConsoleState {
         children: [
           heading(
             '${regions[g.region]}  ·  ${g.habitat.name}',
-            badge('배지  ${g.badges[g.region]} / 8', textColor: gold),
+            badge(tr('배지  {0} / 8', [g.badges[g.region]]), textColor: gold),
           ),
           const Spacer(),
           Row(
@@ -376,7 +389,7 @@ extension _Screens on _ConsoleState {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  label('일반 야생', size: 12, color: muted),
+                  label(tr('일반 야생'), size: 12, color: muted),
                   label(wildLevelText, size: 18, color: mint),
                 ],
               ),
@@ -387,15 +400,15 @@ extension _Screens on _ConsoleState {
             click(
               Center(child: label('${g.message}  ›', size: 14, color: mint)),
               () => sub('gymResult'),
-              tip: '지난 관장전 결과',
+              tip: tr('지난 관장전 결과'),
             )
           else
             Center(
               child: label(
                 g.wiped
-                    ? '파티가 모두 지쳤어.'
+                    ? tr('파티가 모두 지쳤어.')
                     : g.message.isEmpty
-                    ? '야생 포켓몬을 만나러 가자!'
+                    ? tr('야생 포켓몬을 만나러 가자!')
                     : g.message,
                 size: 14,
               ),
@@ -403,13 +416,16 @@ extension _Screens on _ConsoleState {
           gap(8),
           Center(
             child: label(
-              '조우권  ${g.tickets} / 20${g.tickets == 20
-                  ? ""
-                  : g.exploring
-                  ? "   ·   다음 ${clockText(1200 - g.ticketTime)}"
-                  : g.exploration == ExplorationState.paused
-                  ? "   ·   탐험 일시 정지"
-                  : "   ·   탐험 20분마다 1장"}',
+              tr('조우권  {0} / 20{1}', [
+                g.tickets,
+                g.tickets == 20
+                    ? ""
+                    : g.exploring
+                    ? tr('   ·   다음 {0}', [clockText(1200 - g.ticketTime)])
+                    : g.exploration == ExplorationState.paused
+                    ? tr('   ·   탐험 일시 정지')
+                    : tr('   ·   탐험 20분마다 1장'),
+              ]),
               size: 12,
               color: muted,
             ),
@@ -420,10 +436,10 @@ extension _Screens on _ConsoleState {
               width: 226,
               child: button(
                 g.wiped
-                    ? '센터로 이동'
+                    ? tr('센터로 이동')
                     : g.free
-                    ? '첫 야생 조우  ·  무료'
-                    : '야생 조우  ·  조우권 1장',
+                    ? tr('첫 야생 조우  ·  무료')
+                    : tr('야생 조우  ·  조우권 1장'),
                 g.wiped
                     ? () => go(5)
                     : g.canMeet
@@ -443,8 +459,8 @@ extension _Screens on _ConsoleState {
                     Expanded(
                       child: button(
                         g.badges[g.region] == 8
-                            ? '체육관  ·  재대결'
-                            : '체육관  ·  ${g.badges[g.region] + 1}번째 관장',
+                            ? tr('체육관  ·  재대결')
+                            : tr('체육관  ·  {0}번째 관장', [g.badges[g.region] + 1]),
                         () => openGyms(),
                         height: 34,
                       ),
@@ -452,7 +468,7 @@ extension _Screens on _ConsoleState {
                     gap(),
                     Expanded(
                       child: button(
-                        '전설 · 환상 조우',
+                        tr('전설 · 환상 조우'),
                         () => sub('special'),
                         height: 34,
                       ),
@@ -463,14 +479,22 @@ extension _Screens on _ConsoleState {
                 Row(
                   children: [
                     Expanded(
-                      child: button('지역 변경', () => go(0, 'map'), height: 32),
+                      child: button(
+                        tr('지역 변경'),
+                        () => go(0, 'map'),
+                        height: 32,
+                      ),
                     ),
                     gap(),
                     Expanded(
-                      child: button('연구소', () => sub('research'), height: 32),
+                      child: button(
+                        tr('연구소'),
+                        () => sub('research'),
+                        height: 32,
+                      ),
                     ),
                     gap(),
-                    Expanded(child: button('센터', () => go(5), height: 32)),
+                    Expanded(child: button(tr('센터'), () => go(5), height: 32)),
                   ],
                 ),
               ],
@@ -485,7 +509,7 @@ extension _Screens on _ConsoleState {
     if (page == 'switch') {
       return Column(
         children: [
-          heading('교체할 친구', button('돌아가기', back, height: 29)),
+          heading(tr('교체할 친구'), button(tr('돌아가기'), back, height: 29)),
           gap(),
           Expanded(
             child: ListView(
@@ -516,7 +540,7 @@ extension _Screens on _ConsoleState {
         tile(
           Row(
             children: [
-              label('턴 ${g.turn}', size: 11, color: mint),
+              label(tr('턴 {0}', [g.turn]), size: 11, color: mint),
               gap(9),
               Expanded(
                 child: click(
@@ -524,7 +548,9 @@ extension _Screens on _ConsoleState {
                     alignment: Alignment.centerLeft,
                     child: label(
                       moveDex[g.field.opponent.pending]?.charge == true
-                          ? '상대 ${moveDex[g.field.opponent.pending]!.name} 준비 중'
+                          ? tr('상대 {0} 준비 중', [
+                              moveDex[g.field.opponent.pending]!.name,
+                            ])
                           : g.message.replaceAll('−', '-'),
                       size: 12,
                     ),
@@ -535,9 +561,9 @@ extension _Screens on _ConsoleState {
               ),
               if (page != 'balls' && g.needsStruggle)
                 click(
-                  label('발버둥', color: gold, size: 12),
+                  label(tr('발버둥'), color: gold, size: 12),
                   () => playTurn(g.useStruggle),
-                  tip: '공격 기술이 없을 때 사용 · 무속성 위력 50 · 최대 HP의 ¼ 반동',
+                  tip: tr('공격 기술이 없을 때 사용 · 무속성 위력 50 · 최대 HP의 ¼ 반동'),
                 ),
               gap(6),
               click(
@@ -546,7 +572,7 @@ extension _Screens on _ConsoleState {
                   children: [
                     label(
                       g.field.weather == Weather.clear
-                          ? '상세'
+                          ? tr('상세')
                           : g.field.forecast,
                       size: 11,
                       color: mint,
@@ -559,7 +585,7 @@ extension _Screens on _ConsoleState {
                   ],
                 ),
                 () => sub('battleInfo'),
-                tip: '배틀 상황과 턴 기록',
+                tip: tr('배틀 상황과 턴 기록'),
               ),
             ],
           ),
@@ -578,7 +604,7 @@ extension _Screens on _ConsoleState {
                     children: [
                       BallIcon(i, size: 20),
                       gap(7),
-                      label(v, size: 13),
+                      Flexible(flex: 2, child: label(v, size: 13)),
                       gap(7),
                       label('×${g.balls[i]}', color: muted, size: 12),
                       const Spacer(),
@@ -589,7 +615,7 @@ extension _Screens on _ConsoleState {
                           color: mint,
                         ),
                       label(
-                        '포획 ${g.capture(i).percent}',
+                        tr('포획 {0}', [g.capture(i).percent]),
                         color: gold,
                         size: 12,
                       ),
@@ -608,21 +634,27 @@ extension _Screens on _ConsoleState {
                   stroke: selectedBall == i ? mint : line,
                 ),
                 g.balls[i] > 0 ? () => refresh(() => selectedBall = i) : null,
-                tip:
-                    '종별 수치 ${captureRates[foe.id]} · 볼 ×${CaptureOdds.ballTenths[i] / 10} · 상태 ×${CaptureOdds.statusTenths(foe.status) / 10}',
+                tip: tr('종별 수치 {0} · 볼 ×{1} · 상태 ×{2}', [
+                  captureRates[foe.id],
+                  CaptureOdds.ballTenths[i] / 10,
+                  CaptureOdds.statusTenths(foe.status) / 10,
+                ]),
               ),
             ),
           const Spacer(),
           Row(
             children: [
-              Expanded(flex: 2, child: button('상점', () => go(1), height: 33)),
+              Expanded(
+                flex: 2,
+                child: button(tr('상점'), () => go(1), height: 33),
+              ),
               gap(6),
-              Expanded(flex: 3, child: button('돌아가기', back, height: 33)),
+              Expanded(flex: 3, child: button(tr('돌아가기'), back, height: 33)),
               gap(6),
               Expanded(
                 flex: 4,
                 child: button(
-                  selectedBall < 0 ? '볼 선택' : '던지기',
+                  selectedBall < 0 ? tr('볼 선택') : tr('던지기'),
                   selectedBall < 0 || g.balls[selectedBall] <= 0
                       ? null
                       : () => playTurn(() {
@@ -647,13 +679,13 @@ extension _Screens on _ConsoleState {
                   children: [
                     label(
                       g.resting
-                          ? '반동으로 한 턴 쉬어야 해.'
-                          : '${g.forcedMove!.name} 준비 중',
+                          ? tr('반동으로 한 턴 쉬어야 해.')
+                          : tr('{0} 준비 중', [g.forcedMove!.name]),
                       color: gold,
                     ),
                     gap(12),
                     button(
-                      g.resting ? '한 턴 쉬기' : '기술 이어가기',
+                      g.resting ? tr('한 턴 쉬기') : tr('기술 이어가기'),
                       () => playTurn(g.continueTurn),
                       primary: true,
                     ),
@@ -669,9 +701,9 @@ extension _Screens on _ConsoleState {
               Expanded(
                 flex: 4,
                 child: g.gym
-                    ? button('출전 현황', () => sub('teams'))
+                    ? button(tr('출전 현황'), () => sub('teams'))
                     : button(
-                        '볼 던지기',
+                        tr('볼 던지기'),
                         g.lockedTurn ? null : () => sub('balls'),
                         primary: true,
                       ),
@@ -679,12 +711,15 @@ extension _Screens on _ConsoleState {
               gap(),
               Expanded(
                 flex: 3,
-                child: button('교체', g.canSwitch ? () => sub('switch') : null),
+                child: button(
+                  tr('교체'),
+                  g.canSwitch ? () => sub('switch') : null,
+                ),
               ),
               gap(),
               Expanded(
                 flex: 3,
-                child: button(g.gym ? '기권' : '도망', () => act(g.run)),
+                child: button(g.gym ? tr('기권') : tr('도망'), () => act(g.run)),
               ),
             ],
           ),

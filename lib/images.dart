@@ -6,12 +6,12 @@ extension _Images on _ConsoleState {
     final target = (selected, pose);
     act(() {
       importing = true;
-      notice = '파일 선택 중…';
+      notice = tr('파일 선택 중…');
     });
     try {
       Stream<FileSystemEntity> files;
       if (folder) {
-        final root = await getDirectoryPath(confirmButtonText: '도트 가져오기');
+        final root = await getDirectoryPath(confirmButtonText: tr('도트 가져오기'));
         if (root == null) {
           notice = '';
           return;
@@ -35,20 +35,21 @@ extension _Images on _ConsoleState {
         files,
         single: folder ? null : target,
         progress: (count) {
-          if (mounted) refresh(() => notice = '$count장 확인 중…');
+          if (mounted) refresh(() => notice = tr('{0}장 확인 중…', [count]));
         },
       );
       notice = report.invalid.isEmpty
           ? report.summary
           : '${report.summary}  (${report.invalid.first})';
     } catch (e) {
-      notice = '가져오기 실패 · 읽기 권한과 파일을 확인해 줘.';
+      notice = tr('가져오기 실패 · 읽기 권한과 파일을 확인해 줘.');
     } finally {
       if (mounted) refresh(() => importing = false);
     }
   }
 
   Widget settings() {
+    if (page == 'language') return languageSettings();
     if (page == 'ai') return aiSettings();
     if (page == 'backup') return backupScreen();
     if (page == 'desktop') return desktopSettings();
@@ -62,12 +63,13 @@ extension _Images on _ConsoleState {
         tile(
           ShellPicker(
             selected: shell,
+            languageButton: languageButton(),
             select: (choice) => refresh(() {
               lib.shellName = choice.name;
               shell = choice;
             }),
           ),
-          pad: 10,
+          pad: 6,
         ),
         gap(8),
         tile(
@@ -75,7 +77,7 @@ extension _Images on _ConsoleState {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               label(
-                '기본 493종 · 추가 모습 86장 · 내 도트 ${lib.keys.length}장',
+                tr('기본 493종 · 추가 모습 86장 · 내 도트 {0}장', [lib.keys.length]),
                 size: 12,
                 color: muted,
               ),
@@ -84,7 +86,7 @@ extension _Images on _ConsoleState {
                 children: [
                   Expanded(
                     child: button(
-                      '도트 관리',
+                      tr('도트 관리'),
                       () => sub('images'),
                       height: 34,
                       icon: Icons.collections_outlined,
@@ -94,7 +96,7 @@ extension _Images on _ConsoleState {
                   Expanded(
                     flex: 2,
                     child: button(
-                      '바탕화면 파트너',
+                      tr('바탕화면 파트너'),
                       () => sub('desktop'),
                       height: 34,
                       primary: true,
@@ -114,14 +116,13 @@ extension _Images on _ConsoleState {
             children: [
               Row(
                 children: [
-                  label('데이터 관리'),
-                  const Spacer(),
+                  Expanded(child: label(tr('데이터 관리'))),
                   label(
                     saveError
-                        ? '저장 실패 · 디스크 공간 확인'
+                        ? tr('저장 실패 · 디스크 공간 확인')
                         : !g.playing
-                        ? '진행 기록 없음'
-                        : '이 기기에 자동 저장',
+                        ? tr('진행 기록 없음')
+                        : tr('이 기기에 자동 저장'),
                     size: 12,
                     color: saveError ? red : muted,
                   ),
@@ -132,7 +133,7 @@ extension _Images on _ConsoleState {
                 children: [
                   Expanded(
                     child: button(
-                      '백업 · 복원',
+                      tr('백업 · 복원'),
                       importing
                           ? null
                           : () {
@@ -145,7 +146,7 @@ extension _Images on _ConsoleState {
                   gap(),
                   Expanded(
                     child: dangerButton(
-                      '데이터 초기화',
+                      tr('데이터 초기화'),
                       !g.playing || importing
                           ? null
                           : () {
@@ -167,12 +168,19 @@ extension _Images on _ConsoleState {
             children: [
               Row(
                 children: [
-                  label('앱'),
-                  const Spacer(),
-                  label(
-                    '창 닫기  ·  ${Platform.isMacOS ? '메뉴 막대' : '트레이'}에서 계속 실행',
-                    size: 11,
-                    color: muted,
+                  label(tr('앱')),
+                  gap(),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: label(
+                        tr('창 닫기  ·  {0}에서 계속 실행', [
+                          Platform.isMacOS ? tr('메뉴 막대') : tr('트레이'),
+                        ]),
+                        size: 11,
+                        color: muted,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -180,12 +188,12 @@ extension _Images on _ConsoleState {
               Row(
                 children: [
                   Expanded(
-                    child: button('조작 방법', () => sub('help'), height: 34),
+                    child: button(tr('조작 방법'), () => sub('help'), height: 34),
                   ),
                   gap(),
                   Expanded(
                     child: button(
-                      '앱 종료',
+                      tr('앱 종료'),
                       () => desktopAction('quit'),
                       height: 34,
                     ),
@@ -201,7 +209,7 @@ extension _Images on _ConsoleState {
           children: [
             Expanded(
               child: button(
-                'AI 경험치',
+                tr('AI 경험치'),
                 importing ? null : openAiSettings,
                 height: 32,
                 icon: Icons.auto_awesome_rounded,
@@ -209,7 +217,7 @@ extension _Images on _ConsoleState {
               ),
             ),
             gap(),
-            Expanded(child: button('홈으로', () => go(0), height: 32)),
+            Expanded(child: button(tr('홈으로'), () => go(0), height: 32)),
           ],
         ),
       ],
@@ -223,7 +231,7 @@ extension _Images on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('바탕화면 파트너', button('돌아가기', back, height: 30)),
+        heading(tr('바탕화면 파트너'), button(tr('돌아가기'), back, height: 30)),
         gap(),
         tile(
           Column(
@@ -238,16 +246,16 @@ extension _Images on _ConsoleState {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        label(member?.name ?? '첫 파트너를 선택해 줘.', size: 16),
+                        label(member?.name ?? tr('첫 파트너를 선택해 줘.'), size: 16),
                         gap(5),
                         label(
                           !visible
-                              ? '숨김'
+                              ? tr('숨김')
                               : member == null
-                              ? '선택하면 바탕화면에 표시'
+                              ? tr('선택하면 바탕화면에 표시')
                               : pinned
-                              ? '위치 고정'
-                              : '바탕화면에 표시 중',
+                              ? tr('위치 고정')
+                              : tr('바탕화면에 표시 중'),
                           size: 12,
                           color: mint,
                         ),
@@ -255,7 +263,7 @@ extension _Images on _ConsoleState {
                     ),
                   ),
                   if (member != null && g.exploring)
-                    badge('탐험 중', textColor: const Color(0xff87efb3)),
+                    badge(tr('탐험 중'), textColor: const Color(0xff87efb3)),
                 ],
               ),
               gap(12),
@@ -263,7 +271,7 @@ extension _Images on _ConsoleState {
                 children: [
                   Expanded(
                     child: button(
-                      visible ? '파트너 숨기기' : '파트너 표시',
+                      visible ? tr('파트너 숨기기') : tr('파트너 표시'),
                       () => desktopAction('visibility'),
                       height: 34,
                       primary: !visible,
@@ -275,7 +283,7 @@ extension _Images on _ConsoleState {
                   gap(),
                   Expanded(
                     child: button(
-                      pinned ? '고정 해제' : '위치 고정',
+                      pinned ? tr('고정 해제') : tr('위치 고정'),
                       () => desktopAction('pin'),
                       height: 34,
                       primary: pinned,
@@ -290,7 +298,7 @@ extension _Images on _ConsoleState {
         gap(),
         Row(
           children: [
-            label('표시 크기', size: 13, color: muted),
+            label(tr('표시 크기'), size: 13, color: muted),
             for (final option in DesktopPartner.sizes.entries) ...[
               gap(7),
               Expanded(
@@ -309,18 +317,18 @@ extension _Images on _ConsoleState {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              label('파트너 조작', color: mint),
+              label(tr('파트너 조작'), color: mint),
               gap(7),
-              label('탐험 중 마우스를 올리면 남은 시간과 AI 보너스가 보여.', size: 12),
+              label(tr('탐험 중 마우스를 올리면 남은 시간과 AI 보너스가 보여.'), size: 12),
               gap(5),
-              label('드래그로 옮길 수 있어. 고정하면 산책도 멈춰.', size: 12),
+              label(tr('드래그로 옮길 수 있어. 고정하면 산책도 멈춰.'), size: 12),
               gap(5),
-              label('클릭하면 탐험 상태나 결과를, 우클릭하면 메뉴를 봐.', size: 12),
+              label(tr('클릭하면 탐험 상태나 결과를, 우클릭하면 메뉴를 봐.'), size: 12),
               gap(5),
               label(
                 Platform.isMacOS
-                    ? '메뉴 막대에서 파트너를 다시 표시할 수 있어.'
-                    : '트레이 아이콘을 우클릭하면 다시 표시할 수 있어.',
+                    ? tr('메뉴 막대에서 파트너를 다시 표시할 수 있어.')
+                    : tr('트레이 아이콘을 우클릭하면 다시 표시할 수 있어.'),
                 size: 12,
               ),
             ],
@@ -328,7 +336,7 @@ extension _Images on _ConsoleState {
         ),
         const Spacer(),
         button(
-          '위치 초기화',
+          tr('위치 초기화'),
           () => desktopAction('reset'),
           height: 34,
           icon: Icons.my_location_rounded,
@@ -340,16 +348,16 @@ extension _Images on _ConsoleState {
   Widget controls() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      heading('조작 방법', button('돌아가기', back, height: 30)),
+      heading(tr('조작 방법'), button(tr('돌아가기'), back, height: 30)),
       gap(8),
       tile(
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final (k, v) in [
-              ('◀ ▶   /   ▲ ▼', '탭 이동  /  홈 · 도트 관리'),
-              ('A  B', '배틀 화면 / 뒤로'),
-              ('SELECT  START', '설정 / 탐험 타이머'),
+              ('◀ ▶   /   ▲ ▼', tr('탭 이동  /  홈 · 도트 관리')),
+              ('A  B', tr('배틀 화면 / 뒤로')),
+              ('SELECT  START', tr('설정 / 탐험 타이머')),
             ])
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -370,11 +378,11 @@ extension _Images on _ConsoleState {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            label('게임기 창', color: mint),
+            label(tr('게임기 창'), color: mint),
             gap(9),
-            label('이동  ·  테두리나 포켓타임을 드래그', size: 13),
+            label(tr('이동  ·  테두리나 포켓타임을 드래그'), size: 13),
             gap(6),
-            label('크기 조절  ·  오른쪽 아래 스피커를 드래그', size: 13),
+            label(tr('크기 조절  ·  오른쪽 아래 스피커를 드래그'), size: 13),
           ],
         ),
       ),
@@ -384,21 +392,21 @@ extension _Images on _ConsoleState {
   Widget resetConfirmation() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      heading('게임을 처음부터 시작할까?'),
+      heading(tr('게임을 처음부터 시작할까?')),
       gap(8),
       tile(
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            label('삭제되는 기록', color: red),
+            label(tr('삭제되는 기록'), color: red),
             gap(),
-            label('파티와 보관함 · 일반 및 이로치 도감', size: 13),
+            label(tr('파티와 보관함 · 일반 및 이로치 도감'), size: 13),
             gap(4),
-            label('포인트 · 조우권 · 볼 · 기술머신 · 모든 도구 · 배지', size: 12),
+            label(tr('포인트 · 조우권 · 볼 · 기술머신 · 모든 도구 · 배지'), size: 12),
             gap(4),
-            label('탐험 기록 · 진행 중인 배틀과 재도전 기록', size: 13),
+            label(tr('탐험 기록 · 진행 중인 배틀과 재도전 기록'), size: 13),
             if (lib.hasRestorePoint)
-              label('복원 직전의 임시 기록도 삭제돼.', size: 12, color: red),
+              label(tr('복원 직전의 임시 기록도 삭제돼.'), size: 12, color: red),
           ],
         ),
       ),
@@ -407,24 +415,24 @@ extension _Images on _ConsoleState {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            label('유지되는 설정', color: mint),
+            label(tr('유지되는 설정'), color: mint),
             gap(),
-            label('본체 색상 · 직접 등록한 도트 · 선택한 모습', size: 13),
+            label(tr('본체 색상 · 직접 등록한 도트 · 선택한 모습'), size: 13),
           ],
         ),
       ),
       const Spacer(),
       if (resetError) ...[
-        label('저장에 실패해서 기존 기록을 유지했어.', color: red, size: 13),
+        label(tr('저장에 실패해서 기존 기록을 유지했어.'), color: red, size: 13),
         gap(),
       ],
-      label('초기화하면 이전 기록을 되돌릴 수 없어.', color: gold, size: 13),
+      label(tr('초기화하면 이전 기록을 되돌릴 수 없어.'), color: gold, size: 13),
       gap(12),
       Row(
         children: [
-          Expanded(child: button('취소', back, primary: true)),
+          Expanded(child: button(tr('취소'), back, primary: true)),
           gap(),
-          Expanded(child: dangerButton('기록 지우고 새로 시작', resetProgress)),
+          Expanded(child: dangerButton(tr('기록 지우고 새로 시작'), resetProgress)),
         ],
       ),
     ],
@@ -443,7 +451,7 @@ extension _Images on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('도트 관리', button('닫기', back, height: 29)),
+        heading(tr('도트 관리'), button(tr('닫기'), back, height: 29)),
         gap(4),
         Row(
           children: [
@@ -530,10 +538,10 @@ extension _Images on _ConsoleState {
                     gap(4),
                     label(
                       exists
-                          ? '내 도트 사용 중'
+                          ? tr('내 도트 사용 중')
                           : pose.isShiny
-                          ? '내장 이로치 색상'
-                          : '내장 도트 사용 중',
+                          ? tr('내장 이로치 색상')
+                          : tr('내장 도트 사용 중'),
                       color: muted,
                       size: 12,
                     ),
@@ -542,7 +550,7 @@ extension _Images on _ConsoleState {
                       children: [
                         Expanded(
                           child: button(
-                            exists ? '교체' : 'PNG 선택',
+                            exists ? tr('교체') : tr('PNG 선택'),
                             importing ? null : () => chooseImages(),
                             height: 31,
                           ),
@@ -550,7 +558,7 @@ extension _Images on _ConsoleState {
                         gap(5),
                         Expanded(
                           child: button(
-                            '삭제',
+                            tr('삭제'),
                             !exists || importing ? null : confirmRemove,
                             height: 31,
                           ),
@@ -569,27 +577,27 @@ extension _Images on _ConsoleState {
           children: [
             Expanded(
               child: button(
-                '폴더 가져오기',
+                tr('폴더 가져오기'),
                 importing ? null : () => chooseImages(folder: true),
                 icon: Icons.folder_open,
               ),
             ),
             gap(),
             Expanded(
-              child: button('배틀 미리보기', () => sub('preview'), primary: true),
+              child: button(tr('배틀 미리보기'), () => sub('preview'), primary: true),
             ),
           ],
         ),
         gap(8),
         label(
-          notice.isEmpty ? '투명 PNG 권장 96×96  ·  최대 512×512, 1MB' : notice,
+          notice.isEmpty ? tr('투명 PNG 권장 96×96  ·  최대 512×512, 1MB') : notice,
           size: 12,
           color: notice.isEmpty ? muted : gold,
         ),
         gap(4),
-        label('폴더는 001.png, 001_icon.png처럼 저장해 줘.', size: 12, color: muted),
+        label(tr('폴더는 001.png, 001_icon.png처럼 저장해 줘.'), size: 12, color: muted),
         gap(3),
-        label('같은 번호와 모습의 도트는 새 파일로 교체돼.', size: 12, color: muted),
+        label(tr('같은 번호와 모습의 도트는 새 파일로 교체돼.'), size: 12, color: muted),
       ],
     );
   }
@@ -599,16 +607,16 @@ extension _Images on _ConsoleState {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('도트 삭제'),
-        content: Text('${p.filename(id)}의 앱 내부 복사본을 지울까?'),
+        title: Text(tr('도트 삭제')),
+        content: Text(tr('{0}의 앱 내부 복사본을 지울까?', [p.filename(id)])),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('취소'),
+            child: Text(tr('취소')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('삭제'),
+            child: Text(tr('삭제')),
           ),
         ],
       ),
@@ -616,7 +624,7 @@ extension _Images on _ConsoleState {
     if (ok == true && mounted) {
       refresh(() {
         lib.remove(id, p);
-        notice = '앱에서 도트를 삭제했어.';
+        notice = tr('앱에서 도트를 삭제했어.');
       });
     }
   }
@@ -634,19 +642,19 @@ extension _Images on _ConsoleState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         heading(
-          tab == 3 ? '도감 상세' : '배틀 미리보기',
+          tab == 3 ? tr('도감 상세') : tr('배틀 미리보기'),
           Row(
             children: [
               if (tab == 3) ...[
                 button(
-                  '서식지',
+                  tr('서식지'),
                   () => openHabitat(selected),
                   height: 30,
                   icon: Icons.place_outlined,
                 ),
                 gap(5),
               ],
-              button(tab == 3 ? '도감으로' : '관리로', back, height: 30),
+              button(tab == 3 ? tr('도감으로') : tr('관리로'), back, height: 30),
             ],
           ),
         ),
@@ -667,8 +675,16 @@ extension _Images on _ConsoleState {
         gap(6),
         label(
           tab == 3
-              ? '${regionOf(selected) + 1}세대  ·  보유 ${g.companions.where((m) => m.id == selected && (!light || m.shiny)).length}마리  ·  ${g.caughtShiny.contains(selected) ? "이로치 등록 완료" : "이로치 미등록"}'
-              : '${battleSize(selected).toInt()}px  ·  ${custom == null ? "내장 도트" : "내 도트"}${light && !shinyImage ? (custom == null ? "  ·  이로치 색상" : "  ·  일반 도트 + 별 표시") : ""}',
+              ? tr('{0}세대  ·  보유 {1}마리  ·  {2}', [
+                  regionOf(selected) + 1,
+                  g.companions
+                      .where((m) => m.id == selected && (!light || m.shiny))
+                      .length,
+                  g.caughtShiny.contains(selected)
+                      ? tr('이로치 등록 완료')
+                      : tr('이로치 미등록'),
+                ])
+              : '${battleSize(selected).toInt()}px  ·  ${custom == null ? tr('내장 도트') : tr('내 도트')}${light && !shinyImage ? (custom == null ? tr('  ·  이로치 색상') : tr('  ·  일반 도트 + 별 표시')) : ""}',
           size: 12,
           color: muted,
         ),
@@ -680,7 +696,7 @@ extension _Images on _ConsoleState {
               Expanded(
                 child: Center(
                   child: label(
-                    '표시할 모습  ${index + 1} / ${options.length}',
+                    tr('표시할 모습  {0} / {1}', [index + 1, options.length]),
                     size: 13,
                   ),
                 ),
@@ -693,7 +709,7 @@ extension _Images on _ConsoleState {
           children: [
             Expanded(
               child: button(
-                '일반',
+                tr('일반'),
                 () => refresh(() => pose = Pose.front),
                 primary: !light,
               ),
@@ -701,7 +717,7 @@ extension _Images on _ConsoleState {
             gap(),
             Expanded(
               child: button(
-                '이로치',
+                tr('이로치'),
                 tab == 3 && !g.caughtShiny.contains(selected)
                     ? null
                     : () => refresh(() {

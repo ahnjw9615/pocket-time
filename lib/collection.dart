@@ -107,9 +107,10 @@ extension _Collection on _ConsoleState {
         children: [
           Row(
             children: [
-              label('능력치', size: 13),
+              label(tr('능력치'), size: 13),
               const Spacer(),
-              for (final title in ['종족값', '개체값', '노력치', '실제']) cell(title),
+              for (final title in [tr('종족값'), tr('개체값'), tr('노력치'), tr('실제')])
+                cell(title),
             ],
           ),
           gap(5),
@@ -137,7 +138,11 @@ extension _Collection on _ConsoleState {
                     label(m.name, size: 15),
                     gap(3),
                     label(
-                      'Lv.${m.level}  ·  개체 ${number(m.serial)}${genderMark(m)}',
+                      tr('Lv.{0}  ·  개체 {1}{2}', [
+                        m.level,
+                        number(m.serial),
+                        genderMark(m),
+                      ]),
                       size: 11,
                       color: muted,
                     ),
@@ -148,11 +153,11 @@ extension _Collection on _ConsoleState {
               ),
               Column(
                 children: [
-                  button(stored ? '보관함으로' : '파티로', back, height: 27),
+                  button(stored ? tr('보관함으로') : tr('파티로'), back, height: 27),
                   gap(5),
                   if (stored)
                     button(
-                      '파티에 추가',
+                      tr('파티에 추가'),
                       g.enemy == null && g.party.length < 6
                           ? () => act(() {
                               if (g.withdraw(m)) {
@@ -166,7 +171,7 @@ extension _Collection on _ConsoleState {
                     )
                   else
                     button(
-                      m.moves.hasNew ? '새 기술' : '기술 관리',
+                      m.moves.hasNew ? tr('새 기술') : tr('기술 관리'),
                       () => openMoves(m),
                       height: 30,
                       primary: true,
@@ -196,29 +201,54 @@ extension _Collection on _ConsoleState {
                 gap(6),
                 label(m.status.label, size: 11, color: gold),
               ],
-              const Spacer(),
+              gap(4),
               if (key == 'EXP')
-                label('특성  ${m.ability.label}', size: 11, color: mint)
-              else
-                click(
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.backpack_outlined,
-                        color: mint,
-                        size: 14,
-                      ),
-                      gap(4),
-                      label('지닌 도구', size: 11, color: muted),
-                      gap(5),
-                      label(m.held?.label ?? '없음', size: 11, color: mint),
-                      if (!stored)
-                        const Icon(Icons.chevron_right, color: mint, size: 15),
-                    ],
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: label(
+                      tr('특성  {0}', [m.ability.displayName]),
+                      size: 11,
+                      color: mint,
+                    ),
                   ),
-                  stored ? null : () => sub('equipment'),
-                  tip: stored ? '파티에 추가하면 장착을 바꿀 수 있어.' : '지닌 도구 관리',
+                )
+              else
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: click(
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.backpack_outlined,
+                            color: mint,
+                            size: 14,
+                          ),
+                          gap(4),
+                          label(tr('지닌 도구'), size: 11, color: muted),
+                          gap(5),
+                          label(
+                            m.held?.label ?? tr('없음'),
+                            size: 11,
+                            color: mint,
+                          ),
+                          if (!stored)
+                            const Icon(
+                              Icons.chevron_right,
+                              color: mint,
+                              size: 15,
+                            ),
+                        ],
+                      ),
+                      stored ? null : () => sub('equipment'),
+                      tip: stored
+                          ? tr('파티에 추가하면 장착을 바꿀 수 있어.')
+                          : tr('지닌 도구 관리'),
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -226,20 +256,16 @@ extension _Collection on _ConsoleState {
           bar(val, color: tint, height: 6),
           gap(5),
         ],
-        Row(
-          children: [
-            label('성격  ${m.natureName}', size: 12),
-            const Spacer(),
-            label('친밀도  ${m.friendship}', size: 12),
-            const Spacer(),
-            label('노력치  ${m.totalEv} / 510', size: 12),
-          ],
-        ),
+        infoRow([
+          label(tr('성격  {0}', [m.natureName]), size: 12),
+          label(tr('친밀도  {0}', [m.friendship]), size: 12),
+          label(tr('노력치  {0} / 510', [m.totalEv]), size: 12),
+        ]),
         gap(6),
         statTable(m),
         gap(6),
         if (g.enemy != null) ...[
-          label('배틀을 마치면 파티를 바꿀 수 있어.', color: gold, size: 12),
+          label(tr('배틀을 마치면 파티를 바꿀 수 있어.'), color: gold, size: 12),
           gap(7),
         ],
         if (!stored)
@@ -249,8 +275,8 @@ extension _Collection on _ConsoleState {
                 Expanded(
                   child: button(
                     m.routes.length > 1
-                        ? '진화 경로  ·  ${m.routes.length}종'
-                        : '진화 조건 보기',
+                        ? tr('진화 경로  ·  {0}종', [m.routes.length])
+                        : tr('진화 조건 보기'),
                     () => m.routes.length > 1
                         ? sub('branches')
                         : previewEvolution(m.routes.single),
@@ -262,7 +288,7 @@ extension _Collection on _ConsoleState {
               ],
               Expanded(
                 child: button(
-                  partySlot == 0 ? '현재 파트너' : '파트너로 지정',
+                  partySlot == 0 ? tr('현재 파트너') : tr('파트너로 지정'),
                   g.enemy == null && partySlot != 0
                       ? () => act(() {
                           g.partner(partySlot);
@@ -277,7 +303,7 @@ extension _Collection on _ConsoleState {
             ],
           ),
         gap(11),
-        label('배틀 기술', size: 13),
+        label(tr('배틀 기술'), size: 13),
         gap(6),
         moveGrid(m),
       ],

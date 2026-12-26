@@ -27,6 +27,13 @@ cmake --build build/windows/x64 --config Debug --target desktop_partner_test
 .\build\windows\x64\runner\Debug\desktop_partner_test.exe
 ```
 
+## 표시 언어와 번역
+
+- [언어 설정](../lib/language_settings.dart)은 첫 파트너 선택 화면과 설정에서 열 수 있다. 시스템 언어 목록에서 처음 지원하는 언어를 쓰며, 한국어·영어·일본어가 모두 없으면 영어로 표시한다. 직접 고른 언어는 기기별 SQLite 설정에 저장하며 게임 백업에는 넣지 않는다.
+- [화면 문구](../lib/messages.dart)는 `tr('한국어 원문', [값])`으로 표시한다. 번역할 때 `{0}`, `{1}`의 순서를 바꿀 수 있다. 도감 이름과 타입에는 [`term()`](../lib/i18n.dart)을 사용한다. 예를 들어 영어에서 `tr('독')`은 상태 이상을 뜻하는 Poisoned, `term('독')`은 타입을 뜻하는 Poison이다. 전투 계산과 저장에는 기존 키를 유지한다.
+- [영어·일본어 명칭](../lib/localized_names.dart)을 다시 만들려면 아래 PokéAPI CSV 중 `pokemon_species_names`, `move_names`, `ability_names`, `nature_names`, `type_names`, `region_names`, `item_names` 파일을 `.cache/dex/`에 넣고 [`python3 tools/localized_names.py`](../tools/localized_names.py)를 실행한다. 앱 실행 중에는 외부 번역 서비스를 호출하지 않는다.
+- `fvm flutter test test/language_test.dart`로 번역 인자, 언어 변경, 검색, 저장 호환성, 주요 화면과 바탕화면 메뉴에 전달하는 문구를 검사한다.
+
 ## 게임과 저장 구조
 
 - `lib/game.dart`에 탐험, 파티, 전투, 도감, 진화와 재도전 규칙이 있다. 앱을 종료했다가 열면 실행 중이던 탐험의 남은 시간까지만 반영한다.

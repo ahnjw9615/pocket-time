@@ -11,7 +11,7 @@ extension _MoveScreens on _ConsoleState {
     Widget card(int index) {
       if (index >= m.moves.length) {
         return tile(
-          Center(child: label('빈 기술 칸', color: muted, size: 11)),
+          Center(child: label(tr('빈 기술 칸'), color: muted, size: 11)),
           color: ink,
           stroke: raised,
           pad: 0,
@@ -24,7 +24,7 @@ extension _MoveScreens on _ConsoleState {
       final bonus =
           move.sameType(m) && move.fixedDamage(m, target ?? m) == null;
       final detail = [
-        '${move.name} · $type · ${move.kind.label}',
+        '${move.name} · ${term(type)} · ${move.kind.label}',
         move.detail(m, target),
         if (m.held?.boosts(move.kind) == true &&
             m.ability != Ability.klutz &&
@@ -33,19 +33,21 @@ extension _MoveScreens on _ConsoleState {
             !move.knockout &&
             move.id != 149)
           m.held!.effect,
-        if (bonus) m.ability == Ability.adaptability ? '자속 ×2' : '자속 ×1.5',
+        if (bonus)
+          m.ability == Ability.adaptability ? tr('자속 ×2') : tr('자속 ×1.5'),
         if (target != null)
-          '명중 ${g.hitChance(move)}%'
+          tr('명중 {0}%', [g.hitChance(move)])
         else if (move.accuracy > 0)
-          '명중 ${move.accuracy}%',
+          tr('명중 {0}%', [move.accuracy]),
         if (move.priority != 0)
-          '우선도 ${move.priority > 0 ? "+" : ""}${move.priority}',
-        if (move.hits > 1) move.hits == 5 ? '2~5회 공격' : '${move.hits}회 공격',
-        if (move.charge) '첫 턴 준비',
-        if (move.recharge) '다음 턴 휴식',
+          tr('우선도 {0}{1}', [move.priority > 0 ? "+" : "", move.priority]),
+        if (move.hits > 1)
+          move.hits == 5 ? tr('2~5회 공격') : tr('{0}회 공격', [move.hits]),
+        if (move.charge) tr('첫 턴 준비'),
+        if (move.recharge) tr('다음 턴 휴식'),
         if (move.chance > 0 && move.ailment > 0 && move.ailment <= 5)
           '${move.summary} ${move.chance}%',
-        if (factor != null) '상성 ×${_multiplier(factor)}',
+        if (factor != null) tr('상성 ×{0}', [_multiplier(factor)]),
       ].join(' · ');
       final body = tile(
         Column(
@@ -53,9 +55,20 @@ extension _MoveScreens on _ConsoleState {
           children: [
             Row(
               children: [
-                types(type),
-                label(move.kind.label, size: 10, color: muted),
-                const Spacer(),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        types(type),
+                        label(move.kind.label, size: 10, color: muted),
+                      ],
+                    ),
+                  ),
+                ),
+                gap(3),
                 label(
                   'PP $pp/${move.maxPp}',
                   size: 10,
@@ -69,7 +82,7 @@ extension _MoveScreens on _ConsoleState {
                 Expanded(child: label(move.name, size: 13)),
                 if (factor != null)
                   label(
-                    factor == 0 ? '무효' : '×${_multiplier(factor)}',
+                    factor == 0 ? tr('무효') : '×${_multiplier(factor)}',
                     size: 12,
                     color: factor > 1
                         ? gold
@@ -79,7 +92,8 @@ extension _MoveScreens on _ConsoleState {
                   ),
                 if (target != null && !move.damaging)
                   label(move.summary, size: 10, color: mint),
-                if (target == null && bonus) label('자속', size: 10, color: mint),
+                if (target == null && bonus)
+                  label(tr('자속'), size: 10, color: mint),
               ],
             ),
           ],
@@ -134,9 +148,9 @@ extension _MoveScreens on _ConsoleState {
               width: 47,
               child: label(
                 set.fromMachine(move.id)
-                    ? '머신'
+                    ? tr('머신')
                     : level == null
-                    ? '진화 전'
+                    ? tr('진화 전')
                     : 'Lv.$level',
                 color: upcoming ? muted : mint,
                 size: 11,
@@ -194,7 +208,7 @@ extension _MoveScreens on _ConsoleState {
                   replaceSlot = -1;
                   page = 'replaceMove';
                 }),
-                tip: '${move.name} 장착',
+                tip: tr('{0} 장착', [move.name]),
               )
             : row,
       );
@@ -203,16 +217,19 @@ extension _MoveScreens on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('${m.name}  ·  기술 관리', button('돌아가기', back, height: 29)),
+        heading(
+          tr('{0}  ·  기술 관리', [m.name]),
+          button(tr('돌아가기'), back, height: 29),
+        ),
         gap(7),
         moveGrid(m),
         gap(10),
         label(
           locked
-              ? '배틀을 마치면 기술을 교체할 수 있어.'
+              ? tr('배틀을 마치면 기술을 교체할 수 있어.')
               : choices.isEmpty
-              ? '레벨이 오르면 빈 칸부터 자동으로 배워.'
-              : '아래에서 배틀에 넣을 기술을 골라 줘.',
+              ? tr('레벨이 오르면 빈 칸부터 자동으로 배워.')
+              : tr('아래에서 배틀에 넣을 기술을 골라 줘.'),
           size: 12,
           color: locked ? gold : mint,
         ),
@@ -222,19 +239,23 @@ extension _MoveScreens on _ConsoleState {
             padding: EdgeInsets.zero,
             children: [
               if (choices.isNotEmpty) ...[
-                label('교체 가능  ${choices.length}', size: 12),
+                label(tr('교체 가능  {0}', [choices.length]), size: 12),
                 gap(5),
                 for (final move in choices) entry(move, false),
               ],
               if (future.isNotEmpty) ...[
                 gap(5),
-                label('앞으로 배울 기술', size: 12, color: muted),
+                label(tr('앞으로 배울 기술'), size: 12, color: muted),
                 gap(5),
                 for (final id in future) entry(moveDex[id]!, true),
               ] else ...[
                 gap(10),
                 Center(
-                  child: label('레벨로 배울 기술을 모두 익혔어.', size: 12, color: muted),
+                  child: label(
+                    tr('레벨로 배울 기술을 모두 익혔어.'),
+                    size: 12,
+                    color: muted,
+                  ),
                 ),
               ],
             ],
@@ -256,7 +277,7 @@ extension _MoveScreens on _ConsoleState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         heading(
-          empty ? '빈 칸에 기술 학습' : '교체할 기술 선택',
+          empty ? tr('빈 칸에 기술 학습') : tr('교체할 기술 선택'),
           badge(m.name, textColor: mint),
         ),
         gap(6),
@@ -290,8 +311,8 @@ extension _MoveScreens on _ConsoleState {
         gap(8),
         label(
           machine
-              ? '확정하면 기술머신 1개를 사용해. 기존 기술과 PP는 유지돼.'
-              : '뺀 기술은 남은 PP 그대로 다시 넣을 수 있어.',
+              ? tr('확정하면 기술머신 1개를 사용해. 기존 기술과 PP는 유지돼.')
+              : tr('뺀 기술은 남은 PP 그대로 다시 넣을 수 있어.'),
           size: machine ? 11 : 12,
           color: machine ? gold : muted,
         ),
@@ -306,7 +327,10 @@ extension _MoveScreens on _ConsoleState {
                   color: mint,
                 ),
                 gap(),
-                label('${set.length + 1}번째 칸  ·  ${next.name}', size: 13),
+                label(
+                  tr('{0}번째 칸  ·  {1}', [set.length + 1, next.name]),
+                  size: 13,
+                ),
               ],
             ),
             stroke: mint,
@@ -344,12 +368,12 @@ extension _MoveScreens on _ConsoleState {
         const Spacer(),
         Row(
           children: [
-            Expanded(child: button('취소', back, height: 34)),
+            Expanded(child: button(tr('취소'), back, height: 34)),
             gap(),
             Expanded(
               flex: 2,
               child: button(
-                machine ? '학습 확정' : '교체 확정',
+                machine ? tr('학습 확정') : tr('교체 확정'),
                 !ready
                     ? null
                     : () => act(() {
@@ -360,7 +384,10 @@ extension _MoveScreens on _ConsoleState {
                                 next.id,
                                 replace: empty ? null : replaceSlot,
                               )) {
-                            receipt = '${m.name}  ·  ${next.name} 학습 완료';
+                            receipt = tr('{0}  ·  {1} 학습 완료', [
+                              m.name,
+                              next.name,
+                            ]);
                             page = '';
                           }
                           return;

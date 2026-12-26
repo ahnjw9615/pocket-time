@@ -72,7 +72,7 @@ extension _EvolutionEvent on _ConsoleState {
         evolutionIndex = (evolutionIndex + step) % choices.length;
         eventShedinja = false;
       }),
-      tip: step < 0 ? '이전 진화 경로' : '다음 진화 경로',
+      tip: step < 0 ? tr('이전 진화 경로') : tr('다음 진화 경로'),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,9 +81,11 @@ extension _EvolutionEvent on _ConsoleState {
           children: [
             const Icon(Icons.auto_awesome_rounded, color: gold, size: 19),
             gap(7),
-            Expanded(child: label('진화할 수 있어!', size: 18)),
+            Expanded(child: label(tr('진화할 수 있어!'), size: 18)),
             badge(
-              offer.origin == EvolutionOrigin.exploration ? '탐험 완료' : '배틀 종료',
+              offer.origin == EvolutionOrigin.exploration
+                  ? tr('탐험 완료')
+                  : tr('배틀 종료'),
               textColor: mint,
             ),
           ],
@@ -95,7 +97,7 @@ extension _EvolutionEvent on _ConsoleState {
               Row(
                 children: [
                   badge(
-                    slot == 0 ? '파트너' : '파티 ${slot + 1}',
+                    slot == 0 ? tr('파트너') : tr('파티 {0}', [slot + 1]),
                     color: ink,
                     textColor: gold,
                   ),
@@ -137,7 +139,10 @@ extension _EvolutionEvent on _ConsoleState {
                       Expanded(
                         child: Center(
                           child: label(
-                            '진화 경로  ${evolutionIndex + 1} / ${choices.length}',
+                            tr('진화 경로  {0} / {1}', [
+                              evolutionIndex + 1,
+                              choices.length,
+                            ]),
                             size: 13,
                           ),
                         ),
@@ -178,23 +183,25 @@ extension _EvolutionEvent on _ConsoleState {
         Center(
           child: label(
             route.item != null
-                ? '표시된 도구 1개를 사용하며 되돌릴 수 없어.'
-                : '진화하면 이전 모습으로 돌아갈 수 없어.',
+                ? tr('표시된 도구 1개를 사용하며 되돌릴 수 없어.')
+                : tr('진화하면 이전 모습으로 돌아갈 수 없어.'),
             size: 12,
             color: gold,
           ),
         ),
         gap(5),
-        Center(child: label('나중에 파티에서 직접 진화할 수도 있어.', size: 12, color: muted)),
+        Center(
+          child: label(tr('나중에 파티에서 직접 진화할 수도 있어.'), size: 12, color: muted),
+        ),
         gap(12),
         Row(
           children: [
-            Expanded(child: button('나중에', closeEvolutionEvent, height: 42)),
+            Expanded(child: button(tr('나중에'), closeEvolutionEvent, height: 42)),
             gap(8),
             Expanded(
               flex: 2,
               child: button(
-                '진화하기',
+                tr('진화하기'),
                 () => _evolveNow(offer, route),
                 primary: true,
                 height: 42,
@@ -211,7 +218,7 @@ extension _EvolutionEvent on _ConsoleState {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const Spacer(),
-      Center(child: label('진화 완료!', size: 22, color: gold)),
+      Center(child: label(tr('진화 완료!'), size: 22, color: gold)),
       gap(16),
       ClipRRect(
         borderRadius: BorderRadius.circular(14),
@@ -246,19 +253,19 @@ extension _EvolutionEvent on _ConsoleState {
       Center(
         child: label(
           saveError
-              ? '저장하지 못했어. 다시 저장해 줘.'
+              ? tr('저장하지 못했어. 다시 저장해 줘.')
               : extra
-              ? '껍질몬도 파티에 합류했어!'
+              ? tr('껍질몬도 파티에 합류했어!')
               : m.moves.hasNew
-              ? '파티에서 새 기술을 확인해 봐.'
-              : '레벨과 성장 기록이 그대로 이어져.',
+              ? tr('파티에서 새 기술을 확인해 봐.')
+              : tr('레벨과 성장 기록이 그대로 이어져.'),
           color: saveError ? red : mint,
           size: 12,
         ),
       ),
       const Spacer(),
       button(
-        saveError ? '다시 저장' : '확인',
+        saveError ? tr('다시 저장') : tr('확인'),
         closeEvolutionEvent,
         primary: true,
         height: 42,

@@ -18,6 +18,7 @@ import 'catalog.dart';
 import 'console_window.dart';
 import 'desktop.dart';
 import 'game.dart';
+import 'i18n.dart';
 import 'storage.dart';
 import 'shell.dart';
 import 'pixel_art.dart';
@@ -46,49 +47,121 @@ part 'move_screens.dart';
 part 'shop_screens.dart';
 part 'gym_screens.dart';
 part 'gym_badges.dart';
+part 'language_settings.dart';
+
+AppLanguage _deviceLanguage() => AppLanguage.resolve(
+  null,
+  WidgetsBinding.instance.platformDispatcher.locales.map(
+    (locale) => locale.languageCode,
+  ),
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  language = _deviceLanguage();
   try {
     final dir = await getApplicationSupportDirectory();
     await dir.create(recursive: true);
     final library = Library(
       sqlite3.open(path.join(dir.path, 'pocket-time.db')),
     );
+    language = AppLanguage.fromCode(library.languageCode) ?? language;
     final data = library.saved;
     final game = data == null ? Game(nowSeconds()) : Game.read(data);
     runApp(PocketTime(library, game, desktop: DesktopPartner(library)));
   } catch (e) {
     runApp(
       MaterialApp(
-        home: Scaffold(body: Center(child: Text('저장 파일을 열 수 없어요.\n$e'))),
+        home: Scaffold(
+          body: Center(
+            child: Text(
+              tr('저장 파일을 열 수 없어요.\n{0}', [
+                e is FormatException ? tr(e.message) : e,
+              ]),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class PocketTime extends StatelessWidget {
+class PocketTime extends StatefulWidget {
   const PocketTime(this.library, this.game, {super.key, this.desktop});
   final DesktopPartner? desktop;
   final Library library;
   final Game game;
   @override
+  State<PocketTime> createState() => _PocketTimeState();
+}
+
+class _PocketTimeState extends State<PocketTime> with WidgetsBindingObserver {
+  AppLanguage? preference;
+
+  @override
+  void initState() {
+    super.initState();
+    preference = AppLanguage.fromCode(widget.library.languageCode);
+    language = preference ?? _deviceLanguage();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    if (preference == null) setState(() => language = _deviceLanguage());
+  }
+
+  void chooseLanguage(AppLanguage? next) {
+    widget.library.languageCode = next?.name;
+    setState(() {
+      preference = next;
+      language = next ?? _deviceLanguage();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'Pocket Time',
+    locale: Locale(language.name),
+    supportedLocales: [
+      for (final lang in AppLanguage.values) Locale(lang.name),
+    ],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: ink,
       colorScheme: const ColorScheme.dark(primary: mint, surface: panel),
-      fontFamily: Platform.isMacOS ? 'Apple SD Gothic Neo' : 'Malgun Gothic',
-      fontFamilyFallback: const ['Apple SD Gothic Neo', 'Malgun Gothic'],
+      fontFamily: appFont,
+      fontFamilyFallback: appFontFallback,
     ),
-    home: Console(library, game, desktop: desktop),
+    home: Console(
+      widget.library,
+      widget.game,
+      desktop: widget.desktop,
+      preference: preference,
+      onLanguageChanged: chooseLanguage,
+    ),
   );
 }
 
 class Console extends StatefulWidget {
-  const Console(this.library, this.game, {super.key, this.desktop});
+  const Console(
+    this.library,
+    this.game, {
+    super.key,
+    this.desktop,
+    this.preference,
+    required this.onLanguageChanged,
+  });
+  final AppLanguage? preference;
+  final ValueChanged<AppLanguage?> onLanguageChanged;
   final DesktopPartner? desktop;
   final Library library;
   final Game game;
@@ -244,6 +317,7 @@ class _ConsoleState extends State<Console>
 
   bool saveError = false;
   bool resetError = false;
+  bool languageError = false;
   GameBackup? pendingBackup;
   String backupNotice = '';
 
@@ -474,7 +548,7 @@ class _ConsoleState extends State<Console>
   }
 
   String get explorationAction =>
-      g.exploration == ExplorationState.paused ? '탐험 재개' : '탐험 시작';
+      g.exploration == ExplorationState.paused ? tr('탐험 재개') : tr('탐험 시작');
 
   void beginExploration() {
     if (g.progressEvent != null ||
@@ -557,14 +631,14 @@ class _ConsoleState extends State<Console>
                                 children: [
                                   const BallIcon(0, size: 19),
                                   gap(),
-                                  label('포켓타임', size: 15),
+                                  Flexible(child: label(tr('포켓타임'), size: 15)),
                                 ],
                               ),
                             ),
                           ),
                         ),
                         if (saveError)
-                          label('저장 실패', color: red, size: 11)
+                          label(tr('저장 실패'), color: red, size: 11)
                         else if (g.playing) ...[
                           const Icon(
                             Icons.confirmation_number_rounded,
@@ -586,7 +660,7 @@ class _ConsoleState extends State<Console>
                             ),
                           ),
                           showingEvent ? null : () => go(6),
-                          tip: '설정 열기',
+                          tip: tr('설정 열기'),
                         ),
                         gap(4),
                         const SizedBox(
@@ -626,7 +700,7 @@ class _ConsoleState extends State<Console>
                                         : Colors.transparent,
                                   ),
                                   child: label(
-                                    name,
+                                    tr(name),
                                     size: 12,
                                     color: tab == i ? Colors.white : muted,
                                   ),
@@ -664,7 +738,7 @@ class _ConsoleState extends State<Console>
                 583,
                 25,
                 27,
-                '이전 탭',
+                tr('이전 탭'),
                 () => go(g.playing ? (tab + 6) % 7 : 0),
               ),
               (
@@ -672,15 +746,15 @@ class _ConsoleState extends State<Console>
                 583,
                 25,
                 27,
-                '다음 탭',
+                tr('다음 탭'),
                 () => go(g.playing ? (tab + 1) % 7 : 6),
               ),
-              (79, 558, 26, 26, '홈', () => go(0)),
-              (79, 610, 26, 26, '도트 관리', () => go(6, 'images')),
-              (179, 604, 44, 31, '설정', () => go(6)),
-              (234, 604, 43, 31, '탐험 시작 / 재개', beginExploration),
-              (306, 581, 44, 44, '뒤로', back),
-              (362, 560, 45, 46, '배틀 화면', () => go(g.playing ? 4 : 0)),
+              (79, 558, 26, 26, tr('홈'), () => go(0)),
+              (79, 610, 26, 26, tr('도트 관리'), () => go(6, 'images')),
+              (179, 604, 44, 31, tr('설정'), () => go(6)),
+              (234, 604, 43, 31, tr('탐험 시작 / 재개'), beginExploration),
+              (306, 581, 44, 44, tr('뒤로'), back),
+              (362, 560, 45, 46, tr('배틀 화면'), () => go(g.playing ? 4 : 0)),
             ])
           Positioned(
             left: x,
@@ -708,9 +782,9 @@ class _ConsoleState extends State<Console>
   Widget starter() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      heading('첫 파트너를 골라 줘'),
+      heading(tr('첫 파트너를 골라 줘'), languageButton()),
       gap(4),
-      label('함께 출발할 지방과 한 마리를 선택해.', color: muted, size: 13),
+      label(tr('함께 출발할 지방과 한 마리를 선택해.'), color: muted, size: 13),
       gap(12),
       regionRow(starterRegion, (v) => setState(() => starterRegion = v)),
       gap(16),
@@ -729,13 +803,15 @@ class _ConsoleState extends State<Console>
                         label(speciesName(boundaries[starterRegion] + 3 * i)),
                         gap(6),
                         badge(
-                          catalog[boundaries[starterRegion] + 3 * i].types
-                              .split(' · ')
-                              .first,
+                          term(
+                            catalog[boundaries[starterRegion] + 3 * i].types
+                                .split(' · ')
+                                .first,
+                          ),
                           color: Color([0xff42864e, 0xffc45521, 0xff4077ca][i]),
                         ),
                         gap(10),
-                        label('선택', color: mint, size: 13),
+                        label(tr('선택'), color: mint, size: 13),
                       ],
                     ),
                     pad: 8,
@@ -752,15 +828,15 @@ class _ConsoleState extends State<Console>
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            label('첫 야생 조우는 무료야.', color: gold),
+            label(tr('첫 야생 조우는 무료야.'), color: gold),
             gap(5),
-            label('다른 지방에도 이 파트너와 함께 갈 수 있어.', size: 13, color: muted),
+            label(tr('다른 지방에도 이 파트너와 함께 갈 수 있어.'), size: 13, color: muted),
           ],
         ),
       ),
       const Spacer(),
       button(
-        '내 도트 가져오기',
+        tr('내 도트 가져오기'),
         () => go(6, 'images'),
         icon: Icons.add_photo_alternate_outlined,
       ),

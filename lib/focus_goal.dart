@@ -32,15 +32,15 @@ class _GoalMeter extends StatelessWidget {
             Expanded(
               child: label(
                 done
-                    ? '목표 달성!'
+                    ? tr('목표 달성!')
                     : today
-                    ? '오늘 목표'
-                    : '완료일 목표',
+                    ? tr('오늘 목표')
+                    : tr('완료일 목표'),
                 size: editable ? 11 : 13,
               ),
             ),
             if (!editable) ...[
-              label('$minutes / $goal분', size: 12, color: muted),
+              label(tr('{0} / {1}분', [minutes, goal]), size: 12, color: muted),
               gap(10),
             ],
             label(
@@ -62,7 +62,10 @@ class _GoalMeter extends StatelessWidget {
           color: color,
           height: editable ? 4 : 6,
         ),
-        if (editable) ...[gap(3), label('$minutes / $goal분', size: 11)],
+        if (editable) ...[
+          gap(3),
+          label(tr('{0} / {1}분', [minutes, goal]), size: 11),
+        ],
       ],
     );
   }
@@ -93,7 +96,7 @@ class _FocusGoalState extends State<_FocusGoal> {
     final remaining = minutes - g.focusedToday;
     Widget step(int delta) => Expanded(
       child: button(
-        '${delta > 0 ? "+" : ""}$delta분',
+        tr('{0}{1}분', [delta > 0 ? "+" : "", delta]),
         minutes + delta < 5 || minutes + delta > 1440
             ? null
             : () => setState(() => minutes += delta),
@@ -103,19 +106,22 @@ class _FocusGoalState extends State<_FocusGoal> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('하루 집중 목표'),
+        heading(tr('하루 집중 목표')),
         gap(8),
         tile(
           Column(
             children: [
               _GoalMeter(minutes: g.focusedToday, goal: minutes),
               gap(18),
-              label('$minutes분', size: 29, color: gold),
+              label(tr('{0}분', [minutes]), size: 29, color: gold),
               gap(4),
               label(
                 remaining <= 0
-                    ? '오늘의 집중 목표를 달성했어!'
-                    : '${g.focusMinutes}분 탐험 ${(remaining / g.focusMinutes).ceil()}회 더 하면 목표 달성!',
+                    ? tr('오늘의 집중 목표를 달성했어!')
+                    : tr('{0}분 탐험 {1}회 더 하면 목표 달성!', [
+                        g.focusMinutes,
+                        (remaining / g.focusMinutes).ceil(),
+                      ]),
                 size: 12,
                 color: muted,
               ),
@@ -141,7 +147,7 @@ class _FocusGoalState extends State<_FocusGoal> {
               if (preset != 25) gap(5),
               Expanded(
                 child: button(
-                  '$preset분',
+                  tr('{0}분', [preset]),
                   () => setState(() => minutes = preset),
                   primary: minutes == preset,
                   height: 34,
@@ -151,21 +157,25 @@ class _FocusGoalState extends State<_FocusGoal> {
           ],
         ),
         gap(14),
-        label('완료한 탐험만 그날의 집중 시간에 더해져.', size: 12, color: muted),
+        label(tr('완료한 탐험만 그날의 집중 시간에 더해져.'), size: 12, color: muted),
         gap(4),
-        label('목표를 바꿔도 탐험 시간과 보상은 그대로야.', size: 12, color: muted),
+        label(tr('목표를 바꿔도 탐험 시간과 보상은 그대로야.'), size: 12, color: muted),
         const Spacer(),
         if (widget.saveError) ...[
-          label('저장 실패 · 다시 시도해 줘', size: 12, color: red),
+          label(tr('저장 실패 · 다시 시도해 줘'), size: 12, color: red),
           gap(5),
         ],
         Row(
           children: [
-            Expanded(child: button('취소', widget.cancel)),
+            Expanded(child: button(tr('취소'), widget.cancel)),
             gap(),
             Expanded(
               flex: 2,
-              child: button('목표 저장', () => widget.save(minutes), primary: true),
+              child: button(
+                tr('목표 저장'),
+                () => widget.save(minutes),
+                primary: true,
+              ),
             ),
           ],
         ),

@@ -37,17 +37,17 @@ extension _ShopScreens on _ConsoleState {
       );
     }
     final hint = g.enemy != null
-        ? '배틀 중에는 구매만 가능해. 턴은 그대로야.'
+        ? tr('배틀 중에는 구매만 가능해. 턴은 그대로야.')
         : switch (shelf) {
-            Shelf.balls => '가격을 누르면 수량과 총액을 확인할 수 있어.',
-            Shelf.evolution => '파티에 맞는 도구가 먼저 나와. 진화할 때 1개 사용해.',
-            Shelf.machines => '배울 수 있는 친구를 확인하고 학습을 확정해.',
-            Shelf.gear => '파티원마다 도구 하나를 지닐 수 있어.',
+            Shelf.balls => tr('가격을 누르면 수량과 총액을 확인할 수 있어.'),
+            Shelf.evolution => tr('파티에 맞는 도구가 먼저 나와. 진화할 때 1개 사용해.'),
+            Shelf.machines => tr('배울 수 있는 친구를 확인하고 학습을 확정해.'),
+            Shelf.gear => tr('파티원마다 도구 하나를 지닐 수 있어.'),
           };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('아이템 상점', wallet(g.points)),
+        heading(tr('아이템 상점'), wallet(g.points)),
         gap(6),
         Row(
           children: [
@@ -83,9 +83,9 @@ extension _ShopScreens on _ConsoleState {
                   g.party.any((m) => m.held == item.gear);
               final available = n > 0 || held;
               final action = switch (shelf) {
-                Shelf.machines => '학습',
-                Shelf.gear => held ? '관리' : '장착',
-                _ => '진화',
+                Shelf.machines => tr('학습'),
+                Shelf.gear => held ? tr('관리') : tr('장착'),
+                _ => tr('진화'),
               };
               final tall = shelf != Shelf.evolution;
               return tile(
@@ -126,7 +126,15 @@ extension _ShopScreens on _ConsoleState {
                           if (shelf == Shelf.machines) ...[
                             gap(3),
                             label(
-                              '학습 가능  ${g.party.where((m) => item.compatible(m) && !m.moves.unlocked(item.id)).length}마리',
+                              tr('학습 가능  {0}마리', [
+                                g.party
+                                    .where(
+                                      (m) =>
+                                          item.compatible(m) &&
+                                          !m.moves.unlocked(item.id),
+                                    )
+                                    .length,
+                              ]),
                               size: 10,
                               color: mint,
                             ),
@@ -186,7 +194,7 @@ extension _ShopScreens on _ConsoleState {
         ),
         gap(9),
         button(
-          g.enemy == null ? '배틀로' : '배틀 이어가기',
+          g.enemy == null ? tr('배틀로') : tr('배틀 이어가기'),
           () => go(4, restocking && g.enemy != null ? 'balls' : ''),
           height: 33,
         ),
@@ -208,7 +216,7 @@ extension _ShopScreens on _ConsoleState {
         names.add(m.name);
       }
     }
-    if (names.isEmpty) return '현재 파티에서 새로 사용할 수 있는 친구가 없어.';
+    if (names.isEmpty) return tr('현재 파티에서 새로 사용할 수 있는 친구가 없어.');
     return names.join('  ·  ');
   }
 
@@ -229,7 +237,7 @@ extension _ShopScreens on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('수량 선택', wallet(g.points)),
+        heading(tr('수량 선택'), wallet(g.points)),
         gap(8),
         tile(
           Column(
@@ -240,7 +248,7 @@ extension _ShopScreens on _ConsoleState {
                   _icon(item),
                   gap(),
                   Expanded(child: label(item.name, size: 16)),
-                  badge('보유  ${item.count(g)}개', textColor: gold),
+                  badge(tr('보유  {0}개', [item.count(g)]), textColor: gold),
                 ],
               ),
               gap(8),
@@ -266,9 +274,13 @@ extension _ShopScreens on _ConsoleState {
             children: [
               Row(
                 children: [
-                  label('개당  ${digits(price)} pt', color: muted, size: 12),
+                  label(
+                    tr('개당  {0} pt', [digits(price)]),
+                    color: muted,
+                    size: 12,
+                  ),
                   const Spacer(),
-                  label('최대  ${digits(limit)}개', size: 12, color: mint),
+                  label(tr('최대  {0}개', [digits(limit)]), size: 12, color: mint),
                 ],
               ),
               gap(11),
@@ -284,7 +296,7 @@ extension _ShopScreens on _ConsoleState {
                   ),
                   Expanded(
                     child: Center(
-                      child: label('${digits(quantity)}개', size: 19),
+                      child: label(tr('{0}개', [digits(quantity)]), size: 19),
                     ),
                   ),
                   SizedBox(
@@ -304,7 +316,7 @@ extension _ShopScreens on _ConsoleState {
                   gap(6),
                   adjust('+10', math.min(limit, quantity + 10)),
                   gap(6),
-                  adjust('최대', limit),
+                  adjust(tr('최대'), limit),
                 ],
               ),
             ],
@@ -314,7 +326,7 @@ extension _ShopScreens on _ConsoleState {
         const Spacer(),
         Row(
           children: [
-            label('총액', size: 14),
+            label(tr('총액'), size: 14),
             const Spacer(),
             label('${digits(total)} pt', size: 18, color: gold),
           ],
@@ -324,8 +336,8 @@ extension _ShopScreens on _ConsoleState {
           alignment: Alignment.centerRight,
           child: label(
             total > g.points
-                ? '남은 포인트가 ${digits(total - g.points)} pt 부족해.'
-                : '구매 후  ${digits(g.points - total)} pt',
+                ? tr('남은 포인트가 {0} pt 부족해.', [digits(total - g.points)])
+                : tr('구매 후  {0} pt', [digits(g.points - total)]),
             size: 12,
             color: total > g.points ? red : muted,
           ),
@@ -333,20 +345,23 @@ extension _ShopScreens on _ConsoleState {
         gap(10),
         Row(
           children: [
-            Expanded(child: button('취소', back)),
+            Expanded(child: button(tr('취소'), back)),
             gap(),
             Expanded(
               flex: 2,
               child: button(
-                '구매 확정',
+                tr('구매 확정'),
                 total > g.points
                     ? null
                     : () => act(() {
                         if (page != 'checkout' || !g.purchase(item, quantity)) {
                           return;
                         }
-                        receipt =
-                            '${item.name} ${digits(quantity)}개 구매  ·  -${digits(total)} pt';
+                        receipt = tr('{0} {1}개 구매  ·  -{2} pt', [
+                          item.name,
+                          digits(quantity),
+                          digits(total),
+                        ]);
                         page = '';
                       }),
                 primary: true,
@@ -363,7 +378,7 @@ extension _ShopScreens on _ConsoleState {
       if (!g.equip(m, item)) return;
       if (page == 'manageItem') {
         receipt =
-            '${m.name}  ·  ${item?.label ?? "도구 해제"}${item == null ? "" : " 장착"}';
+            '${m.name}  ·  ${item?.label ?? tr('도구 해제')}${item == null ? "" : tr(' 장착')}';
         page = '';
       }
     });
@@ -374,10 +389,13 @@ extension _ShopScreens on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('${m.name}  ·  지닌 도구', button('돌아가기', back, height: 29)),
+        heading(
+          tr('{0}  ·  지닌 도구', [m.name]),
+          button(tr('돌아가기'), back, height: 29),
+        ),
         gap(8),
         label(
-          locked ? '배틀이 끝나면 도구를 바꿀 수 있어.' : '장착을 바꾸면 이전 도구는 가방으로 돌아와.',
+          locked ? tr('배틀이 끝나면 도구를 바꿀 수 있어.') : tr('장착을 바꾸면 이전 도구는 가방으로 돌아와.'),
           size: 12,
           color: mint,
         ),
@@ -397,7 +415,9 @@ extension _ShopScreens on _ConsoleState {
                           label(item.name, size: 13),
                           gap(6),
                           label(
-                            m.held == item.gear ? '장착 중' : '×${item.count(g)}',
+                            m.held == item.gear
+                                ? tr('장착 중')
+                                : '×${item.count(g)}',
                             color: gold,
                             size: 11,
                           ),
@@ -409,7 +429,7 @@ extension _ShopScreens on _ConsoleState {
                   ),
                 ),
                 button(
-                  m.held == item.gear ? '해제' : '장착',
+                  m.held == item.gear ? tr('해제') : tr('장착'),
                   locked || (m.held != item.gear && item.count(g) == 0)
                       ? null
                       : () => _gearChange(
@@ -427,7 +447,7 @@ extension _ShopScreens on _ConsoleState {
         ],
         const Spacer(),
         button(
-          '지닌 도구 상점',
+          tr('지닌 도구 상점'),
           () => refresh(() {
             tab = 1;
             page = '';
@@ -453,12 +473,12 @@ extension _ShopScreens on _ConsoleState {
           return const SizedBox.shrink();
         case Shelf.machines:
           text = m.moves.unlocked(item.id)
-              ? '이미 배움'
+              ? tr('이미 배움')
               : !compatible
-              ? '학습 불가'
+              ? tr('학습 불가')
               : m.moves.length < 4
-              ? '빈 칸에 학습'
-              : '교체할 기술 선택';
+              ? tr('빈 칸에 학습')
+              : tr('교체할 기술 선택');
           if (g.canTeach(m, item.id)) {
             tap = () => refresh(() {
               partySlot = index;
@@ -475,7 +495,9 @@ extension _ShopScreens on _ConsoleState {
                     (r.female == null || r.female == m.female),
               )
               .firstOrNull;
-          text = route == null ? '사용 불가' : '${speciesName(route.target)} 진화 조건';
+          text = route == null
+              ? tr('사용 불가')
+              : tr('{0} 진화 조건', [speciesName(route.target)]);
           if (route != null) {
             tap = () => refresh(() {
               partySlot = index;
@@ -488,12 +510,12 @@ extension _ShopScreens on _ConsoleState {
         case Shelf.gear:
           final same = m.held == item.gear;
           text = same
-              ? '장착 해제'
+              ? tr('장착 해제')
               : item.count(g) == 0
-              ? '가방에 없음'
+              ? tr('가방에 없음')
               : m.held == null
-              ? '장착'
-              : '${m.held!.label} 교체';
+              ? tr('장착')
+              : tr('{0} 교체', [m.held!.label]);
           if (same || item.count(g) > 0) {
             tap = () => _gearChange(m, same ? null : item.gear);
           }
@@ -520,12 +542,12 @@ extension _ShopScreens on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading(item.name, button('돌아가기', back, height: 29)),
+        heading(item.name, button(tr('돌아가기'), back, height: 29)),
         gap(7),
         Row(
           children: [
             Expanded(child: label(item.description, color: mint, size: 12)),
-            badge('가방  ${item.count(g)}개', textColor: gold),
+            badge(tr('가방  {0}개', [item.count(g)]), textColor: gold),
           ],
         ),
         gap(12),
@@ -539,9 +561,9 @@ extension _ShopScreens on _ConsoleState {
         gap(6),
         label(
           switch (item.shelf) {
-            Shelf.machines => '학습을 확정할 때만 기술머신 1개를 사용해.',
-            Shelf.gear => '도구를 교체하거나 해제하면 가방에 돌려줘.',
-            _ => '진화 조건과 결과를 확인하고 확정할 수 있어.',
+            Shelf.machines => tr('학습을 확정할 때만 기술머신 1개를 사용해.'),
+            Shelf.gear => tr('도구를 교체하거나 해제하면 가방에 돌려줘.'),
+            _ => tr('진화 조건과 결과를 확인하고 확정할 수 있어.'),
           },
           size: 11,
           color: muted,

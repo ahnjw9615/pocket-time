@@ -24,7 +24,7 @@ extension _Effects on _Actor {
         other.m.moves.equipped.any(
           (move) => move.knockout || move.damaging && other.factor(move) > 1,
         )) {
-      turn.log('${m.name} 위험예지 · 위험한 기술 감지');
+      turn.log(tr('{0} 위험예지 · 위험한 기술 감지', [m.name]));
     }
     if (ability == Ability.forewarn) {
       int weight(Move move) => move.knockout
@@ -35,7 +35,7 @@ extension _Effects on _Actor {
       final strongest = other.m.moves.equipped.reduce(
         (a, b) => weight(a) >= weight(b) ? a : b,
       );
-      turn.log('${m.name} 예지몽 · ${strongest.name}');
+      turn.log(tr('{0} 예지몽 · {1}', [m.name, strongest.name]));
     }
     final weather = const {
       Ability.drizzle: Weather.rain,
@@ -46,10 +46,10 @@ extension _Effects on _Actor {
     if (weather != null) {
       field.weather = weather;
       field.weatherTurns = -1;
-      turn.log('${ability!.label} · ${weather.label}');
+      turn.log('${ability!.displayName} · ${weather.label}');
     }
     if (ability == Ability.intimidate) {
-      turn.log('${m.name} 위협');
+      turn.log(tr('{0} 위협', [m.name]));
       other.change(Stage.attack, -1);
     }
     if (ability == Ability.download) {
@@ -67,7 +67,7 @@ extension _Effects on _Actor {
     if (type == '전기' && ability == Ability.voltAbsorb ||
         type == '물' &&
             (ability == Ability.waterAbsorb || ability == Ability.drySkin)) {
-      turn.log('${ability!.label} +${heal(max(1, m.maxHp ~/ 4))}');
+      turn.log('${ability!.displayName} +${heal(max(1, m.maxHp ~/ 4))}');
     }
     if (type == '불꽃' && ability == Ability.flashFire) {
       side.active[Effect.fire] = -1;
@@ -136,30 +136,30 @@ extension _Effects on _Actor {
 
   bool ready(Move move) {
     String? reason;
-    if (ability == Ability.truant && side.turns.isOdd) reason = '게으름';
+    if (ability == Ability.truant && side.turns.isOdd) reason = tr('게으름');
     if (flinch && ability != Ability.innerFocus) {
-      reason = '풀죽음';
+      reason = tr('풀죽음');
       if (ability == Ability.steadfast) change(Stage.speed, 1, self: true);
     }
     if (m.status == Status.sleep) {
       if (m.sleepTurns <= 0) {
         m.cure();
         side.active[Effect.nightmare] = 0;
-        turn.log('${m.name} 기상');
+        turn.log(tr('{0} 기상', [m.name]));
       } else {
         m.sleepTurns = max(
           0,
           m.sleepTurns - (ability == Ability.earlyBird ? 2 : 1),
         );
-        if (move.id != 173 && move.id != 214) reason = '잠듦';
+        if (move.id != 173 && move.id != 214) reason = tr('잠듦');
       }
     }
     if (m.status == Status.freeze) {
       if (move.thaws || turn.roll(20)) {
         m.cure();
-        turn.log('${m.name} 해동');
+        turn.log(tr('{0} 해동', [m.name]));
       } else {
-        reason = '얼음';
+        reason = Status.freeze.label;
       }
     }
     if (reason == null && has(Effect.confusion) && turn.roll(50)) {
@@ -170,13 +170,13 @@ extension _Effects on _Actor {
               stat(Stat.defense) ~/
               50 +
           2;
-      reason = '혼란 −${hurt(n)}';
+      reason = tr('혼란 −{0}', [hurt(n)]);
     }
     if (reason == null && has(Effect.infatuation) && turn.roll(50)) {
-      reason = '헤롱헤롱';
+      reason = tr('헤롱헤롱');
     }
     if (reason == null && m.status == Status.paralysis && turn.roll(25)) {
-      reason = '마비';
+      reason = tr('마비');
     }
     if (reason != null) turn.note('${m.name} $reason');
     return reason == null;
@@ -189,7 +189,7 @@ extension _Effects on _Actor {
       return false;
     }
     side.active[Effect.confusion] = 2 + turn.random.nextInt(4);
-    turn.log('${m.name} 혼란');
+    turn.log(tr('{0} 혼란', [m.name]));
     return true;
   }
 
@@ -275,17 +275,17 @@ extension _Effects on _Actor {
         !isType('강철') &&
         !isType('땅') &&
         ability != Ability.sandVeil) {
-      lose('모래바람', 16);
+      lose(tr('모래바람'), 16);
     }
     if (turn.weather == Weather.hail &&
         !isType('얼음') &&
         ability != Ability.snowCloak &&
         ability != Ability.iceBody) {
-      lose('싸라기눈', 16);
+      lose(tr('싸라기눈'), 16);
     }
     if (turn.weather == Weather.sun &&
         (ability == Ability.solarPower || ability == Ability.drySkin)) {
-      lose(ability!.label, 8);
+      lose(ability!.displayName, 8);
     }
     if (rain && ability == Ability.rainDish ||
         turn.weather == Weather.hail && ability == Ability.iceBody) {
@@ -298,14 +298,14 @@ extension _Effects on _Actor {
     }
     if (team[Effect.wish] == 1) heal(max(1, m.maxHp ~/ 2));
     if (team[Effect.delayed] == 1) {
-      turn.note('${m.name} 예고 공격 −${hurt(side.delayedDamage)}');
+      turn.note(tr('{0} 예고 공격 −{1}', [m.name, hurt(side.delayedDamage)]));
       side.delayedDamage = 0;
     }
     if (has(Effect.ingrain)) heal(max(1, m.maxHp ~/ 16));
     if (has(Effect.aquaRing)) heal(max(1, m.maxHp ~/ 16));
     if (held == HeldItem.leftovers) {
       final amount = heal(max(1, m.maxHp ~/ 16));
-      if (amount > 0) turn.log('${m.name} 먹다남은음식 +$amount');
+      if (amount > 0) turn.log(tr('{0} 먹다남은음식 +{1}', [m.name, amount]));
     }
     if (has(Effect.seed)) {
       final n = hurt(max(1, m.maxHp ~/ 8), indirect: true);
@@ -314,25 +314,25 @@ extension _Effects on _Actor {
       } else {
         other.heal(n);
       }
-      turn.log('씨뿌리기 −$n');
+      turn.log(tr('씨뿌리기 −{0}', [n]));
     }
     if (m.status.poisoned && ability == Ability.poisonHeal) {
       heal(max(1, m.maxHp ~/ 8));
     } else if (m.status == Status.toxic) {
       final n = hurt(max(1, m.maxHp * side.toxic ~/ 16), indirect: true);
       side.toxic = min(15, side.toxic + 1);
-      turn.log('${m.name} 맹독 −$n');
+      turn.log(tr('{0} 맹독 −{1}', [m.name, n]));
     } else if (m.status == Status.poison || m.status == Status.burn) {
       lose(
         m.status.label,
         ability == Ability.heatproof && m.status == Status.burn ? 16 : 8,
       );
     }
-    if (has(Effect.curse)) lose('저주', 4);
-    if (has(Effect.bound)) lose('조이기', 16);
+    if (has(Effect.curse)) lose(tr('저주'), 4);
+    if (has(Effect.bound)) lose(tr('조이기'), 16);
     if (m.status == Status.sleep) {
-      if (has(Effect.nightmare)) lose('악몽', 4);
-      if (other.ability == Ability.badDreams) lose('나이트메어', 8);
+      if (has(Effect.nightmare)) lose(tr('악몽'), 4);
+      if (other.ability == Ability.badDreams) lose(tr('나이트메어'), 8);
     }
     if (a[Effect.yawn] == 1) inflict(Status.sleep);
     if (a[Effect.perish] == 1) hurt(m.hp);
@@ -429,7 +429,7 @@ extension _Support on _Actor {
       );
     } else if (move.changes.isNotEmpty) {
       if (id == 254 && side.stock >= 3) {
-        turn.note('비축 실패');
+        turn.note(tr('비축 실패'));
         return;
       }
       success = false;
@@ -657,12 +657,12 @@ extension _Support on _Actor {
           }
           success = false;
         case 150:
-          turn.note('튀어오르기 · 효과 없음');
+          turn.note(tr('튀어오르기 · 효과 없음'));
           return;
         default:
           success = false;
       }
     }
-    turn.note(success ? move.name : '${move.name} 실패');
+    turn.note(success ? move.name : tr('{0} 실패', [move.name]));
   }
 }

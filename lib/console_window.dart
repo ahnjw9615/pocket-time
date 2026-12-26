@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'i18n.dart';
 import 'ui.dart';
 
 const _channel = MethodChannel('pocket_time/window');
@@ -127,8 +128,8 @@ class WindowActions extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       for (final (method, tip, icon) in [
-        ('minimize', '최소화', Icons.remove_rounded),
-        ('close', '창 닫기', Icons.close_rounded),
+        ('minimize', tr('최소화'), Icons.remove_rounded),
+        ('close', tr('창 닫기'), Icons.close_rounded),
       ])
         click(
           SizedBox(

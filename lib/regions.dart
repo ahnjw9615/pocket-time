@@ -2,12 +2,13 @@ part of 'game.dart';
 
 class Habitat {
   const Habitat(
-    this.name,
+    this._name,
     this.species, {
     this.water = false,
     this.legends = const [],
   });
-  final String name;
+  final String _name;
+  String get name => tr(_name);
   final List<int> species, legends;
   final bool water;
 

@@ -4,7 +4,7 @@ extension _BadgeArt on _ConsoleState {
   Widget _medal(Gym leader, {required bool won, double size = 30}) {
     final custom = lib.badgeImage(leader);
     return Semantics(
-      label: '${leader.badge}배지',
+      label: tr('{0}배지', [leader.badge]),
       image: true,
       child: Opacity(
         opacity: won ? 1 : .55,
@@ -33,7 +33,9 @@ extension _BadgeArt on _ConsoleState {
     try {
       final ImportResult result;
       if (folder) {
-        final root = await getDirectoryPath(confirmButtonText: '배지 그림 가져오기');
+        final root = await getDirectoryPath(
+          confirmButtonText: tr('배지 그림 가져오기'),
+        );
         if (root == null || !mounted) return;
         result = await lib.importBadges(
           Directory(root).list(followLinks: false),
@@ -53,7 +55,7 @@ extension _BadgeArt on _ConsoleState {
       }
       badgeNotice = result.summary;
     } catch (_) {
-      badgeNotice = '가져오기 실패 · 파일과 읽기 권한을 확인해 줘.';
+      badgeNotice = tr('가져오기 실패 · 파일과 읽기 권한을 확인해 줘.');
     } finally {
       if (mounted) refresh(() => importing = false);
     }
@@ -64,16 +66,16 @@ extension _BadgeArt on _ConsoleState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('기본 그림 복원'),
-        content: Text('${gym.badge}배지의 앱 내부 복사본을 지울까?'),
+        title: Text(tr('기본 그림 복원')),
+        content: Text(tr('{0}배지의 앱 내부 복사본을 지울까?', [gym.badge])),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('취소'),
+            child: Text(tr('취소')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('복원'),
+            child: Text(tr('복원')),
           ),
         ],
       ),
@@ -81,7 +83,7 @@ extension _BadgeArt on _ConsoleState {
     if (confirmed == true && mounted) {
       refresh(() {
         lib.removeBadgeImage(gym);
-        badgeNotice = '기본 그림으로 돌아왔어.';
+        badgeNotice = tr('기본 그림으로 돌아왔어.');
       });
     }
   }
@@ -93,7 +95,7 @@ extension _BadgeArt on _ConsoleState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        heading('배지 그림 변경', button('돌아가기', back, height: 29)),
+        heading(tr('배지 그림 변경'), button(tr('돌아가기'), back, height: 29)),
         tile(
           Row(
             children: [
@@ -103,9 +105,12 @@ extension _BadgeArt on _ConsoleState {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    label('${gym.badge}배지', color: gold, size: 16),
+                    label(tr('{0}배지', [gym.badge]), color: gold, size: 16),
                     gap(4),
-                    label('${regions[gym.region]} · ${gym.city}체육관', size: 12),
+                    label(
+                      tr('{0} · {1}체육관', [regions[gym.region], gym.city]),
+                      size: 12,
+                    ),
                     gap(4),
                     label(filename, size: 12, color: mint),
                   ],
@@ -118,7 +123,7 @@ extension _BadgeArt on _ConsoleState {
           children: [
             Expanded(
               child: button(
-                'PNG 선택',
+                tr('PNG 선택'),
                 importing ? null : () => _chooseBadge(),
                 primary: true,
               ),
@@ -126,7 +131,7 @@ extension _BadgeArt on _ConsoleState {
             gap(),
             Expanded(
               child: button(
-                '기본 그림 복원',
+                tr('기본 그림 복원'),
                 importing || lib.badgeImage(gym) == null ? null : _restoreBadge,
               ),
             ),
@@ -136,22 +141,22 @@ extension _BadgeArt on _ConsoleState {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              label('여러 장을 한꺼번에 가져오기', size: 13),
+              label(tr('여러 장을 한꺼번에 가져오기'), size: 13),
               gap(6),
               label(
-                '관동 01~08    성도 09~16    호연 17~24    신오 25~32',
+                tr('관동 01~08    성도 09~16    호연 17~24    신오 25~32'),
                 size: 11,
                 color: mint,
               ),
               gap(4),
               label(
-                'badge_01.png ~ badge_32.png와 같은 이름만 교체해.',
+                tr('badge_01.png ~ badge_32.png와 같은 이름만 교체해.'),
                 size: 11,
                 color: muted,
               ),
               gap(),
               button(
-                '폴더에서 가져오기',
+                tr('폴더에서 가져오기'),
                 importing ? null : () => _chooseBadge(folder: true),
                 height: 32,
               ),
@@ -162,9 +167,9 @@ extension _BadgeArt on _ConsoleState {
         Center(
           child: label(
             importing
-                ? '가져오는 중…'
+                ? tr('가져오는 중…')
                 : badgeNotice.isEmpty
-                ? '정지 PNG 한 장당 512×512 이하 · 최대 1MB'
+                ? tr('정지 PNG 한 장당 512×512 이하 · 최대 1MB')
                 : badgeNotice,
             size: 11,
             color: mint,

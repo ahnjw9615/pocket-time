@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'ai_usage.dart';
 import 'catalog.dart';
+import 'i18n.dart';
 import 'stat_data.dart';
 
 part 'evolution.dart';
@@ -26,16 +27,16 @@ part 'battle_rules.dart';
 part 'battle_effects.dart';
 
 const speciesCount = 493;
-const regions = ['관동', '성도', '호연', '신오'];
+List<String> get regions => [term('관동'), term('성도'), term('호연'), term('신오')];
 const boundaries = [1, 152, 252, 387, 494];
 const prices = [25, 60, 100];
-const ballNames = ['몬스터볼', '슈퍼볼', '하이퍼볼'];
+List<String> get ballNames => [term('몬스터볼'), term('슈퍼볼'), term('하이퍼볼')];
 String number(int n) => n.toString().padLeft(3, '0');
 String clockText(int seconds) =>
     '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
 int nowSeconds() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
-String speciesName(int id) => catalog[id].name;
+String speciesName(int id) => term(catalog[id].name);
 double battleSize(int id) => catalog[id].size;
 int regionOf(int id) => boundaries.indexWhere((n) => n > id) - 1;
 int rankOf(int id) => catalog[id].rank;
@@ -43,6 +44,10 @@ List<int> specials(int region) => [
   for (var i = boundaries[region]; i < boundaries[region + 1]; i++)
     if (rankOf(i) > 0) i,
 ];
+
+extension AbilityText on Ability {
+  String get displayName => term(label);
+}
 
 enum Stat {
   hp('HP'),
@@ -52,8 +57,9 @@ enum Stat {
   spDefense('특수방어'),
   speed('스피드');
 
-  const Stat(this.label);
-  final String label;
+  const Stat(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 class Member {
@@ -109,7 +115,7 @@ class Member {
   _GymStats? _limit;
   int get permanentLevel => min(100, 1 + xp ~/ levelCost);
   int get level => _limit?.level ?? permanentLevel;
-  String get natureName => natures[nature].name;
+  String get natureName => term(natures[nature].name);
   List<int> get base => speciesStats[id].base;
   int get totalEv => ev.fold(0, (sum, value) => sum + value);
 
@@ -544,8 +550,8 @@ class Game {
     if (gym) _gymParticipants.add(active);
     register(enemy!);
     message = trainer
-        ? '${_match!.leader.name} 관장 · ${enemy!.name} 출전!'
-        : '야생 ${enemy!.name} 등장!';
+        ? tr('{0} 관장 · {1} 출전!', [_match!.leader.name, enemy!.name])
+        : tr('야생 {0} 등장!', [enemy!.name]);
     field = BattleField(rng.nextInt(1 << 30));
     _Turn(this).enter();
   }
@@ -573,7 +579,7 @@ class Game {
   }
 
   void run() {
-    if (enemy != null) finish(gym ? '관장전에서 기권했어.' : '배틀을 종료했어.');
+    if (enemy != null) finish(gym ? tr('관장전에서 기권했어.') : tr('배틀을 종료했어.'));
   }
 
   CaptureOdds capture(int i) {
@@ -609,13 +615,20 @@ class Game {
       return;
     }
     final m = enemy!;
-    _recorder?.capture(true, BattleStepKind.ball, message: '${m.name} 포획!');
+    _recorder?.capture(
+      true,
+      BattleStepKind.ball,
+      message: tr('{0} 포획!', [m.name]),
+    );
     final first = !caught.contains(m.id);
     register(m, owned: true);
     final full = party.length >= 6;
     (full ? box : party).add(m);
     _events.add(CatchReport(m, i, first));
-    finish('${m.name} 포획! ${full ? "보관함" : "파티"}에 합류했어.', captured: true);
+    finish(
+      tr('{0} 포획! {1}에 합류했어.', [m.name, full ? tr('보관함') : tr('파티')]),
+      captured: true,
+    );
   }
 
   String encode() {
@@ -792,7 +805,7 @@ class Game {
     if (version >= 7) g._restoreGym(m);
     // Older saves kept the clinic prompt even after healing or swapping.
     if (g.enemy == null && g.message == '모두 지쳤어. 센터에서 치료해 줘.') {
-      g.message = g.gymResult == null ? '' : '관장전 패배';
+      g.message = g.gymResult == null ? '' : tr('관장전 패배');
     }
     for (final e in (m['evolutionStock'] as Map? ?? {}).entries) {
       g.evolutionStock[int.parse(e.key)] = e.value;

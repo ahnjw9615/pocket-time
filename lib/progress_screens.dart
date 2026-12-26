@@ -30,12 +30,16 @@ extension _ProgressScreens on _ConsoleState {
     final m = event.member;
     final (title, icon, tint) = switch (event) {
       CatchReport() => (
-        '포획 성공!',
+        tr('포획 성공!'),
         Icons.check_circle_rounded,
         const Color(0xff80edb1),
       ),
-      LevelReport() => ('레벨 업!', Icons.arrow_circle_up_rounded, gold),
-      MoveLesson() => ('새 기술 습득', Icons.bolt_rounded, const Color(0xff83eaca)),
+      LevelReport() => (tr('레벨 업!'), Icons.arrow_circle_up_rounded, gold),
+      MoveLesson() => (
+        tr('새 기술 습득'),
+        Icons.bolt_rounded,
+        const Color(0xff83eaca),
+      ),
     };
     final choice =
         event is MoveLesson && !event.equipped && g.party.contains(m);
@@ -49,7 +53,11 @@ extension _ProgressScreens on _ConsoleState {
             gap(6),
             Expanded(child: label(title, color: tint, size: 18)),
             if (g.remainingEvents > 1)
-              label('남은 알림 ${g.remainingEvents}', color: muted, size: 11),
+              label(
+                tr('남은 알림 {0}', [g.remainingEvents]),
+                color: muted,
+                size: 11,
+              ),
           ],
         ),
         gap(10),
@@ -64,18 +72,18 @@ extension _ProgressScreens on _ConsoleState {
           ),
         ),
         if (saveError) ...[
-          label('저장 실패 · 다시 시도해 줘', color: red, size: 12),
+          label(tr('저장 실패 · 다시 시도해 줘'), color: red, size: 12),
           gap(5),
         ],
         if (choice)
           Row(
             children: [
-              Expanded(child: button('나중에', () => confirmEvent(event))),
+              Expanded(child: button(tr('나중에'), () => confirmEvent(event))),
               gap(),
               Expanded(
                 flex: 2,
                 child: button(
-                  lessonSlot == null ? '바꿀 기술을 골라 줘' : '교체 확정',
+                  lessonSlot == null ? tr('바꿀 기술을 골라 줘') : tr('교체 확정'),
                   lessonSlot == null
                       ? null
                       : () => confirmEvent(event, replace: lessonSlot),
@@ -85,7 +93,11 @@ extension _ProgressScreens on _ConsoleState {
             ],
           )
         else
-          button(next ? '다음' : '확인', () => confirmEvent(event), primary: true),
+          button(
+            next ? tr('다음') : tr('확인'),
+            () => confirmEvent(event),
+            primary: true,
+          ),
       ],
     );
   }
@@ -150,9 +162,9 @@ extension _ProgressScreens on _ConsoleState {
           children: [
             types(catalog[m.id].types),
             const Spacer(),
-            label('${m.natureName} 성격', color: muted, size: 12),
+            label(tr('{0} 성격', [m.natureName]), color: muted, size: 12),
             gap(10),
-            label(m.ability.label, color: mint, size: 12),
+            label(m.ability.displayName, color: mint, size: 12),
           ],
         ),
         gap(10),
@@ -169,7 +181,7 @@ extension _ProgressScreens on _ConsoleState {
                   gap(6),
                   Expanded(
                     child: label(
-                      event.first ? '도감 첫 등록!' : '이미 등록한 포켓몬',
+                      event.first ? tr('도감 첫 등록!') : tr('이미 등록한 포켓몬'),
                       color: event.first ? gold : mint,
                     ),
                   ),
@@ -206,8 +218,8 @@ extension _ProgressScreens on _ConsoleState {
             Flexible(
               child: label(
                 slot < 0
-                    ? '파티가 가득 차서 보관함으로 보냈어.'
-                    : '파티 ${slot + 1}번째 자리에 합류했어!',
+                    ? tr('파티가 가득 차서 보관함으로 보냈어.')
+                    : tr('파티 {0}번째 자리에 합류했어!', [slot + 1]),
                 size: 13,
               ),
             ),
@@ -228,7 +240,7 @@ extension _ProgressScreens on _ConsoleState {
           children: [
             label(m.name, size: 15),
             gap(4),
-            label('개체 ${number(m.serial)}', size: 11, color: muted),
+            label(tr('개체 {0}', [number(m.serial)]), size: 11, color: muted),
           ],
         ),
       ),
@@ -271,7 +283,11 @@ extension _ProgressScreens on _ConsoleState {
           ),
         ),
         gap(10),
-        label(g.nextEvolutionHint(m) ?? '영구 레벨 기준 능력치', size: 12, color: mint),
+        label(
+          g.nextEvolutionHint(m) ?? tr('영구 레벨 기준 능력치'),
+          size: 12,
+          color: mint,
+        ),
         gap(11),
       ],
     );
@@ -319,7 +335,9 @@ extension _ProgressScreens on _ConsoleState {
   Widget _lesson(MoveLesson event, bool choice) {
     final m = event.member, move = event.move;
     final chosen = lessonSlot;
-    final accuracy = move.accuracy > 0 ? '명중 ${move.accuracy}%' : '필중';
+    final accuracy = move.accuracy > 0
+        ? tr('명중 {0}%', [move.accuracy])
+        : tr('필중');
     final description = '${move.detail(m)}  ·  $accuracy  ·  PP ${move.maxPp}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -349,7 +367,7 @@ extension _ProgressScreens on _ConsoleState {
         ),
         if (choice) ...[
           gap(11),
-          label('교체할 기술 선택', size: 13, color: mint),
+          label(tr('교체할 기술 선택'), size: 13, color: mint),
           gap(6),
           for (int offset in [0, 2]) ...[
             Row(
@@ -370,9 +388,9 @@ extension _ProgressScreens on _ConsoleState {
               color: gold,
             )
           else
-            label('지금 교체하지 않아도 기술 관리에서 쓸 수 있어.', size: 12, color: muted),
+            label(tr('지금 교체하지 않아도 기술 관리에서 쓸 수 있어.'), size: 12, color: muted),
           gap(5),
-          label('교체한 기술과 남은 PP는 그대로 보관돼.', size: 11, color: muted),
+          label(tr('교체한 기술과 남은 PP는 그대로 보관돼.'), size: 11, color: muted),
         ] else ...[
           const Spacer(),
           Center(
@@ -387,12 +405,14 @@ extension _ProgressScreens on _ConsoleState {
           gap(10),
           Center(
             child: label(
-              event.equipped ? '배틀 기술에 장착했어!' : '보관함에서 파티로 데려오면 장착할 수 있어.',
+              event.equipped
+                  ? tr('배틀 기술에 장착했어!')
+                  : tr('보관함에서 파티로 데려오면 장착할 수 있어.'),
             ),
           ),
           gap(7),
           Center(
-            child: label('파티의 기술 관리에서 다시 바꿀 수 있어.', size: 12, color: muted),
+            child: label(tr('파티의 기술 관리에서 다시 바꿀 수 있어.'), size: 12, color: muted),
           ),
           const Spacer(),
         ],

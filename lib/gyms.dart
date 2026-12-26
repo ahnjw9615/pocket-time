@@ -8,8 +8,9 @@ enum GymItem {
   chesto('유루열매'),
   herb('하양허브');
 
-  const GymItem(this.label);
-  final String label;
+  const GymItem(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 class Rival {
@@ -50,15 +51,19 @@ class Rival {
 class Gym {
   const Gym(
     this.id,
-    this.name,
-    this.badge,
+    this._name,
+    this._badge,
     this.type,
-    this.city,
-    this.tactic,
+    this._city,
+    this._tactic,
     this.team,
   );
   final int id;
-  final String name, badge, type, city, tactic;
+  final String _name, _badge, type, _city, _tactic;
+  String get name => gymLeader(_name);
+  String get badge => gymBadge(_badge);
+  String get city => gymCity(_city);
+  String get tactic => gymTip(_tactic);
   final List<Rival> team;
   int get region => id ~/ 8;
   int get stage => id % 8;

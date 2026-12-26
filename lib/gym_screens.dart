@@ -29,7 +29,7 @@ extension _GymScreens on _ConsoleState {
           child: _medal(gym, won: earned(gym) || gym == focus, size: 34),
         ),
         () => refresh(() => inspectedBadge = gym),
-        tip: '${gym.name} · ${gym.badge}배지',
+        tip: tr('{0} · {1}배지', [gym.name, gym.badge]),
       ),
     );
     return Column(
@@ -37,15 +37,15 @@ extension _GymScreens on _ConsoleState {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         heading(
-          '배지함   ${g.badgeCount} / 32',
+          tr('배지함   {0} / 32', [g.badgeCount]),
           Row(
             children: [
-              button('그림 변경', () {
+              button(tr('그림 변경'), () {
                 badgeNotice = '';
                 sub('badgeArt');
               }, height: 29),
               gap(),
-              button('돌아가기', back, height: 29),
+              button(tr('돌아가기'), back, height: 29),
             ],
           ),
         ),
@@ -62,7 +62,7 @@ extension _GymScreens on _ConsoleState {
                       children: [
                         Flexible(
                           child: label(
-                            '${focus.badge}배지',
+                            tr('{0}배지', [focus.badge]),
                             size: 16,
                             color: gold,
                           ),
@@ -72,12 +72,15 @@ extension _GymScreens on _ConsoleState {
                       ],
                     ),
                     gap(5),
-                    label('${focus.city}체육관  ·  ${focus.name}', size: 12),
+                    label(
+                      tr('{0}체육관  ·  {1}', [focus.city, focus.name]),
+                      size: 12,
+                    ),
                   ],
                 ),
               ),
               badge(
-                earned(focus) ? '획득' : '미획득',
+                earned(focus) ? tr('획득') : tr('미획득'),
                 textColor: earned(focus) ? gold : muted,
               ),
             ],
@@ -124,7 +127,7 @@ extension _GymScreens on _ConsoleState {
                   gap(4),
                   label(
                     [
-                      member.ability.label,
+                      member.ability.displayName,
                       if (rival.item != null) rival.item!.label,
                     ].join('  ·  '),
                     size: 11,
@@ -158,12 +161,16 @@ extension _GymScreens on _ConsoleState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         heading(
-          '${leader.name} 관장  ·  ${leader.capacity}마리',
-          button('돌아가기', back, height: 29),
+          tr('{0} 관장  ·  {1}마리', [leader.name, leader.capacity]),
+          button(tr('돌아가기'), back, height: 29),
         ),
         gap(6),
         label(
-          '${leader.city}체육관   /   ${leader.type}   /   ${leader.badge}배지',
+          tr('{0}체육관   /   {1}   /   {2}배지', [
+            leader.city,
+            term(leader.type),
+            leader.badge,
+          ]),
           size: 12,
           color: mint,
         ),
@@ -210,8 +217,8 @@ extension _GymScreens on _ConsoleState {
             ),
             locked ? null : () => refresh(() => selectedGym = gym),
             tip: locked
-                ? '지방 배지 $stage개 필요'
-                : '${stage + 1}번째 · ${gym.name} 관장',
+                ? tr('지방 배지 {0}개 필요', [stage])
+                : tr('{0}번째 · {1} 관장', [stage + 1, gym.name]),
           ),
         ),
       );
@@ -221,15 +228,15 @@ extension _GymScreens on _ConsoleState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         heading(
-          '체육관',
+          tr('체육관'),
           Row(
             children: [
-              button('배지함  ${g.badgeCount}/32', () {
+              button(tr('배지함  {0}/32', [g.badgeCount]), () {
                 inspectedBadge = leader;
                 sub('badges');
               }, height: 29),
               gap(),
-              button('돌아가기', back, height: 29),
+              button(tr('돌아가기'), back, height: 29),
             ],
           ),
         ),
@@ -244,12 +251,12 @@ extension _GymScreens on _ConsoleState {
         Row(
           children: [
             label(
-              '${regions[g.region]} 배지   $count / 8',
+              tr('{0} 배지   {1} / 8', [regions[g.region], count]),
               color: gold,
               size: 12,
             ),
             const Spacer(),
-            label('${leader.stage + 1}번째 체육관', size: 11, color: muted),
+            label(tr('{0}번째 체육관', [leader.stage + 1]), size: 11, color: muted),
           ],
         ),
         gap(5),
@@ -267,7 +274,7 @@ extension _GymScreens on _ConsoleState {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: label(
-                          '${leader.city}체육관  ·  ${leader.name}',
+                          tr('{0}체육관  ·  {1}', [leader.city, leader.name]),
                           size: 15,
                         ),
                       ),
@@ -275,7 +282,11 @@ extension _GymScreens on _ConsoleState {
                     gap(),
                     types(leader.type),
                     gap(),
-                    label('최고 Lv.${leader.level}', size: 12, color: mint),
+                    label(
+                      tr('최고 Lv.{0}', [leader.level]),
+                      size: 12,
+                      color: mint,
+                    ),
                   ],
                 ),
                 Row(
@@ -323,7 +334,10 @@ extension _GymScreens on _ConsoleState {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: label(
-                          '정원 ${leader.capacity}마리  ·  상한 Lv.${leader.cap}',
+                          tr('정원 {0}마리  ·  상한 Lv.{1}', [
+                            leader.capacity,
+                            leader.cap,
+                          ]),
                           size: 11,
                           color: muted,
                         ),
@@ -331,7 +345,9 @@ extension _GymScreens on _ConsoleState {
                     ),
                     gap(6),
                     label(
-                      cleared ? '획득 완료' : '첫 승리  +${leader.reward} pt',
+                      cleared
+                          ? tr('획득 완료')
+                          : tr('첫 승리  +{0} pt', [leader.reward]),
                       color: gold,
                       size: 11,
                     ),
@@ -354,8 +370,8 @@ extension _GymScreens on _ConsoleState {
         Center(
           child: label(
             cleared
-                ? '${leader.badge}배지 획득  ·  재대결은 첫 승리 포인트 제외'
-                : '${leader.badge}배지  ·  ${leader.unlock} 열림',
+                ? tr('{0}배지 획득  ·  재대결은 첫 승리 포인트 제외', [leader.badge])
+                : tr('{0}배지  ·  {1} 열림', [leader.badge, leader.unlock]),
             size: 12,
             color: mint,
           ),
@@ -363,16 +379,18 @@ extension _GymScreens on _ConsoleState {
         gap(8),
         Row(
           children: [
-            Expanded(child: button('기술 보기', () => sub('roster'), height: 36)),
+            Expanded(
+              child: button(tr('기술 보기'), () => sub('roster'), height: 36),
+            ),
             gap(),
             Expanded(
               flex: 2,
               child: button(
                 g.wiped
-                    ? '센터로 이동'
+                    ? tr('센터로 이동')
                     : cleared
-                    ? '재대결 준비'
-                    : '출전 준비',
+                    ? tr('재대결 준비')
+                    : tr('출전 준비'),
                 g.wiped ? () => go(5) : () => _prepare(leader),
                 primary: true,
                 height: 36,
@@ -432,7 +450,7 @@ extension _GymScreens on _ConsoleState {
                         if (m.hp == 0 || m.status != Status.healthy) ...[
                           gap(6),
                           label(
-                            m.hp == 0 ? '기절' : m.status.label,
+                            m.hp == 0 ? tr('기절') : m.status.label,
                             size: 10,
                             color: red,
                           ),
@@ -448,7 +466,8 @@ extension _GymScreens on _ConsoleState {
                   ],
                 ),
               ),
-              if (picked) badge(order == 0 ? '선발' : '교체', textColor: mint),
+              if (picked)
+                badge(order == 0 ? tr('선발') : tr('교체'), textColor: mint),
             ],
           ),
           pad: 8,
@@ -471,11 +490,14 @@ extension _GymScreens on _ConsoleState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         heading(
-          '${leader.name} 관장  ·  출전 순서',
-          badge('${entrants.length} / ${leader.capacity}마리', textColor: gold),
+          tr('{0} 관장  ·  출전 순서', [leader.name]),
+          badge(
+            tr('{0} / {1}마리', [entrants.length, leader.capacity]),
+            textColor: gold,
+          ),
         ),
         gap(6),
-        label('먼저 고른 친구가 선발이야. 다시 누르면 빠져.', size: 12, color: mint),
+        label(tr('먼저 고른 친구가 선발이야. 다시 누르면 빠져.'), size: 12, color: mint),
         gap(10),
         Expanded(
           child: ListView.separated(
@@ -488,7 +510,7 @@ extension _GymScreens on _ConsoleState {
         gap(7),
         Center(
           child: label(
-            '경기 중 최대 Lv.${leader.cap}  ·  파트너와 탐험 순서는 그대로야.',
+            tr('경기 중 최대 Lv.{0}  ·  파트너와 탐험 순서는 그대로야.', [leader.cap]),
             size: 11,
             color: muted,
           ),
@@ -496,12 +518,12 @@ extension _GymScreens on _ConsoleState {
         gap(9),
         Row(
           children: [
-            Expanded(child: button('취소', back)),
+            Expanded(child: button(tr('취소'), back)),
             gap(),
             Expanded(
               flex: 2,
               child: button(
-                '도전 시작',
+                tr('도전 시작'),
                 entrants.isEmpty
                     ? null
                     : () => act(() {
@@ -525,7 +547,7 @@ extension _GymScreens on _ConsoleState {
           gap(6),
           Expanded(child: label(m.name, size: 12)),
           if (m.hp == 0 || m.status != Status.healthy)
-            label(m.hp == 0 ? '기절' : m.status.label, size: 10, color: red),
+            label(m.hp == 0 ? tr('기절') : m.status.label, size: 10, color: red),
           gap(5),
           label('Lv.${m.level}', size: 11, color: muted),
           gap(8),
@@ -542,10 +564,10 @@ extension _GymScreens on _ConsoleState {
           gap(6),
           badge(
             active
-                ? '출전'
+                ? tr('출전')
                 : m.hp == 0
-                ? '탈락'
-                : '대기',
+                ? tr('탈락')
+                : tr('대기'),
             textColor: active ? gold : muted,
           ),
         ],
@@ -556,7 +578,7 @@ extension _GymScreens on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('출전 현황', button('돌아가기', back, height: 29)),
+        heading(tr('출전 현황'), button(tr('돌아가기'), back, height: 29)),
         gap(6),
         Expanded(
           child: ListView(
@@ -564,15 +586,22 @@ extension _GymScreens on _ConsoleState {
             children: [
               label(
                 match == null
-                    ? '관장'
-                    : '${match.leader.name} 관장   ·   ${match.remaining} / ${match.capacity}마리 남음',
+                    ? tr('관장')
+                    : tr('{0} 관장   ·   {1} / {2}마리 남음', [
+                        match.leader.name,
+                        match.remaining,
+                        match.capacity,
+                      ]),
                 size: 12,
                 color: gold,
               ),
               for (final m in g.opposingTeam) ...[gap(5), row(m, m == g.enemy)],
               gap(12),
               label(
-                '우리 팀   ·   ${g.combatTeam.where((m) => m.hp > 0).length} / ${g.combatSlots.length}마리 남음',
+                tr('우리 팀   ·   {0} / {1}마리 남음', [
+                  g.combatTeam.where((m) => m.hp > 0).length,
+                  g.combatSlots.length,
+                ]),
                 size: 12,
                 color: mint,
               ),
@@ -595,8 +624,8 @@ extension _GymScreens on _ConsoleState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         heading(
-          '${regions[leader.region]}  ·  ${leader.name} 관장',
-          badge('전체  ${g.badgeCount} / 32', textColor: gold),
+          tr('{0}  ·  {1} 관장', [regions[leader.region], leader.name]),
+          badge(tr('전체  {0} / 32', [g.badgeCount]), textColor: gold),
         ),
         const Spacer(),
         Center(child: _medal(leader, won: won, size: 74)),
@@ -604,9 +633,10 @@ extension _GymScreens on _ConsoleState {
         Center(
           child: label(
             switch (result.outcome) {
-              GymOutcome.victory => first ? '${leader.badge}배지 획득!' : '재대결 승리!',
-              GymOutcome.defeat => '출전한 친구들이 모두 지쳤어.',
-              GymOutcome.quit => '관장전에서 기권했어.',
+              GymOutcome.victory =>
+                first ? tr('{0}배지 획득!', [leader.badge]) : tr('재대결 승리!'),
+              GymOutcome.defeat => tr('출전한 친구들이 모두 지쳤어.'),
+              GymOutcome.quit => tr('관장전에서 기권했어.'),
             },
             size: 18,
             color: won ? gold : Colors.white,
@@ -616,10 +646,10 @@ extension _GymScreens on _ConsoleState {
         Center(
           child: label(
             first
-                ? '첫 승리  +${result.reward} pt  ·  ${leader.unlock} 열림'
+                ? tr('첫 승리  +{0} pt  ·  {1} 열림', [result.reward, leader.unlock])
                 : won
-                ? '이미 배지를 받은 체육관이야.'
-                : '조우권이나 참가비 없이 다시 도전할 수 있어.',
+                ? tr('이미 배지를 받은 체육관이야.')
+                : tr('조우권이나 참가비 없이 다시 도전할 수 있어.'),
             size: 12,
             color: mint,
           ),
@@ -642,14 +672,14 @@ extension _GymScreens on _ConsoleState {
         gap(12),
         Row(
           children: [
-            Expanded(child: button('배틀로', back)),
+            Expanded(child: button(tr('배틀로'), back)),
             gap(6),
-            Expanded(child: button('센터', () => go(5))),
+            Expanded(child: button(tr('센터'), () => go(5))),
             gap(6),
             Expanded(
               flex: 2,
               child: button(
-                won ? '체육관 목록' : '다시 도전',
+                won ? tr('체육관 목록') : tr('다시 도전'),
                 won
                     ? () => openGyms()
                     : g.wiped

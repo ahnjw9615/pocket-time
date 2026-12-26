@@ -15,8 +15,8 @@ class CombatantView {
       types = game.battleTypes(opponent),
       speed = game.battleSpeed(opponent),
       trait = side.active.has(Effect.suppression)
-          ? '특성 봉인'
-          : (side.copied ?? member.ability).label;
+          ? tr('특성 봉인')
+          : (side.copied ?? member.ability).displayName;
 
   final int id, hp, maxHp, level, speed;
   final String name, types, trait;
@@ -35,7 +35,7 @@ class BattleView {
       opponent = CombatantView._(game, game.enemy!, game.field.opponent, true),
       turn = game.turn,
       opponentLabel = game.match == null
-          ? (game.gym ? '관장' : '야생')
+          ? (game.gym ? tr('관장') : tr('야생'))
           : '${game.match!.leader.name}  ${game.match!.remaining}/${game.match!.capacity}';
 
   final CombatantView player, opponent;

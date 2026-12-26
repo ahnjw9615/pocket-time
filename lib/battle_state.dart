@@ -9,8 +9,9 @@ enum Status {
   poison('독'),
   toxic('맹독');
 
-  const Status(this.label);
-  final String label;
+  const Status(this._label);
+  final String _label;
+  String get label => tr(_label);
   bool get poisoned => this == poison || this == toxic;
 }
 
@@ -23,8 +24,9 @@ enum Stage {
   accuracy('명중'),
   evasion('회피');
 
-  const Stage(this.label);
-  final String label;
+  const Stage(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 enum Weather {
@@ -34,8 +36,9 @@ enum Weather {
   sand('모래바람'),
   hail('싸라기눈');
 
-  const Weather(this.label);
-  final String label;
+  const Weather(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 enum Effect {
@@ -85,8 +88,9 @@ enum Effect {
   imprison('봉인'),
   curled('웅크리기');
 
-  const Effect(this.label);
-  final String label;
+  const Effect(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 // Timed effects count the current turn. -1 means until withdrawal or battle end.
@@ -108,7 +112,7 @@ class Effects {
   }
 
   Iterable<String> get labels => _values.entries.map(
-    (e) => e.value < 0 ? e.key.label : '${e.key.label} ${e.value}턴',
+    (e) => e.value < 0 ? e.key.label : tr('{0} {1}턴', [e.key.label, e.value]),
   );
   Map<String, int> toJson() => {
     for (final e in _values.entries) e.key.name: e.value,
@@ -157,9 +161,9 @@ class BattleSide {
       final n = stages[stat.index];
       if (n != 0) yield '${stat.label} ${n > 0 ? "+" : ""}$n';
     }
-    if (pending != 0) yield '${moveDex[pending]!.name} 준비';
-    if (substitute > 0) yield '대타 HP $substitute';
-    if (stock > 0) yield '비축 $stock';
+    if (pending != 0) yield tr('{0} 준비', [moveDex[pending]!.name]);
+    if (substitute > 0) yield tr('대타 HP {0}', [substitute]);
+    if (stock > 0) yield tr('비축 {0}', [stock]);
     yield* active.labels;
     yield* team.labels;
   }
@@ -222,8 +226,9 @@ class BattleField {
   int weatherTurns = 0;
   final log = <String>[];
 
-  String get forecast =>
-      weatherTurns > 0 ? '${weather.label} $weatherTurns턴' : weather.label;
+  String get forecast => weatherTurns > 0
+      ? tr('{0} {1}턴', [weather.label, weatherTurns])
+      : weather.label;
   Map<String, dynamic> toJson() => {
     'seed': seed,
     'player': player,

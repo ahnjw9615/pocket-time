@@ -54,8 +54,12 @@ extension _ExplorationScreens on _ConsoleState {
           ),
           locked ? null : () => act(() => g.selectArea(g.region, index)),
           tip: locked
-              ? '${h.name} · ${regions[g.region]} 배지 $index개 필요'
-              : '${h.name} · 등록 ${h.species.where(g.caught.contains).length} / 10${h.water ? " · 빈티나 아름다움 +1 / 5분" : ""}',
+              ? tr('{0} · {1} 배지 {2}개 필요', [h.name, regions[g.region], index])
+              : tr('{0} · 등록 {1} / 10{2}', [
+                  h.name,
+                  h.species.where(g.caught.contains).length,
+                  h.water ? tr(' · 빈티나 아름다움 +1 / 5분') : "",
+                ]),
         ),
       ),
     );
@@ -89,10 +93,10 @@ extension _ExplorationScreens on _ConsoleState {
           g.habitat.species[i],
           detail:
               '${i < 4
-                  ? "흔함"
+                  ? tr('흔함')
                   : i < 8
-                  ? "보통"
-                  : "희귀"} ${g.wildPercent(i).toStringAsFixed(2)}%',
+                  ? tr('보통')
+                  : tr('희귀')} ${g.wildPercent(i).toStringAsFixed(2)}%',
         ),
     ],
   );
@@ -104,16 +108,20 @@ extension _ExplorationScreens on _ConsoleState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         heading(
-          '탐험 지역',
+          tr('탐험 지역'),
           Row(
             children: [
               const Icon(Icons.timer_outlined, size: 14, color: mint),
               gap(4),
               label(clockText(g.focus), color: mint, size: 12),
               gap(12),
-              label('배지 ${g.badges[g.region]} / 8', color: gold, size: 12),
+              label(
+                tr('배지 {0} / 8', [g.badges[g.region]]),
+                color: gold,
+                size: 12,
+              ),
               gap(10),
-              button('돌아가기', back, height: 29),
+              button(tr('돌아가기'), back, height: 29),
             ],
           ),
         ),
@@ -153,7 +161,10 @@ extension _ExplorationScreens on _ConsoleState {
                     ),
                     gap(5),
                     label(
-                      '등록 $count  ·  미등록 ${h.species.length - count}',
+                      tr('등록 {0}  ·  미등록 {1}', [
+                        count,
+                        h.species.length - count,
+                      ]),
                       size: 11,
                       color: muted,
                     ),
@@ -163,10 +174,14 @@ extension _ExplorationScreens on _ConsoleState {
                 localRow(5),
                 Row(
                   children: [
-                    label('일반 $wildLevelText', size: 11, color: mint),
+                    label(tr('일반 {0}', [wildLevelText]), size: 11, color: mint),
                     gap(10),
                     Expanded(
-                      child: label('도트에 마우스를 올려 확률 확인', size: 11, color: muted),
+                      child: label(
+                        tr('도트에 마우스를 올려 확률 확인'),
+                        size: 11,
+                        color: muted,
+                      ),
                     ),
                     if (h.water)
                       const Icon(
@@ -176,18 +191,22 @@ extension _ExplorationScreens on _ConsoleState {
                       ),
                     if (h.legends.isNotEmpty)
                       Tooltip(
-                        message:
-                            '전설 Lv.65 · ${h.legends.length}종 합산 · 각 ${(h.legendPercent / h.legends.length).toStringAsFixed(3)}%',
+                        message: tr('전설 Lv.65 · {0}종 합산 · 각 {1}%', [
+                          h.legends.length,
+                          (h.legendPercent / h.legends.length).toStringAsFixed(
+                            3,
+                          ),
+                        ]),
                         child: label(
-                          '전설 ${h.legendPercent}%',
+                          tr('전설 {0}%', [h.legendPercent]),
                           color: gold,
                           size: 11,
                         ),
                       )
                     else if (h.water)
-                      label('아름다움 +1', color: mint, size: 11)
+                      label(tr('아름다움 +1'), color: mint, size: 11)
                     else
-                      label('10종', color: mint, size: 11),
+                      label(tr('10종'), color: mint, size: 11),
                   ],
                 ),
               ],
@@ -204,13 +223,17 @@ extension _ExplorationScreens on _ConsoleState {
             gap(7),
             if (g.enemy == null) ...[
               Expanded(
-                child: button('체육관', () => openGyms(fromMap: true), height: 33),
+                child: button(
+                  tr('체육관'),
+                  () => openGyms(fromMap: true),
+                  height: 33,
+                ),
               ),
               gap(7),
             ],
             Expanded(
               child: button(
-                g.enemy == null ? '배틀로' : '배틀 이어가기',
+                g.enemy == null ? tr('배틀로') : tr('배틀 이어가기'),
                 () => go(4),
                 primary: true,
                 height: 33,
@@ -229,12 +252,14 @@ extension _ExplorationScreens on _ConsoleState {
         children: [
           Row(
             children: [
-              label(title, size: 14),
-              const Spacer(),
+              Expanded(child: label(title, size: 14)),
               label(
                 locked
-                    ? '배지 $threshold개 필요'
-                    : '등록 ${ids.where(g.caught.contains).length} / ${ids.length}',
+                    ? tr('배지 {0}개 필요', [threshold])
+                    : tr('등록 {0} / {1}', [
+                        ids.where(g.caught.contains).length,
+                        ids.length,
+                      ]),
                 size: 12,
                 color: locked ? muted : mint,
               ),
@@ -253,30 +278,34 @@ extension _ExplorationScreens on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('${regions[g.region]} 연구소', button('돌아가기', back, height: 29)),
-        gap(9),
-        label('일반 야생에서 만날 수 없는 종을 모았어.', size: 13),
-        gap(4),
-        label('열린 목록 전체에서 한 마리를 같은 확률로 만나.', color: muted, size: 12),
-        gap(14),
-        labGroup(2, group.starters, '첫 파트너 후보'),
-        gap(8),
-        labGroup(4, group.extra, '연구소 추가 조우'),
-        const Spacer(),
-        Row(
-          children: [
-            label('지방 배지  ${g.badges[g.region]} / 8', size: 12, color: gold),
-            const Spacer(),
-            label('조우권  ${g.tickets} / 20', size: 12, color: mint),
-          ],
+        heading(
+          tr('{0} 연구소', [regions[g.region]]),
+          button(tr('돌아가기'), back, height: 29),
         ),
+        gap(9),
+        label(tr('일반 야생에서 만날 수 없는 종을 모았어.'), size: 13),
+        gap(4),
+        label(tr('열린 목록 전체에서 한 마리를 같은 확률로 만나.'), color: muted, size: 12),
+        gap(14),
+        labGroup(2, group.starters, tr('첫 파트너 후보')),
+        gap(8),
+        labGroup(4, group.extra, tr('연구소 추가 조우')),
+        const Spacer(),
+        infoRow([
+          label(
+            tr('지방 배지  {0} / 8', [g.badges[g.region]]),
+            size: 12,
+            color: gold,
+          ),
+          label(tr('조우권  {0} / 20', [g.tickets]), size: 12, color: mint),
+        ]),
         gap(8),
         button(
           g.wiped
-              ? '센터로 이동'
+              ? tr('센터로 이동')
               : g.badges[g.region] < 2
-              ? '배지 2개부터 도전 가능'
-              : '연구소 조우  ·  조우권 1장',
+              ? tr('배지 2개부터 도전 가능')
+              : tr('연구소 조우  ·  조우권 1장'),
           g.wiped
               ? () => go(5)
               : g.canResearch

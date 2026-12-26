@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -10,9 +9,10 @@ import 'package:sqlite3/sqlite3.dart' show SqliteException;
 import 'ai_usage.dart';
 import 'art.dart' show Meadow;
 import 'game.dart';
+import 'i18n.dart';
 import 'sprite.dart';
 import 'storage.dart';
-import 'ui.dart' show digits;
+import 'ui.dart' show appFont, appFontFallback, digits;
 
 typedef PartnerLook = ({
   int id,
@@ -47,13 +47,18 @@ class DesktopPartner {
   }
 
   static const channel = MethodChannel('pocket_time/desktop');
-  static const sizes = {80: '작게', 100: '기본', 125: '크게'};
+  static Map<int, String> get sizes => {
+    80: tr('작게'),
+    100: tr('기본'),
+    125: tr('크게'),
+  };
   int scale = 100;
   final Library library;
   final Future<Uint8List> Function(PartnerLook) render;
   bool visible = true, pinned = false;
   (int, int)? position;
   bool? _reduced;
+  AppLanguage? _menuLanguage;
   bool _walking = false, hovering = false;
   PartnerLook? _look;
   int _revision = 0;
@@ -120,6 +125,13 @@ class DesktopPartner {
     unawaited(
       channel.invokeMethod<void>('configure', {
         ..._options(includePosition: initial),
+        'menu': {
+          'open': tr('게임 열기'),
+          'pin': pinned ? tr('고정 해제') : tr('위치 고정'),
+          'visibility': visible ? tr('파트너 숨기기') : tr('파트너 표시'),
+          'reset': tr('위치 초기화'),
+          'quit': tr('앱 종료'),
+        },
         'reduced': _reduced ?? false,
         'walking': _walking,
         'reset': reset,
@@ -128,8 +140,11 @@ class DesktopPartner {
   }
 
   void sync(Game game, {required bool reduced, AiUsage? usage}) {
-    if (_reduced != reduced) {
+    if (_reduced != reduced || _menuLanguage != language) {
       final initial = _reduced == null;
+      // The bitmap can contain text even if the partner and timer are unchanged.
+      if (_menuLanguage != language) _look = null;
+      _menuLanguage = language;
       _reduced = reduced;
       _walking = game.exploring;
       _configure(initial: initial);
@@ -164,14 +179,14 @@ class DesktopPartner {
   }
 
   ({String tokens, String bonus}) _aiLabel(Game game, AiUsage? usage) {
-    if (usage == null) return (tokens: '집계 중…', bonus: 'AI EXP');
+    if (usage == null) return (tokens: tr('집계 중…'), bonus: 'AI EXP');
     if (usage.unavailable == game.aiTools && usage.total == 0) {
-      return (tokens: '기록 확인 불가', bonus: 'AI EXP —');
+      return (tokens: tr('기록 확인 불가'), bonus: 'AI EXP —');
     }
     final rate = usage.previewLabel(game.focusMinutes);
     return (
-      tokens: '${digits(usage.total)} 토큰',
-      bonus: 'AI ${usage.unavailable == 0 ? "EXP" : "일부"} $rate',
+      tokens: tr('{0} 토큰', [digits(usage.total)]),
+      bonus: 'AI ${usage.unavailable == 0 ? "EXP" : tr('일부')} $rate',
     );
   }
 
@@ -306,9 +321,8 @@ Future<Uint8List> renderPartner(PartnerLook look) async {
             color: color,
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            fontFamily: Platform.isMacOS
-                ? 'Apple SD Gothic Neo'
-                : 'Malgun Gothic',
+            fontFamily: appFont,
+            fontFamilyFallback: appFontFallback,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -322,7 +336,7 @@ Future<Uint8List> renderPartner(PartnerLook look) async {
     }
 
     paintText(
-      look.remaining == null ? '탐험 중…' : clockText(look.remaining!),
+      look.remaining == null ? tr('탐험 중…') : clockText(look.remaining!),
       Offset(61, y),
       const Color(0xfff1f2ff),
       60,

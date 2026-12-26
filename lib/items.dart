@@ -56,8 +56,10 @@ enum HeldItem {
   wiseGlasses('박식안경', '특수 기술 위력 +10%', 500),
   leftovers('먹다남은음식', '매 턴 HP 1/16 회복', 750);
 
-  const HeldItem(this.label, this.effect, this.price);
-  final String label, effect;
+  const HeldItem(this._label, this._effect, this.price);
+  final String _label, _effect;
+  String get label => term(_label);
+  String get effect => tr(_effect);
   final int price;
   bool boosts(MoveKind kind) =>
       this == muscleBand && kind == MoveKind.physical ||
@@ -70,8 +72,9 @@ enum Shelf {
   machines('기술머신'),
   gear('지닌 도구');
 
-  const Shelf(this.label);
-  final String label;
+  const Shelf(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 class ShopItem {
@@ -103,7 +106,13 @@ class ShopItem {
   };
 }
 
-final shopCatalog = <Shelf, List<ShopItem>>{
+// Build each language's shop once. Changing language must also refresh the
+// compatibility lists, which include species and move names.
+final _shops = <AppLanguage, Map<Shelf, List<ShopItem>>>{};
+Map<Shelf, List<ShopItem>> get shopCatalog =>
+    _shops.putIfAbsent(language, _buildShop);
+
+Map<Shelf, List<ShopItem>> _buildShop() => {
   Shelf.balls: [
     for (final (i, name) in ballNames.indexed)
       ShopItem._(
@@ -111,7 +120,7 @@ final shopCatalog = <Shelf, List<ShopItem>>{
         i,
         name,
         prices[i],
-        '포획 수치 ×${CaptureOdds.ballTenths[i] / 10}',
+        tr('포획 수치 ×{0}', [CaptureOdds.ballTenths[i] / 10]),
       ),
   ],
   Shelf.evolution: [
@@ -119,7 +128,7 @@ final shopCatalog = <Shelf, List<ShopItem>>{
       ShopItem._(
         Shelf.evolution,
         e.key,
-        e.value.name,
+        term(e.value.name),
         e.value.price,
         [
           for (final species in evolutions.entries)
@@ -129,10 +138,10 @@ final shopCatalog = <Shelf, List<ShopItem>>{
       ),
   ],
   Shelf.machines: [
-    for (final e in const {
-      206: '상대 HP를 최소 1 남김',
-      86: '상대에게 마비 부여',
-      182: '이번 턴 공격 차단',
+    for (final e in {
+      206: tr('상대 HP를 최소 1 남김'),
+      86: tr('상대에게 마비 부여'),
+      182: tr('이번 턴 공격 차단'),
     }.entries)
       ShopItem._(Shelf.machines, e.key, moveDex[e.key]!.name, 250, e.value),
   ],

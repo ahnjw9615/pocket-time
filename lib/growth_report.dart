@@ -32,9 +32,9 @@ class _GrowthReportState extends State<_GrowthReport> {
           const Spacer(),
           const CircularProgressIndicator(color: mint),
           gap(20),
-          label('AI 추가 경험치를 계산하고 있어.', size: 14),
+          label(tr('AI 추가 경험치를 계산하고 있어.'), size: 14),
           gap(6),
-          label('기본 탐험 보상은 지급됐어.', size: 12, color: muted),
+          label(tr('기본 탐험 보상은 지급됐어.'), size: 12, color: muted),
           const Spacer(),
         ],
       );
@@ -110,12 +110,12 @@ class _GrowthReportState extends State<_GrowthReport> {
                   child: details ? _partyList(order) : _summary(leader, growth),
                 ),
                 if (widget.saveError)
-                  label('저장 실패 · 다시 확인해 줘', size: 11, color: red)
+                  label(tr('저장 실패 · 다시 확인해 줘'), size: 11, color: red)
                 else if (!details)
                   label(
                     rewards.partial
-                        ? '업데이트 이후 적립분 · 완료 보너스 포함'
-                        : '완료 보너스 ${game.completionBonus}pt 포함 · 지급 완료',
+                        ? tr('업데이트 이후 적립분 · 완료 보너스 포함')
+                        : tr('완료 보너스 {0}pt 포함 · 지급 완료', [game.completionBonus]),
                     size: 11,
                     color: muted,
                   ),
@@ -125,7 +125,9 @@ class _GrowthReportState extends State<_GrowthReport> {
                     if (order.isNotEmpty) ...[
                       Expanded(
                         child: button(
-                          details ? '요약 보기' : '파티 성장  ${order.length}',
+                          details
+                              ? tr('요약 보기')
+                              : tr('파티 성장  {0}', [order.length]),
                           () => setState(() => details = !details),
                           height: 39,
                         ),
@@ -134,7 +136,7 @@ class _GrowthReportState extends State<_GrowthReport> {
                     ],
                     Expanded(
                       child: button(
-                        '결과 확인',
+                        tr('결과 확인'),
                         widget.acknowledge,
                         primary: true,
                         height: 39,
@@ -154,15 +156,15 @@ class _GrowthReportState extends State<_GrowthReport> {
     final pct = game.rewards.aiPercent;
     final rate = pct == null ? '' : ' · ${AiUsage.rateLabel(pct)}';
     final info = usage.unavailable == 0
-        ? '${digits(usage.total)}토큰$rate'
-        : '일부 기록 확인 불가';
+        ? tr('{0}토큰{1}', [digits(usage.total), rate])
+        : tr('일부 기록 확인 불가');
     return SizedBox(
       height: 20,
       child: Row(
         children: [
           const Icon(Icons.auto_awesome_rounded, size: 14, color: gold),
           gap(4),
-          label('AI 보너스  +${digits(xp)} EXP', color: gold, size: 12),
+          label(tr('AI 보너스  +{0} EXP', [digits(xp)]), color: gold, size: 12),
           gap(6),
           Expanded(
             child: Align(
@@ -178,7 +180,9 @@ class _GrowthReportState extends State<_GrowthReport> {
   String _level(int level, ExplorationGrowth? result) {
     final gained = result?.levelsGained ?? 0;
     if (gained == 0) return 'Lv.$level';
-    if (result!.startLevel + gained != level) return 'Lv.$level · 탐험 +$gained';
+    if (result!.startLevel + gained != level) {
+      return tr('Lv.{0} · 탐험 +{1}', [level, gained]);
+    }
     return 'Lv.${level - gained} → Lv.$level';
   }
 
@@ -188,8 +192,8 @@ class _GrowthReportState extends State<_GrowthReport> {
     final learned = rewards.growth.values.expand((r) => r.learned).toList();
     final others = learned.length - (result?.learned.length ?? 0);
     final tickets = rewards.tickets == 0 && game.tickets == 20
-        ? '가득 참'
-        : '+${rewards.tickets}장';
+        ? tr('가득 참')
+        : tr('+{0}장', [rewards.tickets]);
     Widget prize(IconData icon, Color color, String name, String amount) =>
         Expanded(
           child: Row(
@@ -213,15 +217,20 @@ class _GrowthReportState extends State<_GrowthReport> {
         else if (rewards.hasEarlier)
           _earlier()
         else
-          label('이전 탐험의 개체별 기록이 없어.', color: muted, size: 12),
+          label(tr('이전 탐험의 개체별 기록이 없어.'), color: muted, size: 12),
         if (hint != null) _note(Icons.auto_awesome_rounded, gold, hint),
         if (learned.isNotEmpty)
           _note(
             Icons.bolt_rounded,
             const Color(0xff83eaca),
             (result?.learned.isNotEmpty ?? false)
-                ? '새 기술  ${moveDex[result!.learned.first]!.name}${learned.length > 1 ? " 외 ${learned.length - 1}개" : ""}'
-                : '다른 파티원이 새 기술 $others개를 배웠어.',
+                ? tr('새 기술  {0}{1}', [
+                    moveDex[result!.learned.first]!.name,
+                    learned.length > 1
+                        ? tr(' 외 {0}개', [learned.length - 1])
+                        : "",
+                  ])
+                : tr('다른 파티원이 새 기술 {0}개를 배웠어.', [others]),
           ),
         if (rewards.hasEarlier && result != null) _earlier(),
         SizedBox(
@@ -232,7 +241,7 @@ class _GrowthReportState extends State<_GrowthReport> {
                 prize(
                   Icons.star_rounded,
                   gold,
-                  '포인트',
+                  tr('포인트'),
                   '+${digits(rewards.points)}pt',
                 ),
                 const SizedBox(
@@ -242,7 +251,7 @@ class _GrowthReportState extends State<_GrowthReport> {
                 prize(
                   Icons.confirmation_number_rounded,
                   const Color(0xff87efb3),
-                  '조우권',
+                  tr('조우권'),
                   tickets,
                 ),
               ],
@@ -268,7 +277,10 @@ class _GrowthReportState extends State<_GrowthReport> {
   );
 
   Widget _earlier() => label(
-    '이전 파트너 합계  EXP +${digits(rewards.earlierXp)} · 친밀도 +${rewards.earlierFriendship}',
+    tr('이전 파트너 합계  EXP +{0} · 친밀도 +{1}', [
+      digits(rewards.earlierXp),
+      rewards.earlierFriendship,
+    ]),
     size: 11,
     color: muted,
   );
@@ -279,22 +291,25 @@ class _GrowthReportState extends State<_GrowthReport> {
       children: [
         Row(
           children: [
-            Expanded(child: label('파티 성장 기록', size: 15)),
-            label('${order.length}마리', size: 12, color: muted),
+            Expanded(child: label(tr('파티 성장 기록'), size: 15)),
+            label(tr('{0}마리', [order.length]), size: 12, color: muted),
           ],
         ),
         if (rewards.hasEarlier) ...[gap(8), _earlier()],
         if (rewards.aiUsage case final usage?) ...[
           gap(7),
           label(
-            'Codex  ${digits(usage.codex)}   ·   Claude Code  ${digits(usage.claude)} 토큰',
+            tr('Codex  {0}   ·   Claude Code  {1} 토큰', [
+              digits(usage.codex),
+              digits(usage.claude),
+            ]),
             size: 11,
             color: mint,
           ),
           for (final tool in AiTool.values)
             if (usage.unavailable & tool.bit != 0)
               label(
-                '${tool.label} 로그 확인 필요 · 확인한 수치만 적용',
+                tr('{0} 로그 확인 필요 · 확인한 수치만 적용', [tool.label]),
                 size: 11,
                 color: gold,
               ),
@@ -307,10 +322,10 @@ class _GrowthReportState extends State<_GrowthReport> {
   Widget _member(ExplorationGrowth row) {
     final member = game.party.where((m) => m.serial == row.serial).firstOrNull;
     final role = member == null
-        ? '이전 멤버'
+        ? tr('이전 멤버')
         : member == game.party.first
-        ? '파트너'
-        : '파티';
+        ? tr('파트너')
+        : tr('파티');
     final hint = member == null ? null : game.nextEvolutionHint(member);
     return tile(
       Column(
@@ -332,7 +347,7 @@ class _GrowthReportState extends State<_GrowthReport> {
                   children: [
                     label(speciesName(row.species), size: 13),
                     label(
-                      '$role · 개체 ${number(row.serial)}',
+                      tr('{0} · 개체 {1}', [role, number(row.serial)]),
                       size: 10,
                       color: muted,
                     ),
@@ -353,7 +368,7 @@ class _GrowthReportState extends State<_GrowthReport> {
             _note(
               Icons.auto_awesome_rounded,
               gold,
-              'AI 보너스 +${digits(row.aiXp)} EXP 포함',
+              tr('AI 보너스 +{0} EXP 포함', [digits(row.aiXp)]),
             ),
           ],
           if (hint != null) ...[
@@ -365,7 +380,7 @@ class _GrowthReportState extends State<_GrowthReport> {
             _note(
               Icons.bolt_rounded,
               const Color(0xff83eaca),
-              '새 기술  ${moveDex[id]!.name}',
+              tr('새 기술  {0}', [moveDex[id]!.name]),
             ),
           ],
         ],
@@ -402,23 +417,30 @@ class _XpMeter extends StatelessWidget {
       children: [
         Row(
           children: [
-            label(result.aiXp > 0 ? '총 EXP' : 'EXP', color: mint, size: 12),
+            label(result.aiXp > 0 ? tr('총 EXP') : 'EXP', color: mint, size: 12),
             gap(6),
-            label(
-              xp == 0 && result.endLevel == 100 ? '최대 레벨' : '+${digits(xp)}',
-              size: 14,
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: label(
+                  xp == 0 && result.endLevel == 100
+                      ? tr('최대 레벨')
+                      : '+${digits(xp)}',
+                  size: 14,
+                ),
+              ),
             ),
-            const Spacer(),
+            gap(4),
             const Icon(Icons.favorite_rounded, size: 14, color: red),
             gap(4),
-            label('친밀도', size: 12, color: muted),
+            Flexible(child: label(tr('친밀도'), size: 12, color: muted)),
             gap(6),
             label(
               result.friendship > 0
                   ? '+${result.friendship}'
                   : maxFriendship
-                  ? '최대'
-                  : '누적 중',
+                  ? tr('최대')
+                  : tr('누적 중'),
               size: 12,
               color: red,
             ),

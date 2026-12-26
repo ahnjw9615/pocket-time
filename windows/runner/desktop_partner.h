@@ -7,6 +7,7 @@
 #include <shellapi.h>
 
 #include <optional>
+#include <string>
 #include <vector>
 
 class DesktopPartner {
@@ -47,6 +48,9 @@ class DesktopPartner {
   bool hovering_ = false;
   bool dragging_ = false;
   bool menu_open_ = false;
+  struct MenuLabels {
+    std::wstring open, pin, visibility, reset, quit;
+  } labels_;
   std::optional<POINT> anchor_;
   POINT pointer_{};
   POINT grab_{};

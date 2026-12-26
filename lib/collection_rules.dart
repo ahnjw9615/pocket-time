@@ -7,9 +7,18 @@ enum DexFilter {
   present('보유'),
   absent('미보유');
 
-  const DexFilter(this.label);
-  final String label;
+  const DexFilter(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
+
+final _speciesIndex = [
+  for (final entry in catalog)
+    [entry.name, ...entry.types.split(' · ')].map(searchTerms).join('\n'),
+];
+
+bool matchesSpecies(int id, String normalizedQuery) =>
+    _speciesIndex[id].contains(normalizedQuery);
 
 /// A snapshot of the selected dex. Temporary filters never change the
 /// generation's completion denominator or its permanent registration count.
@@ -41,7 +50,7 @@ class DexPage {
   Iterable<int> get species => Iterable.generate(total, (i) => first + i);
 
   List<int> search(DexFilter filter, String query) {
-    final text = query.trim().replaceFirst(RegExp(r'^#(?=\d)'), '');
+    final text = searchKey(query.trim().replaceFirst(RegExp(r'^#(?=\d)'), ''));
     return species.where((id) {
       final include = switch (filter) {
         DexFilter.all => true,
@@ -52,8 +61,7 @@ class DexPage {
       };
       if (!include) return false;
       if (text.isEmpty || number(id).contains(text)) return true;
-      return seen.contains(id) &&
-          (speciesName(id).contains(text) || catalog[id].types.contains(text));
+      return seen.contains(id) && matchesSpecies(id, text);
     }).toList();
   }
 }

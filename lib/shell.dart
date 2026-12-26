@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'i18n.dart';
 import 'ui.dart';
 
 enum Shell {
@@ -12,8 +13,9 @@ enum Shell {
   butter('버터', 0xffecd99b),
   yellow('노랑', 0xffffd222);
 
-  const Shell(this.labelText, this._value);
-  final String labelText;
+  const Shell(this._labelText, this._value);
+  final String _labelText;
+  String get labelText => tr(_labelText);
   final int _value;
   Color get swatch => Color(_value);
 
@@ -66,7 +68,13 @@ enum Shell {
 }
 
 class ShellPicker extends StatelessWidget {
-  const ShellPicker({super.key, required this.selected, required this.select});
+  const ShellPicker({
+    super.key,
+    required this.selected,
+    required this.select,
+    this.languageButton,
+  });
+  final Widget? languageButton;
   final Shell selected;
   final ValueChanged<Shell> select;
   @override
@@ -74,9 +82,10 @@ class ShellPicker extends StatelessWidget {
     children: [
       Row(
         children: [
-          label('본체 색상'),
-          const Spacer(),
-          label(selected.labelText, size: 12, color: mint),
+          Flexible(child: label(tr('본체 색상'))),
+          gap(),
+          Expanded(child: label(selected.labelText, size: 12, color: mint)),
+          ?languageButton,
         ],
       ),
       gap(4),

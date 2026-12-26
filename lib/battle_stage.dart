@@ -58,7 +58,9 @@ extension _BattleStage on _ConsoleState {
             Curves.easeInOut.transform(_phase(progress, .45, 1));
     final fill = hp / m.maxHp;
     final tint = mine ? mint : const Color(0xffffba9b);
-    final caption = mine ? '내 편' : (entry ? step!.after : view).opponentLabel;
+    final caption = mine
+        ? tr('내 편')
+        : (entry ? step!.after : view).opponentLabel;
     return tile(
       Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -132,7 +134,7 @@ extension _BattleStage on _ConsoleState {
           Row(
             children: [
               Expanded(child: label(m.trait, size: 10, color: mint)),
-              label('스피드 ${m.speed}', size: 10, color: muted),
+              label(tr('스피드 {0}', [m.speed]), size: 10, color: muted),
             ],
           ),
         ],
@@ -271,7 +273,11 @@ extension _BattleStage on _ConsoleState {
             gap(7),
             Row(
               children: [
-                label('턴 ${current.before.turn}', size: 12, color: mint),
+                label(
+                  tr('턴 {0}', [current.before.turn]),
+                  size: 12,
+                  color: mint,
+                ),
                 gap(10),
                 Expanded(child: bar(progress / total, height: 4, color: mint)),
                 gap(10),
@@ -280,7 +286,7 @@ extension _BattleStage on _ConsoleState {
                     height: 31,
                     child: Row(
                       children: [
-                        label('건너뛰기', size: 11, color: muted),
+                        label(tr('건너뛰기'), size: 11, color: muted),
                         const Icon(
                           Icons.fast_forward_rounded,
                           color: muted,
@@ -307,11 +313,11 @@ extension _BattleStage on _ConsoleState {
     final actor = step.after.side(mine);
     final hue = mine ? mint : const Color(0xffffba9b);
     final title = switch (step.kind) {
-      BattleStepKind.entry => '교체',
-      BattleStepKind.ball => '볼 던지기',
-      BattleStepKind.item => '도구 사용',
-      BattleStepKind.residual => '턴 종료 효과',
-      BattleStepKind.action => step.move?.name ?? '행동 불가',
+      BattleStepKind.entry => tr('교체'),
+      BattleStepKind.ball => tr('볼 던지기'),
+      BattleStepKind.item => tr('도구 사용'),
+      BattleStepKind.residual => tr('턴 종료 효과'),
+      BattleStepKind.action => step.move?.name ?? tr('행동 불가'),
     };
     final deltas = <String>[];
     if (step.kind != BattleStepKind.entry) {
@@ -320,7 +326,7 @@ extension _BattleStage on _ConsoleState {
         final n = m.hp - step.before.side(side).hp;
         if (n != 0) {
           deltas.add(
-            '${m.name} HP ${n > 0 ? '+' : ''}$n${m.hp == 0 ? ' · 기절' : ''}',
+            '${m.name} HP ${n > 0 ? '+' : ''}$n${m.hp == 0 ? tr(' · 기절') : ''}',
           );
         }
       }
@@ -339,7 +345,7 @@ extension _BattleStage on _ConsoleState {
           children: [
             Row(
               children: [
-                badge(mine ? '내 편' : '상대', textColor: hue),
+                badge(mine ? tr('내 편') : tr('상대'), textColor: hue),
                 gap(7),
                 Expanded(child: label(actor.name, size: 13)),
                 label(title, size: 14, color: hue),

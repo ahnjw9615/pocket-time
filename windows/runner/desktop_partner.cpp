@@ -23,6 +23,19 @@ std::optional<T> Read(const flutter::EncodableMap& map, const char* key) {
   }
   return std::nullopt;
 }
+
+std::wstring MenuLabel(const flutter::EncodableMap& labels, const char* key) {
+  const auto text = Read<std::string>(labels, key);
+  if (!text || text->empty()) return {};
+  const int length = static_cast<int>(text->size());
+  const int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+                                    text->data(), length, nullptr, 0);
+  if (n <= 0) return {};
+  std::wstring value(n, L'\0');
+  MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+                      text->data(), length, value.data(), n);
+  return value;
+}
 }  // namespace
 
 DesktopPartner::DesktopPartner(HWND game, flutter::BinaryMessenger* messenger)
@@ -97,6 +110,11 @@ void DesktopPartner::Notify(const char* method, Value value) {
 }
 
 void DesktopPartner::Configure(const flutter::EncodableMap& options) {
+  if (const auto labels = Read<flutter::EncodableMap>(options, "menu")) {
+    labels_ = {MenuLabel(*labels, "open"), MenuLabel(*labels, "pin"),
+               MenuLabel(*labels, "visibility"), MenuLabel(*labels, "reset"),
+               MenuLabel(*labels, "quit")};
+  }
   if (!tray_ready_) tray_ready_ = Shell_NotifyIconW(NIM_ADD, &tray_) != FALSE;
   ready_ = true;
   const auto x = Read<int32_t>(options, "x");
@@ -159,14 +177,14 @@ void DesktopPartner::Menu() {
   if (menu_open_) return;
   menu_open_ = true;
   HMENU menu = CreatePopupMenu();
-  AppendMenuW(menu, MF_STRING, 1, L"게임 열기");
+  AppendMenuW(menu, MF_STRING, 1, labels_.open.c_str());
   SetMenuDefaultItem(menu, 1, FALSE);
   AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-  AppendMenuW(menu, MF_STRING, 2, pinned_ ? L"고정 해제" : L"위치 고정");
-  AppendMenuW(menu, MF_STRING, 3, visible_ ? L"파트너 숨기기" : L"파트너 표시");
-  AppendMenuW(menu, MF_STRING, 4, L"위치 초기화");
+  AppendMenuW(menu, MF_STRING, 2, labels_.pin.c_str());
+  AppendMenuW(menu, MF_STRING, 3, labels_.visibility.c_str());
+  AppendMenuW(menu, MF_STRING, 4, labels_.reset.c_str());
   AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-  AppendMenuW(menu, MF_STRING, 5, L"앱 종료");
+  AppendMenuW(menu, MF_STRING, 5, labels_.quit.c_str());
   POINT cursor{};
   GetCursorPos(&cursor);
   SetForegroundWindow(game_);

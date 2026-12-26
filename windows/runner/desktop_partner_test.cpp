@@ -135,7 +135,17 @@ class DesktopPartnerTest {
     HWND pet = desktop.pet_;
     Check(pet && !IsWindowVisible(pet), "empty party");
     Map options{{Value("x"), Value(260)}, {Value("y"), Value(240)}};
+    options[Value("menu")] = Value(Map{
+        {Value("open"), Value("게임 열기")},
+        {Value("quit"), Value("アプリを終了")},
+    });
     messenger.Call("configure", Value(options));
+    Check(desktop.labels_.open == L"게임 열기" &&
+              desktop.labels_.quit == L"アプリを終了",
+          "decode localized menu titles as UTF-8");
+    options[Value("menu")] = Value(Map{{Value("open"), Value("Open game")}});
+    messenger.Call("configure", Value(options));
+    Check(desktop.labels_.open == L"Open game", "refresh menu after language change");
     Check(desktop.tray_ready_, "tray registration");
     // Synthetic 2x tile with a fully transparent margin.
     std::vector<uint8_t> rgba(224 * 240 * 4);

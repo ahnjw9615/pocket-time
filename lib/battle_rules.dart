@@ -324,14 +324,14 @@ extension _Rules on _Actor {
       _ => move.fixedDamage(m, other.m),
     };
     if (fixed == 0) {
-      turn.note('${move.name} 실패');
+      turn.note(tr('{0} 실패', [move.name]));
       return;
     }
     var strength = power(move);
     if (id == 217) {
       final draw = turn.random.nextInt(10);
       if (draw >= 8) {
-        turn.note('프레젠트 +${other.heal(max(1, other.m.maxHp ~/ 4))}');
+        turn.note(tr('프레젠트 +{0}', [other.heal(max(1, other.m.maxHp ~/ 4))]));
         return;
       }
       strength = draw < 4
@@ -389,7 +389,7 @@ extension _Rules on _Actor {
         final loss = min(other.side.substitute, n);
         other.side.substitute -= loss;
         total += loss;
-        turn.log('대타 −$loss');
+        turn.log(tr('대타 −{0}', [loss]));
         continue;
       }
       final dealt = other.hurt(
@@ -416,15 +416,15 @@ extension _Rules on _Actor {
       }
     }
     turn.note(
-      '${move.name}${hits > 1 ? " $hits회" : ""}${anyCrit ? " 급소" : ""} −$total',
+      '${move.name}${hits > 1 ? tr(' {0}회', [hits]) : ""}${anyCrit ? tr(' 급소') : ""} −$total',
     );
     if (move == struggle) hurt(max(1, m.maxHp ~/ 4));
     if (total > 0 && move.drain != 0) {
       final amount = max(1, total * move.drain.abs() ~/ 100);
       if (move.drain > 0 && defender != Ability.liquidOoze) {
-        turn.log('흡수 +${heal(amount)}');
+        turn.log(tr('흡수 +{0}', [heal(amount)]));
       } else if (move.drain > 0 || ability != Ability.rockHead) {
-        turn.log('반동 −${hurt(amount, indirect: true)}');
+        turn.log(tr('반동 −{0}', [hurt(amount, indirect: true)]));
       }
     }
     if (!other.alive) {

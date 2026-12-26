@@ -47,48 +47,56 @@ class Evolution {
     String Function(int) displayName = speciesName,
   }) => [
     if (level != null)
-      (text: 'Lv.$level 이상', met: m != null && m.level >= level!),
-    if (female != null) (text: female! ? '암컷' : '수컷', met: m?.female == female),
-    if (silcoon != null) (text: '개체별 고정 분기', met: m?.silcoon == silcoon),
+      (text: tr('Lv.{0} 이상', [level]), met: m != null && m.level >= level!),
+    if (female != null)
+      (text: female! ? tr('암컷') : tr('수컷'), met: m?.female == female),
+    if (silcoon != null) (text: tr('개체별 고정 분기'), met: m?.silcoon == silcoon),
     if (friendship != null)
       (
         text: m == null
-            ? '친밀도 $friendship 이상'
-            : '친밀도 ${m.friendship} / $friendship',
+            ? tr('친밀도 {0} 이상', [friendship])
+            : tr('친밀도 {0} / {1}', [m.friendship, friendship]),
         met: m != null && m.friendship >= friendship!,
       ),
     if (beauty != null)
       (
-        text: m == null ? '아름다움 $beauty 이상' : '아름다움 ${m.beauty} / $beauty',
+        text: m == null
+            ? tr('아름다움 {0} 이상', [beauty])
+            : tr('아름다움 {0} / {1}', [m.beauty, beauty]),
         met: m != null && m.beauty >= beauty!,
       ),
     if (move != null)
       (
-        text: '${moveDex[move]!.name} 장착 · Lv.$learnAt',
+        text: tr('{0} 장착 · Lv.{1}', [moveDex[move]!.name, learnAt]),
         met: m != null && m.moves.knows(move!),
       ),
     if (companion != null)
       (
-        text: '${displayName(companion!)}와 같은 파티',
+        text: tr('{0}와 같은 파티', [displayName(companion!)]),
         met: game.party.any((p) => p.id == companion),
       ),
     if (comparison != null)
       (
-        text: '공격 ${const {-1: "<", 0: "=", 1: ">"}[comparison]} 방어',
+        text: tr('공격 {0} 방어', [
+          const {-1: "<", 0: "=", 1: ">"}[comparison],
+        ]),
         met:
             m != null &&
             m.stat(Stat.attack).compareTo(m.stat(Stat.defense)) == comparison,
       ),
     if (area != null)
       (
-        text: '신오 · ${habitats[3][area!].name} 탐험',
+        text: tr('신오 · {0} 탐험', [habitats[3][area!].name]),
         met:
             (game.exploring || game.exploredHere) &&
             game.region == 3 &&
             game.area == area,
       ),
     if (item != null)
-      (text: '${evolutionItems[item]!.name} ×1', met: game.stock(item!) > 0),
+      (
+        text: '${term(evolutionItems[item]!.name)} ×1',
+        met: game.stock(item!) > 0,
+      ),
   ];
 }
 
@@ -121,20 +129,22 @@ extension EvolutionGame on Game {
         .toList();
     if (routes.isEmpty) return null;
     final ready = routes.where((r) => canEvolve(m, r)).toList();
-    if (ready.length == 1) return '${speciesName(ready.single.target)} 진화 가능';
-    if (ready.length > 1) return '진화 경로 ${ready.length}개 선택 가능';
+    if (ready.length == 1) {
+      return tr('{0} 진화 가능', [speciesName(ready.single.target)]);
+    }
+    if (ready.length > 1) return tr('진화 경로 {0}개 선택 가능', [ready.length]);
     final level = routes.first.level;
     if (level != null &&
         routes.every((r) => r.level == level) &&
         m.permanentLevel < level) {
-      final target = routes.length == 1
-          ? '${speciesName(routes.first.target)} '
-          : '';
-      return '$target진화까지 ${level - m.permanentLevel}레벨';
+      final remaining = level - m.permanentLevel;
+      return routes.length == 1
+          ? tr('{0} 진화까지 {1}레벨', [speciesName(routes.first.target), remaining])
+          : tr('진화까지 {0}레벨', [remaining]);
     }
-    if (enemy != null) return '배틀 종료 후 진화 조건 확인';
-    if (m.hp == 0) return '센터 치료 후 진화 조건 확인';
-    if (routes.length > 1) return '파티에서 진화 경로 ${routes.length}개 확인';
+    if (enemy != null) return tr('배틀 종료 후 진화 조건 확인');
+    if (m.hp == 0) return tr('센터 치료 후 진화 조건 확인');
+    if (routes.length > 1) return tr('파티에서 진화 경로 {0}개 확인', [routes.length]);
     final route = routes.single;
     final missing = route
         .requirements(this, m)
@@ -142,7 +152,7 @@ extension EvolutionGame on Game {
         .firstOrNull;
     return missing == null
         ? null
-        : '${speciesName(route.target)} 진화 · ${missing.text}';
+        : tr('{0} 진화 · {1}', [speciesName(route.target), missing.text]);
   }
 
   bool canEvolve(Member m, Evolution route) =>

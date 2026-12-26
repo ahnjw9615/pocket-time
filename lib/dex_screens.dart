@@ -51,7 +51,10 @@ extension _DexScreens on _ConsoleState {
             children: [
               Row(
                 children: [
-                  label(shiny ? '이로치 도감' : '전국도감', size: 14),
+                  Flexible(
+                    flex: 2,
+                    child: label(shiny ? tr('이로치 도감') : tr('전국도감'), size: 14),
+                  ),
                   gap(8),
                   Expanded(
                     child: label(
@@ -64,7 +67,7 @@ extension _DexScreens on _ConsoleState {
                     gap(4),
                     click(
                       badge(
-                        mode ? '☆ 이로치' : '일반',
+                        mode ? tr('☆ 이로치') : tr('일반'),
                         size: 11,
                         textColor: mode == shiny ? Colors.white : muted,
                         color: mode == shiny ? blue : raised,
@@ -84,18 +87,22 @@ extension _DexScreens on _ConsoleState {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  label('발견 ${book.discovered}', size: 11, color: muted),
-                  label('등록 ${book.collected}', size: 11, color: mint),
+                  label(
+                    tr('발견 {0}', [book.discovered]),
+                    size: 11,
+                    color: muted,
+                  ),
+                  label(tr('등록 {0}', [book.collected]), size: 11, color: mint),
                   if (!shiny)
                     Tooltip(
-                      message: '이로치 등록 ${book.shinyCount}종',
+                      message: tr('이로치 등록 {0}종', [book.shinyCount]),
                       child: label(
                         '★ ${book.shinyCount}',
                         size: 11,
                         color: gold,
                       ),
                     ),
-                  label('보유 ${book.held}마리', size: 11, color: muted),
+                  label(tr('보유 {0}마리', [book.held]), size: 11, color: muted),
                   label(
                     '${(100 * book.progress).toStringAsFixed(1)}%',
                     size: 11,
@@ -109,7 +116,7 @@ extension _DexScreens on _ConsoleState {
         ),
         gap(6),
         _choices(
-          const ['전국', '1세대', '2세대', '3세대', '4세대'],
+          [tr('전국'), tr('1세대'), tr('2세대'), tr('3세대'), tr('4세대')],
           generation,
           (i) => refresh(() => generation = i),
         ),
@@ -117,12 +124,12 @@ extension _DexScreens on _ConsoleState {
         Row(
           children: [
             Expanded(
-              child: _searchBox(search, '번호 · 이름 · 타입', (q) => query = q),
+              child: _searchBox(search, tr('번호 · 이름 · 타입'), (q) => query = q),
             ),
             gap(7),
             if (!g.playing)
               button(
-                '파트너 고르기',
+                tr('파트너 고르기'),
                 () {
                   search.clear();
                   query = '';
@@ -132,7 +139,7 @@ extension _DexScreens on _ConsoleState {
                 primary: true,
               )
             else
-              label('${ids.length}종', size: 12, color: mint),
+              label(tr('{0}종', [ids.length]), size: 12, color: mint),
           ],
         ),
         gap(6),
@@ -157,12 +164,12 @@ extension _DexScreens on _ConsoleState {
                         size: 36,
                       ),
                       gap(10),
-                      label('조건에 맞는 포켓몬이 없어.', size: 13),
+                      label(tr('조건에 맞는 포켓몬이 없어.'), size: 13),
                       gap(6),
                       label(
                         query.isEmpty
-                            ? '세대나 보유 조건을 바꿔 봐.'
-                            : '이름과 타입은 만난 뒤에 검색할 수 있어.',
+                            ? tr('세대나 보유 조건을 바꿔 봐.')
+                            : tr('이름과 타입은 만난 뒤에 검색할 수 있어.'),
                         size: 11,
                         color: muted,
                       ),
@@ -221,7 +228,7 @@ extension _DexScreens on _ConsoleState {
             label(speciesName(id), size: 11),
             gap(1),
             label(
-              registered ? '보유 $count' : '발견',
+              registered ? tr('보유 {0}', [count]) : tr('발견'),
               size: 10,
               color: registered && count > 0 ? mint : muted,
             ),
@@ -234,13 +241,13 @@ extension _DexScreens on _ConsoleState {
     );
     if (!g.playing) return content;
     if (!registered) {
-      return click(content, () => openHabitat(id), tip: '서식지 힌트');
+      return click(content, () => openHabitat(id), tip: tr('서식지 힌트'));
     }
     return click(content, () {
       pickId(id);
       pose = shiny ? Pose.shiny : Pose.front;
       go(3, 'preview');
-    }, tip: '등록 완료 · 보유 $count마리');
+    }, tip: tr('등록 완료 · 보유 {0}마리', [count]));
   }
 
   void openHabitat(int id) {
@@ -300,7 +307,7 @@ extension _DexScreens on _ConsoleState {
       if (r == null) {
         final from = known(route.from!);
         final previous = button(
-          '이전 단계',
+          tr('이전 단계'),
           () => refresh(() {
             habitatTrail.add(selected);
             pickId(route.from!);
@@ -309,8 +316,8 @@ extension _DexScreens on _ConsoleState {
         );
         if (route.kind == SourceKind.shedinja) {
           return info(
-            '$from 진화 시 추가 획득',
-            'Lv.20 이상 · 파티 빈자리 1칸 · 몬스터볼 1개',
+            tr('{0} 진화 시 추가 획득', [from]),
+            tr('Lv.20 이상 · 파티 빈자리 1칸 · 몬스터볼 1개'),
             icon: Icons.auto_awesome,
             action: previous,
           );
@@ -319,7 +326,7 @@ extension _DexScreens on _ConsoleState {
             .requirements(g, null, displayName: known)
             .map((r) => r.text);
         return info(
-          '$from 진화',
+          tr('{0} 진화', [from]),
           hints.join(' · '),
           icon: Icons.trending_up_rounded,
           action: previous,
@@ -328,13 +335,16 @@ extension _DexScreens on _ConsoleState {
       final need = route.badges;
       final open = g.badges[r] >= need;
       final region = regions[r];
-      final access = open ? '개방' : '배지 $need개 필요';
+      final access = open ? tr('개방') : tr('배지 {0}개 필요', [need]);
       if (route.kind == SourceKind.research) {
         return info(
-          '$region 연구소',
-          '배지 $need개부터 · 조우권 1장 · 후보 중 무작위',
+          tr('{0} 연구소', [region]),
+          tr('배지 {0}개부터 · 조우권 1장 · 후보 중 무작위', [need]),
           icon: Icons.science_outlined,
-          action: badge(open ? '개방' : '잠김', textColor: open ? mint : muted),
+          action: badge(
+            open ? tr('개방') : tr('잠김'),
+            textColor: open ? mint : muted,
+          ),
         );
       }
       if (route.kind == SourceKind.special) {
@@ -346,23 +356,24 @@ extension _DexScreens on _ConsoleState {
             .length;
         final eligible = open && (!mythical || legends >= 3);
         return info(
-          '$region · ${mythical ? "환상" : "전설"} 확정 조우',
+          tr('{0} · {1} 확정 조우', [region, mythical ? tr('환상') : tr('전설')]),
           done
-              ? '이 종의 확정 조우를 완료했어.'
+              ? tr('이 종의 확정 조우를 완료했어.')
               : [
-                  '배지 8개',
-                  if (mythical) '이 지방 전설 등록 $legends/3종',
-                  if (g.specialCost(id) > 0) '조우권 ${g.specialCost(id)}장',
+                  tr('배지 8개'),
+                  if (mythical) tr('이 지방 전설 등록 {0}/3종', [legends]),
+                  if (g.specialCost(id) > 0)
+                    tr('조우권 {0}장', [g.specialCost(id)]),
                 ].join(' · '),
           icon: Icons.auto_awesome,
           action: badge(
             done
-                ? '완료'
+                ? tr('완료')
                 : wait
-                ? '대기 중'
+                ? tr('대기 중')
                 : eligible
-                ? '개방'
-                : '잠김',
+                ? tr('개방')
+                : tr('잠김'),
             textColor: eligible ? gold : muted,
           ),
         );
@@ -370,19 +381,23 @@ extension _DexScreens on _ConsoleState {
       final here = g.region == r && g.area == need;
       return info(
         '$region · ${route.habitat!.name}',
-        '${route.kind == SourceKind.legendary ? "전설 무작위 출현" : "야생 출현"} · $access',
+        '${route.kind == SourceKind.legendary ? tr('전설 무작위 출현') : tr('야생 출현')} · $access',
         action: here
-            ? badge('탐험지', textColor: gold)
+            ? badge(tr('탐험지'), textColor: gold)
             : open && g.enemy == null
-            ? button('이동', () => act(() => g.selectArea(r, need)), height: 29)
-            : badge(open ? '배틀 중' : '잠김', textColor: muted),
+            ? button(
+                tr('이동'),
+                () => act(() => g.selectArea(r, need)),
+                height: 29,
+              )
+            : badge(open ? tr('배틀 중') : tr('잠김'), textColor: muted),
       );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('서식지와 획득 방법', button('돌아가기', back, height: 29)),
+        heading(tr('서식지와 획득 방법'), button(tr('돌아가기'), back, height: 29)),
         gap(6),
         tile(
           Row(
@@ -394,19 +409,22 @@ extension _DexScreens on _ConsoleState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     label(
-                      '#${number(id)}  ${seen.contains(id) ? speciesName(id) : "미발견"}',
+                      '#${number(id)}  ${seen.contains(id) ? speciesName(id) : tr('미발견')}',
                       size: 14,
                     ),
                     gap(4),
                     label(
-                      '${owned ? "등록 완료" : "미등록"}  ·  보유 $held마리',
+                      tr('{0}  ·  보유 {1}마리', [
+                        owned ? tr('등록 완료') : tr('미등록'),
+                        held,
+                      ]),
                       size: 11,
                       color: mint,
                     ),
                   ],
                 ),
               ),
-              badge('${regionOf(id) + 1}세대', textColor: gold),
+              badge(tr('{0}세대', [regionOf(id) + 1]), textColor: gold),
             ],
           ),
           pad: 9,

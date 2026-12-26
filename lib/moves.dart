@@ -5,8 +5,9 @@ enum MoveKind {
   special('특수'),
   status('변화');
 
-  const MoveKind(this.label);
-  final String label;
+  const MoveKind(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 final moveDex = Map<int, Move>.unmodifiable({
@@ -24,7 +25,7 @@ double typeEffectiveness(String type, int target) {
 class Move {
   const Move(
     this.id,
-    this.name,
+    this._name,
     this.type,
     this.kind,
     this.power,
@@ -50,7 +51,8 @@ class Move {
     this.thaws = false,
   });
   final int id, power, maxPp;
-  final String name, type;
+  final String _name, type;
+  String get name => term(_name);
   final MoveKind kind;
   final int accuracy,
       priority,
@@ -100,23 +102,23 @@ class Move {
   }[id];
   String get summary {
     if (weather != null) return weather!.label;
-    if (fieldEffect != null) return '필드';
-    if (protective) return '방어';
-    if (healing > 0 || id == 156) return '회복';
-    if (requiresItem) return '도구 필요';
+    if (fieldEffect != null) return tr('필드');
+    if (protective) return tr('방어');
+    if (healing > 0 || id == 156) return tr('회복');
+    if (requiresItem) return tr('도구 필요');
     if (ailment > 0 && ailment <= 5) {
-      return id == 92 ? '맹독' : Status.values[ailment].label;
+      return id == 92 ? tr('맹독') : Status.values[ailment].label;
     }
     if (changes.isNotEmpty) {
       return '${changes.keys.first.label}${changes.values.first > 0 ? "↑" : "↓"}';
     }
     return switch (id) {
-      150 => '효과 없음',
-      73 => '흡수',
-      116 => '급소↑',
-      215 || 287 || 312 => '치료',
-      114 => '초기화',
-      _ => ailment == 6 ? '혼란' : '변화',
+      150 => tr('효과 없음'),
+      73 => tr('흡수'),
+      116 => tr('급소↑'),
+      215 || 287 || 312 => tr('치료'),
+      114 => tr('초기화'),
+      _ => ailment == 6 ? tr('혼란') : tr('변화'),
     };
   }
 
@@ -218,32 +220,32 @@ class Move {
             .map((e) => '${e.key.label} ${e.value > 0 ? "+" : ""}${e.value}')
             .join(' · ');
       }
-      if (weather != null) return '${weather!.label} 5턴';
+      if (weather != null) return tr('{0} 5턴', [weather!.label]);
       if (fieldEffect != null) return fieldEffect!.label;
-      if (healing > 0) return '최대 HP의 $healing% 회복';
+      if (healing > 0) return tr('최대 HP의 {0}% 회복', [healing]);
       return switch (id) {
-        73 => '매 턴 상대 HP 흡수',
-        156 => '잠들고 HP 전부 회복',
-        182 || 197 => '이번 턴 공격 차단',
-        203 => '이번 턴 HP 1로 버팀',
-        281 => '다음 턴이 끝나면 잠듦',
+        73 => tr('매 턴 상대 HP 흡수'),
+        156 => tr('잠들고 HP 전부 회복'),
+        182 || 197 => tr('이번 턴 공격 차단'),
+        203 => tr('이번 턴 HP 1로 버팀'),
+        281 => tr('다음 턴이 끝나면 잠듦'),
         _ => summary,
       };
     }
-    if (knockout) return '일격기';
-    if (retaliation) return '받은 피해에 비례';
-    if (requiresItem) return '도구 필요';
+    if (knockout) return tr('일격기');
+    if (retaliation) return tr('받은 피해에 비례');
+    if (requiresItem) return tr('도구 필요');
     return switch (id) {
-      49 => '고정 피해 20',
-      82 => '고정 피해 40',
-      69 || 101 => '고정 피해 ${user.level}',
-      149 => '레벨에 비례한 무작위 피해',
-      162 => '상대 HP의 절반 피해',
-      283 => '상대 HP를 내 HP까지 낮춤',
-      206 => '위력 $power · HP 1 남김',
-      217 || 222 || 255 || 376 || 386 => '조건에 따라 위력 변화',
-      67 || 360 || 378 || 447 || 462 when target == null => '상대에 따라 위력 변화',
-      _ => '위력 ${powerFor(user, target)}',
+      49 => tr('고정 피해 20'),
+      82 => tr('고정 피해 40'),
+      69 || 101 => tr('고정 피해 {0}', [user.level]),
+      149 => tr('레벨에 비례한 무작위 피해'),
+      162 => tr('상대 HP의 절반 피해'),
+      283 => tr('상대 HP를 내 HP까지 낮춤'),
+      206 => tr('위력 {0} · HP 1 남김', [power]),
+      217 || 222 || 255 || 376 || 386 => tr('조건에 따라 위력 변화'),
+      67 || 360 || 378 || 447 || 462 when target == null => tr('상대에 따라 위력 변화'),
+      _ => tr('위력 {0}', [powerFor(user, target)]),
     };
   }
 }

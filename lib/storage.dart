@@ -10,6 +10,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'ai_usage.dart';
 import 'catalog.dart';
 import 'game.dart';
+import 'i18n.dart';
 import 'stat_data.dart' show natures;
 
 part 'backup.dart';
@@ -20,8 +21,9 @@ enum Pose {
   shiny('이로치', '_shiny'),
   shinyIcon('이로치 아이콘', '_shiny_icon');
 
-  const Pose(this.label, this.suffix);
-  final String label, suffix;
+  const Pose(this._label, this.suffix);
+  final String _label, suffix;
+  String get label => tr(_label);
   String filename(int id) => '${number(id)}$suffix.png';
   bool get isShiny => this == shiny || this == shinyIcon;
   static Pose select({bool shiny = false, bool icon = false}) =>
@@ -55,7 +57,8 @@ SpriteKey? parseFilename(String name) {
 class ImportResult {
   int added = 0, ignored = 0;
   final List<String> invalid = [];
-  String get summary => '저장 $added장 · 제외 $ignored장 · 오류 ${invalid.length}장';
+  String get summary =>
+      tr('저장 {0}장 · 제외 {1}장 · 오류 {2}장', [added, ignored, invalid.length]);
 }
 
 class Library {
@@ -81,6 +84,22 @@ class Library {
       if (savedPose != null) keys.add((row['species'] as int, savedPose));
     }
   }
+  String? get languageCode =>
+      db
+              .select("SELECT value FROM preferences WHERE key='language'")
+              .firstOrNull?['value']
+          as String?;
+
+  set languageCode(String? code) {
+    if (code == null) {
+      db.execute("DELETE FROM preferences WHERE key='language'");
+    } else {
+      db.execute("INSERT OR REPLACE INTO preferences VALUES('language',?)", [
+        code,
+      ]);
+    }
+  }
+
   String? get shellName =>
       db
               .select("SELECT value FROM preferences WHERE key='shell'")

@@ -12,7 +12,7 @@ extension _Dashboard on _ConsoleState {
         for (final day in days)
           Expanded(
             child: Tooltip(
-              message: '${g.focusDays[day] ?? 0}분',
+              message: tr('{0}분', [g.focusDays[day] ?? 0]),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -26,7 +26,7 @@ extension _Dashboard on _ConsoleState {
                   ),
                   gap(4),
                   label(
-                    '월화수목금토일'[(day + 3) % 7],
+                    tr('월화수목금토일')[(day + 3) % 7],
                     size: 10,
                     color: day == g.today ? gold : Colors.white,
                   ),
@@ -57,7 +57,7 @@ extension _Dashboard on _ConsoleState {
                       ),
                     ),
                     gap(5),
-                    label('포인트', size: 12),
+                    label(tr('포인트'), size: 12),
                     gap(5),
                   ],
                 ),
@@ -77,7 +77,7 @@ extension _Dashboard on _ConsoleState {
                   ],
                 ),
                 () => go(2),
-                tip: '파트너 보기',
+                tip: tr('파트너 보기'),
               ),
             ],
           ),
@@ -89,22 +89,22 @@ extension _Dashboard on _ConsoleState {
                   Icons.timer_rounded,
                   const Color(0xffffb7a6),
                   g.sessions,
-                  '탐험 횟수',
-                  '회',
+                  tr('탐험 횟수'),
+                  tr('회'),
                 ),
                 (
                   Icons.schedule_rounded,
                   Colors.white,
                   g.totalMinutes,
-                  '누적 시간',
-                  '분',
+                  tr('누적 시간'),
+                  tr('분'),
                 ),
                 (
                   Icons.local_fire_department_rounded,
                   gold,
                   g.streak,
-                  '연속 탐험',
-                  '일',
+                  tr('연속 탐험'),
+                  tr('일'),
                 ),
               ])
                 Expanded(
@@ -145,7 +145,7 @@ extension _Dashboard on _ConsoleState {
                       editable: true,
                     ),
                     () => sub('goal'),
-                    tip: '하루 집중 목표 변경',
+                    tip: tr('하루 집중 목표 변경'),
                   ),
                 ),
                 gap(11),
@@ -168,10 +168,10 @@ extension _Dashboard on _ConsoleState {
 
   Widget explorationPanel() {
     final (status, hue) = switch (g.exploration) {
-      ExplorationState.ready => ('휴식 중', muted),
-      ExplorationState.running => ('탐험 중', const Color(0xff87efb3)),
-      ExplorationState.paused => ('일시 정지 중', mint),
-      ExplorationState.completed => ('탐험 완료', gold),
+      ExplorationState.ready => (tr('휴식 중'), muted),
+      ExplorationState.running => (tr('탐험 중'), const Color(0xff87efb3)),
+      ExplorationState.paused => (tr('일시 정지 중'), mint),
+      ExplorationState.completed => (tr('탐험 완료'), gold),
     };
     Widget step(int diff) => Expanded(
       child: click(
@@ -198,8 +198,7 @@ extension _Dashboard on _ConsoleState {
             children: [
               const Icon(Icons.explore_outlined, size: 17, color: Colors.white),
               gap(5),
-              label('탐험 타이머'),
-              const Spacer(),
+              Expanded(child: label(tr('탐험 타이머'))),
               badge(status, textColor: hue),
             ],
           ),
@@ -241,13 +240,13 @@ extension _Dashboard on _ConsoleState {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          label('${g.focusMinutes}분', size: 14),
+                          label(tr('{0}분', [g.focusMinutes]), size: 14),
                           gap(4),
                           Flexible(
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: label(
-                                '완료 보너스 +${g.completionBonus}pt',
+                                tr('완료 보너스 +{0}pt', [g.completionBonus]),
                                 color: gold,
                                 size: 11,
                               ),
@@ -282,7 +281,7 @@ extension _Dashboard on _ConsoleState {
                             g.canSetDuration
                                 ? null
                                 : () => act(g.resetExploration),
-                            tip: '탐험 타이머 초기화',
+                            tip: tr('탐험 타이머 초기화'),
                           ),
                           gap(4),
                           Expanded(
@@ -334,25 +333,22 @@ extension _Dashboard on _ConsoleState {
         gap(8),
         Expanded(child: explorationPanel()),
         gap(7),
-        Row(
-          children: [
-            label(
-              g.exploring || g.pointTime > 0
-                  ? '다음 10pt  ${clockText(300 - g.pointTime)}'
-                  : '탐험 5분마다 +10pt',
-              color: mint,
-              size: 11,
-            ),
-            const Spacer(),
-            label(
-              g.tickets == 20
-                  ? '조우권 가득 참'
-                  : '다음 조우권  ${clockText(1200 - g.ticketTime)}',
-              size: 11,
-              color: muted,
-            ),
-          ],
-        ),
+        infoRow([
+          label(
+            g.exploring || g.pointTime > 0
+                ? tr('다음 10pt  {0}', [clockText(300 - g.pointTime)])
+                : tr('탐험 5분마다 +10pt'),
+            color: mint,
+            size: 11,
+          ),
+          label(
+            g.tickets == 20
+                ? tr('조우권 가득 참')
+                : tr('다음 조우권  {0}', [clockText(1200 - g.ticketTime)]),
+            size: 11,
+            color: muted,
+          ),
+        ]),
         gap(6),
         Row(
           children: [
@@ -367,10 +363,10 @@ extension _Dashboard on _ConsoleState {
             Expanded(
               child: button(
                 g.enemy != null
-                    ? '배틀 이어가기'
+                    ? tr('배틀 이어가기')
                     : g.free
-                    ? '첫 조우 무료'
-                    : '야생 조우',
+                    ? tr('첫 조우 무료')
+                    : tr('야생 조우'),
                 () => go(4),
                 primary: true,
                 accent: green,

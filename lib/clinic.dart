@@ -61,40 +61,40 @@ class _ClinicState extends State<_Clinic> {
     final active = t < 1;
     final hurt = party.where((m) => m.hurt).length;
     final (first, second, action) = switch (game) {
-      _ when active => ('포켓몬을 맡아 드릴게요.', '잠시만 기다려 주세요!', '회복 중…'),
+      _ when active => (tr('포켓몬을 맡아 드릴게요.'), tr('잠시만 기다려 주세요!'), tr('회복 중…')),
       _ when game.enemy != null => (
-        '아직 배틀이 진행 중이에요.',
-        '배틀이 끝나면 다시 찾아와 주세요.',
-        '배틀 중에는 치료할 수 없어',
+        tr('아직 배틀이 진행 중이에요.'),
+        tr('배틀이 끝나면 다시 찾아와 주세요.'),
+        tr('배틀 중에는 치료할 수 없어'),
       ),
       _ when _before != null => (
-        '기다려 주셔서 감사합니다!',
+        tr('기다려 주셔서 감사합니다!'),
         party.length == 1
-            ? '${party.first.name}의 기운이 돌아왔어요!'
-            : '포켓몬 ${party.length}마리 모두 건강해졌어요.',
-        '회복 완료!',
+            ? tr('{0}의 기운이 돌아왔어요!', [party.first.name])
+            : tr('포켓몬 {0}마리 모두 건강해졌어요.', [party.length]),
+        tr('회복 완료!'),
       ),
       _ when hurt == 0 => (
-        '어서 오세요! 포켓몬센터입니다.',
+        tr('어서 오세요! 포켓몬센터입니다.'),
         party.length == 1
-            ? '${party.first.name}의 몸 상태가 아주 좋네요!'
-            : '포켓몬 ${party.length}마리 모두 건강하네요!',
-        '모두 건강해!',
+            ? tr('{0}의 몸 상태가 아주 좋네요!', [party.first.name])
+            : tr('포켓몬 {0}마리 모두 건강하네요!', [party.length]),
+        tr('모두 건강해!'),
       ),
       _ when game.fee == 0 => (
-        '포켓몬이 모두 쓰러졌네요!',
-        '지금 바로 무료로 치료해 드릴게요.',
-        '무료 긴급 치료',
+        tr('포켓몬이 모두 쓰러졌네요!'),
+        tr('지금 바로 무료로 치료해 드릴게요.'),
+        tr('무료 긴급 치료'),
       ),
       _ when !game.canHeal => (
-        '치료비는 파티 전체에 ${game.fee}pt예요.',
-        '탐험으로 포인트를 모아 오세요.',
-        '포인트 부족  ·  ${game.fee} pt',
+        tr('치료비는 파티 전체에 {0}pt예요.', [game.fee]),
+        tr('탐험으로 포인트를 모아 오세요.'),
+        tr('포인트 부족  ·  {0} pt', [game.fee]),
       ),
       _ => (
-        '어서 오세요! 포켓몬센터입니다.',
-        '지친 포켓몬 $hurt마리를 회복시켜 드릴까요?',
-        '회복하기  ·  ${game.fee} pt',
+        tr('어서 오세요! 포켓몬센터입니다.'),
+        tr('지친 포켓몬 {0}마리를 회복시켜 드릴까요?', [hurt]),
+        tr('회복하기  ·  {0} pt', [game.fee]),
       ),
     };
 
@@ -165,7 +165,7 @@ class _ClinicState extends State<_Clinic> {
             Expanded(
               flex: 2,
               child: button(
-                'PC 보관함',
+                tr('PC 보관함'),
                 widget.openBox,
                 icon: Icons.computer_rounded,
                 height: 39,
@@ -191,10 +191,12 @@ class _ClinicState extends State<_Clinic> {
                             size: 16,
                           ),
                           gap(6),
-                          label(
-                            action,
-                            color: const Color(0xff8eebbb),
-                            size: 13,
+                          Flexible(
+                            child: label(
+                              action,
+                              color: const Color(0xff8eebbb),
+                              size: 13,
+                            ),
                           ),
                         ],
                       ),
@@ -266,7 +268,7 @@ class _ClinicMap extends StatelessWidget {
                 child: Image.asset(
                   'assets/center.png',
                   filterQuality: FilterQuality.none,
-                  semanticLabel: '포켓몬센터',
+                  semanticLabel: tr('포켓몬센터'),
                 ),
               ),
               const Positioned(
@@ -329,7 +331,7 @@ class _ClinicMap extends StatelessWidget {
                 child: click(
                   const SizedBox(width: 23, height: 34),
                   openBox,
-                  tip: 'PC 보관함 열기',
+                  tip: tr('PC 보관함 열기'),
                 ),
               ),
             ],

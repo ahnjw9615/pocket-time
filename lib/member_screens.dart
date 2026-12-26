@@ -9,27 +9,35 @@ extension _MemberScreens on _ConsoleState {
 
   String _position(Member m) {
     final index = g.party.indexOf(m);
-    if (index == 0) return '파트너';
-    return index > 0 ? '파티 ${index + 1}' : '보관함 ${g.box.indexOf(m) + 1}';
+    if (index == 0) return tr('파트너');
+    return index > 0
+        ? tr('파티 {0}', [index + 1])
+        : tr('보관함 {0}', [g.box.indexOf(m) + 1]);
   }
 
   Widget boxView() {
     final slot = g.party[partySlot];
     final speciesQuery = boxQuery.replaceFirst(RegExp(r'^#(?=\d)'), '');
-    final serialQuery = boxQuery.replaceAll(' ', '');
+    final serialQuery = boxQuery.replaceAll(' ', '').toLowerCase();
+    final nameQuery = searchKey(boxQuery);
     final matches = g.box
         .where(
           (m) =>
               number(m.id).contains(speciesQuery) ||
-              '개체${number(m.serial)}'.contains(serialQuery) ||
-              m.name.contains(boxQuery) ||
-              catalog[m.id].types.contains(boxQuery),
+              tr('개체{0}', [
+                number(m.serial),
+              ]).toLowerCase().contains(serialQuery) ||
+              matchesSpecies(m.id, nameQuery) ||
+              (m.shiny && m.name.contains(boxQuery)),
         )
         .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('보관함  ${g.box.length}마리', button('돌아가기', back, height: 29)),
+        heading(
+          tr('보관함  {0}마리', [g.box.length]),
+          button(tr('돌아가기'), back, height: 29),
+        ),
         gap(5),
         tile(
           Column(
@@ -37,8 +45,8 @@ extension _MemberScreens on _ConsoleState {
             children: [
               label(
                 g.enemy == null
-                    ? '교체할 파티원  ·  ${slot.name}'
-                    : '배틀 중에는 상세 정보와 비교만 볼 수 있어.',
+                    ? tr('교체할 파티원  ·  {0}', [slot.name])
+                    : tr('배틀 중에는 상세 정보와 비교만 볼 수 있어.'),
                 size: 11,
                 color: mint,
               ),
@@ -56,7 +64,7 @@ extension _MemberScreens on _ConsoleState {
                           stroke: i == partySlot ? mint : Colors.transparent,
                         ),
                         () => refresh(() => partySlot = i),
-                        tip: '${m.name} · 개체 ${number(m.serial)}',
+                        tip: tr('{0} · 개체 {1}', [m.name, number(m.serial)]),
                       ),
                     ),
                 ],
@@ -67,14 +75,20 @@ extension _MemberScreens on _ConsoleState {
         ),
         gap(7),
         if (g.box.isNotEmpty) ...[
-          _searchBox(boxSearch, '도감 번호 · 이름 · 타입 · 개체 번호', (q) => boxQuery = q),
+          _searchBox(
+            boxSearch,
+            tr('도감 번호 · 이름 · 타입 · 개체 번호'),
+            (q) => boxQuery = q,
+          ),
           gap(7),
         ],
         Expanded(
           child: matches.isEmpty
               ? Center(
                   child: label(
-                    g.box.isEmpty ? '파티에서 맡기거나 일곱 번째 친구를 잡아 봐.' : '검색 결과가 없어.',
+                    g.box.isEmpty
+                        ? tr('파티에서 맡기거나 일곱 번째 친구를 잡아 봐.')
+                        : tr('검색 결과가 없어.'),
                     color: muted,
                     size: 12,
                   ),
@@ -111,7 +125,7 @@ extension _MemberScreens on _ConsoleState {
                             ),
                             gap(3),
                             label(
-                              '개체 ${number(m.serial)}',
+                              tr('개체 {0}', [number(m.serial)]),
                               size: 10,
                               color: mint,
                             ),
@@ -123,7 +137,7 @@ extension _MemberScreens on _ConsoleState {
                         boxed = m;
                         sub('stored');
                       },
-                      tip: '상세 정보 · 개체 ${number(m.serial)}',
+                      tip: tr('상세 정보 · 개체 {0}', [number(m.serial)]),
                     );
                   },
                 ),
@@ -149,10 +163,10 @@ extension _MemberScreens on _ConsoleState {
           flex: 4,
           child: Tooltip(
             message: peers.isEmpty
-                ? '같은 종을 두 마리 이상 보유하면 비교할 수 있어.'
-                : '같은 종 ${peers.length}마리와 비교',
+                ? tr('같은 종을 두 마리 이상 보유하면 비교할 수 있어.')
+                : tr('같은 종 {0}마리와 비교', [peers.length]),
             child: button(
-              '개체 비교',
+              tr('개체 비교'),
               peers.isEmpty ? null : () => open('compare'),
               height: 30,
             ),
@@ -163,7 +177,7 @@ extension _MemberScreens on _ConsoleState {
           flex: 5,
           child: stored
               ? button(
-                  '교체 · ${swap.name}',
+                  tr('교체 · {0}', [swap.name]),
                   g.enemy == null
                       ? () => act(() {
                           g.swap(partySlot, g.box.indexOf(m));
@@ -173,7 +187,7 @@ extension _MemberScreens on _ConsoleState {
                   height: 30,
                 )
               : button(
-                  '보관하기',
+                  tr('보관하기'),
                   remove
                       ? () => act(() {
                           if (g.deposit(m)) {
@@ -191,9 +205,9 @@ extension _MemberScreens on _ConsoleState {
         Expanded(
           flex: 3,
           child: Tooltip(
-            message: partner ? '파트너를 바꾼 뒤에 방생할 수 있어.' : '방생 전 확인',
+            message: partner ? tr('파트너를 바꾼 뒤에 방생할 수 있어.') : tr('방생 전 확인'),
             child: button(
-              '방생',
+              tr('방생'),
               remove ? () => open('release') : null,
               height: 30,
             ),
@@ -223,10 +237,13 @@ extension _MemberScreens on _ConsoleState {
                     size: 11,
                   ),
                   gap(2),
-                  label('개체 ${number(m.serial)}  Lv.${m.level}', size: 10),
+                  label(
+                    tr('개체 {0}  Lv.{1}', [number(m.serial), m.level]),
+                    size: 10,
+                  ),
                   gap(2),
                   label(
-                    '${m.natureName} · ${m.ability.label}',
+                    '${m.natureName} · ${m.ability.displayName}',
                     size: 10,
                     color: muted,
                   ),
@@ -269,8 +286,8 @@ extension _MemberScreens on _ConsoleState {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         heading(
-          '${speciesName(managed.id)}  ·  개체 비교',
-          button('돌아가기', back, height: 29),
+          tr('{0}  ·  개체 비교', [speciesName(managed.id)]),
+          button(tr('돌아가기'), back, height: 29),
         ),
         Row(children: [identity(managed, mint), gap(7), identity(other, gold)]),
         tile(
@@ -279,15 +296,15 @@ extension _MemberScreens on _ConsoleState {
               Row(
                 children: [
                   for (final name in [
-                    '개체값',
-                    '노력치',
-                    '실제',
-                    '능력치',
-                    '실제',
-                    '노력치',
-                    '개체값',
+                    tr('개체값'),
+                    tr('노력치'),
+                    tr('실제'),
+                    tr('능력치'),
+                    tr('실제'),
+                    tr('노력치'),
+                    tr('개체값'),
                   ])
-                    if (name == '능력치')
+                    if (name == tr('능력치'))
                       SizedBox(
                         width: 64,
                         child: Center(child: label(name, size: 11)),
@@ -325,7 +342,7 @@ extension _MemberScreens on _ConsoleState {
         ),
         Center(
           child: label(
-            '초록색은 더 높은 값이야. 실제 능력치는 현재 레벨 기준이야.',
+            tr('초록색은 더 높은 값이야. 실제 능력치는 현재 레벨 기준이야.'),
             size: 11,
             color: muted,
           ),
@@ -334,7 +351,7 @@ extension _MemberScreens on _ConsoleState {
           children: [
             Expanded(
               child: button(
-                '◀ 이전',
+                tr('◀ 이전'),
                 comparison > 0 ? () => refresh(() => comparison--) : null,
                 height: 32,
               ),
@@ -350,7 +367,7 @@ extension _MemberScreens on _ConsoleState {
             ),
             Expanded(
               child: button(
-                '다음 ▶',
+                tr('다음 ▶'),
                 comparison + 1 < others.length
                     ? () => refresh(() => comparison++)
                     : null,
@@ -390,7 +407,7 @@ extension _MemberScreens on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading('방생 확인', badge(_position(m), textColor: mint)),
+        heading(tr('방생 확인'), badge(_position(m), textColor: mint)),
         gap(8),
         tile(
           Row(
@@ -408,13 +425,13 @@ extension _MemberScreens on _ConsoleState {
                     ),
                     gap(5),
                     label(
-                      '개체 ${number(m.serial)}   ·   Lv.${m.level}',
+                      tr('개체 {0}   ·   Lv.{1}', [number(m.serial), m.level]),
                       size: 12,
                       color: mint,
                     ),
                     gap(4),
                     label(
-                      '${m.natureName}  ·  ${m.ability.label}',
+                      '${m.natureName}  ·  ${m.ability.displayName}',
                       size: 12,
                       color: muted,
                     ),
@@ -426,21 +443,21 @@ extension _MemberScreens on _ConsoleState {
           stroke: line,
         ),
         gap(12),
-        label('방생하면 이 개체를 되찾을 수 없어.', color: red, size: 14),
+        label(tr('방생하면 이 개체를 되찾을 수 없어.'), color: red, size: 14),
         gap(8),
         Expanded(
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
               for (final text in [
-                '방생 후 보유 $left마리 · 도감 등록 유지',
-                if (lastShiny) '이 종의 마지막 이로치야. 이로치 등록 기록은 남아.',
+                tr('방생 후 보유 {0}마리 · 도감 등록 유지', [left]),
+                if (lastShiny) tr('이 종의 마지막 이로치야. 이로치 등록 기록은 남아.'),
                 if (g.completed.contains(m.id))
                   rankOf(m.id) == 2
-                      ? '환상 확정 조우는 다시 열리지 않아.'
-                      : '전설 확정 조우는 다시 열리지 않아.',
-                if (m.held != null) '${m.held!.label} 1개는 가방으로 돌아가.',
-                if (saveError) '저장에 실패했어. 방생을 취소하거나 다시 시도해 줘.',
+                      ? tr('환상 확정 조우는 다시 열리지 않아.')
+                      : tr('전설 확정 조우는 다시 열리지 않아.'),
+                if (m.held != null) tr('{0} 1개는 가방으로 돌아가.', [m.held!.label]),
+                if (saveError) tr('저장에 실패했어. 방생을 취소하거나 다시 시도해 줘.'),
               ]) ...[
                 Text(
                   text,
@@ -458,11 +475,11 @@ extension _MemberScreens on _ConsoleState {
         gap(6),
         Row(
           children: [
-            Expanded(child: button('취소', back, primary: true)),
+            Expanded(child: button(tr('취소'), back, primary: true)),
             gap(8),
             Expanded(
               child: dangerButton(
-                '방생 확정',
+                tr('방생 확정'),
                 g.canRemove(m) ? _confirmRelease : null,
               ),
             ),

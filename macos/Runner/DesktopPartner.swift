@@ -62,6 +62,7 @@ final class DesktopPartner: NSObject {
   private var visible = true
   private var reduced = false
   private var walking = false
+  private var menuLabels: [String: String] = [:]
   private var hovering = false
   private(set) var pinned = false
   private(set) var ready = false
@@ -133,18 +134,19 @@ final class DesktopPartner: NSObject {
 
   func makeMenu() -> NSMenu {
     let menu = NSMenu()
-    func add(_ title: String, _ action: String) {
+    func add(_ action: String) {
+      guard let title = menuLabels[action] else { return }
       let item = menu.addItem(withTitle: title, action: #selector(selectAction(_:)), keyEquivalent: "")
       item.target = self
       item.representedObject = action
     }
-    menu.addItem(withTitle: "게임 열기", action: #selector(openGame), keyEquivalent: "").target = self
+    menu.addItem(withTitle: menuLabels["open"] ?? "Pocket Time", action: #selector(openGame), keyEquivalent: "").target = self
     menu.addItem(.separator())
-    add(pinned ? "고정 해제" : "위치 고정", "pin")
-    add(visible ? "파트너 숨기기" : "파트너 표시", "visibility")
-    add("위치 초기화", "reset")
+    add("pin")
+    add("visibility")
+    add("reset")
     menu.addItem(.separator())
-    add("앱 종료", "quit")
+    add("quit")
     return menu
   }
 
@@ -164,6 +166,7 @@ final class DesktopPartner: NSObject {
     visible = options["visible"] as? Bool ?? true
     reduced = options["reduced"] as? Bool ?? false
     walking = options["walking"] as? Bool ?? false
+    if let labels = options["menu"] as? [String: String] { menuLabels = labels }
     status.menu = makeMenu()
     layoutPartner()
   }
