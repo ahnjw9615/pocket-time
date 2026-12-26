@@ -38,7 +38,7 @@
 
 **v0.3.0부터 한국어·영어·일본어를 지원해요.** 처음에는 컴퓨터의 언어 설정을 따르고, 지원하는 언어가 없으면 영어로 열려요. [첫 파트너 선택 화면](design/screens/starter.png)이나 [설정](design/screens/settings.png)에서 지구본 버튼으로 바꾸면 이 기기에 선택한 언어가 저장돼요.
 
-[게임기 화면](design/screens/home.png)의 탭은 홈·상점·파티·도감·배틀·센터 여섯 개예요. 설정은 오른쪽 위 **톱니바퀴**나 본체의 **SELECT** 버튼으로 열어요. 일부 예전 화면에는 설정 탭이 남아 있어요.
+[게임기 화면](design/screens/home.png)의 탭은 홈·상점·파티·도감·배틀·센터 여섯 개예요. 설정은 오른쪽 위 **톱니바퀴**나 본체의 **SELECT** 버튼으로 열어요.
 
 ## 시작하기
 
@@ -100,7 +100,7 @@ Windows 설치 파일에는 코드 서명이 없어요.
   </tr>
   <tr>
     <td align="center">
-      <img src="design/screens/ball_throw.png" width="210" alt="엘리게이와 야생 배틀 중인 레벨 13 부우부에게 트레이너가 볼을 던지는 모습">
+      <img src="design/screens/ball_throw.png" width="210" alt="엘리게이와 배틀 중인 레벨 13 부우부에게 던진 하이퍼볼이 흔들리는 모습">
     </td>
     <td valign="middle">
       <h3>쉬는 시간엔 한 턴씩</h3>

@@ -32,7 +32,7 @@
   <a href="ROADMAP.md">ロードマップ</a>
 </p>
 
-![25分間の探検の様子。ゲーム機が隠れ、デスクトップのアリゲイツが残り時間を知らせます。探検が終わると、レベルや報酬を確認できます。](design/screens/pocket-time.gif)
+![25分間の探検の様子。ゲーム機が隠れ、デスクトップのアリゲイツが残り時間を知らせます。探検が終わると、レベルや報酬を確認できます。](design/screens/pocket-time.ja.gif)
 
 ポケットタイムは、**集中した時間に応じてポケモンが育つデスクトップタイマー**です。作業中はゲーム機をしまっておき、休憩時間にたまった「出会いチケット」を使って野生のポケモンに会いに行きましょう。席を離れても、捕まえるチャンスを逃す心配はありません。
 
@@ -40,7 +40,7 @@
 
 [ゲーム画面](design/screens/home.ja.png)のタブはホーム・ショップ・手持ち・図鑑・バトル・センターの6つです。設定を開くには、右上の **歯車** か本体の **SELECT** ボタンを押します。
 
-旧バージョンの画像には設定タブが表示されています。デモやリンク先の資料は韓国語です。
+「遊び方」「開発ガイド」「ロードマップ」は韓国語でご覧いただけます。
 
 ## インストール方法
 
@@ -80,7 +80,7 @@ Windows版のインストーラーにはコード署名がありません。
 <table>
   <tr>
     <td width="42%" align="center">
-      <img src="design/screens/exploring.png" width="252" alt="残り時間と、探検を続けるボタン、一時停止してゲーム機を開くボタンが並ぶ探検ウィンドウ">
+      <img src="design/screens/exploring.ja.png" width="252" alt="残り時間と、探検を続けるボタン、一時停止してゲーム機を開くボタンが並ぶ探検ウィンドウ">
     </td>
     <td width="58%" valign="middle">
       <h3>作業中はそっと見守る相棒</h3>
@@ -94,26 +94,26 @@ Windows版のインストーラーにはコード署名がありません。
       <h3>同じ25分でも、成長はそれぞれ</h3>
       <p>手持ちを入れ替えずに25分間の探検を終えると、基本経験値は相棒が<strong>4,050</strong>、ほかのポケモンは1匹につき<strong>2,700</strong>です。誰がレベルアップしたか、次の進化まであとどのくらいか、1匹ずつ見てみましょう。</p>
       <p>CodexやClaude Codeを使っていますか？ <a href="#aiボーナス">AIボーナス</a>をオンにすると、探検中の使用量に応じて経験値が最大<strong>50%</strong>増えます。</p>
-      <a href="design/screens/level_up.png">レベルアップ</a> · <a href="design/screens/move_lesson.png">技の入れ替え</a> · <a href="docs/PLAY.md#혼자서-진화하기">進化の条件</a>
+      <a href="design/screens/level_up.ja.png">レベルアップ</a> · <a href="design/screens/move_lesson.ja.png">技の入れ替え</a> · <a href="docs/PLAY.md#혼자서-진화하기">進化の条件</a>
     </td>
     <td align="center">
-      <img src="design/screens/party_growth.png" width="252" alt="アリゲイツとエイパムの経験値、なつき度、次の進化条件がわかる手持ちの成長記録">
+      <img src="design/screens/party_growth.ja.png" width="252" alt="アリゲイツとエイパムの経験値、なつき度、次の進化条件がわかる手持ちの成長記録">
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="design/screens/ball_throw.png" width="210" alt="アリゲイツとバトル中の野生のホーホー（レベル13）にトレーナーがボールを投げる場面">
+      <img src="design/screens/ball_throw.ja.png" width="210" alt="アリゲイツと野生のホーホー（レベル13）のバトルでハイパーボールが揺れる場面">
     </td>
     <td valign="middle">
       <h3>休憩時間に1ターンずつ</h3>
       <p>相手のHPを減らして、ボールごとの捕まえやすさを比べましょう。捕まえたポケモンは出会ったときのレベルのまま仲間になります。手持ちがすでに6匹なら、ボックスに送られます。</p>
       <p>ジムリーダーへの挑戦に出会いチケットは不要です。ジムバッジを手に入れると、その地方で探検できるエリアが増えます。</p>
-      <a href="design/screens/catch_report.png">初めての図鑑登録</a> · <a href="docs/GYMS.md">ジムリーダーごとの手持ち</a>
+      <a href="design/screens/catch_report.ja.png">初めての図鑑登録</a> · <a href="docs/GYMS.md">ジムリーダーごとの手持ち</a>
     </td>
   </tr>
 </table>
 
-**4つの地方にある36のエリアを探検し、図鑑に493種のポケモンを登録して、32個のジムバッジを集めましょう。** [スクリーンショット一覧](design/screens/README.md)では、図鑑やポケモンセンター、ショップ、ジムの画面も見られます。
+**4つの地方にある36のエリアを探検し、図鑑に493種のポケモンを登録して、32個のジムバッジを集めましょう。** [スクリーンショット一覧](design/screens/README.ja.md)では、図鑑やポケモンセンター、ショップ、ジムの画面も見られます。
 
 図鑑とボックスでは、表示言語に関係なく、3言語の名前やタイプで検索できます。一度出会ったアリゲイツなら、**アリゲイツ**、**ありげいつ**、**Croconaw**、**엘리게이** のどれでも見つかります。
 
@@ -128,11 +128,11 @@ Windows版のインストーラーにはコード署名がありません。
   </tr>
   <tr>
     <td align="center" valign="middle">
-      <img src="design/screens/ai_hover.png" width="150" alt="残り18分30秒、累計7,500トークン、予想ボーナス30%を表示するデスクトップの相棒">
+      <img src="design/screens/ai_hover.ja.png" width="150" alt="残り18分30秒、累計7,500トークン、予想ボーナス30%を表示するデスクトップの相棒">
       <p>残り時間、累計トークン数、ボーナスの見込みがひと目でわかります。</p>
     </td>
     <td align="center" valign="middle">
-      <img src="design/screens/ai_exploring.png" width="252" alt="Codexが5,000トークン、Claude Codeが2,500トークン、40%のボーナスまであと2,500トークンと表示された探検ウィンドウ">
+      <img src="design/screens/ai_exploring.ja.png" width="252" alt="Codexが5,000トークン、Claude Codeが2,500トークン、40%のボーナスまであと2,500トークンと表示された探検ウィンドウ">
       <p>探検を止めずに、ツール別の使用量と次のボーナスに必要な残りトークン数を確認できます。</p>
     </td>
   </tr>
@@ -140,7 +140,7 @@ Windows版のインストーラーにはコード署名がありません。
 
 上の例では、25分間の探検で **7,500トークン** を使うと **30%のボーナス** がもらえます。さらに2,500トークン使うと40%になり、合計30,000トークンに達すると `MAX +50%` と表示されます。各ボーナスに必要なトークン数は設定した探検時間に比例します。
 
-キャッシュ分と一時停止中の使用量は集計に含めません。ボーナス経験値は[探検終了時](design/screens/ai_result.png)に一度だけ加算されます。ポケットタイムは連携したツールのログをこの端末内でのみ読み取り、会話やコードを保存したり送信したりしません。[集計方法とボーナスの計算例](docs/PLAY.md#ai-경험치)
+キャッシュ分と一時停止中の使用量は集計に含めません。ボーナス経験値は[探検終了時](design/screens/ai_result.ja.png)に一度だけ加算されます。ポケットタイムは連携したツールのログをこの端末内でのみ読み取り、会話やコードを保存したり送信したりしません。[集計方法とボーナスの計算例](docs/PLAY.md#ai-경험치)
 
 ## ソースから実行する
 
@@ -174,7 +174,7 @@ fvm flutter pub get
 <details>
 <summary><strong>今日の集中時間はどこで確認できますか？</strong></summary>
 
-[ホーム](design/screens/home.ja.png)に今日の目標と直近7日間の記録が表示されます。完了した探検だけが、終了した日の記録に加算されます。**今日の目標**を押すと[1日の目標](design/screens/focus_goal.png)を変更できます。初期設定は25分を4回、合計100分です。
+[ホーム](design/screens/home.ja.png)に今日の目標と直近7日間の記録が表示されます。完了した探検だけが、終了した日の記録に加算されます。**今日の目標**を押すと[1日の目標](design/screens/focus_goal.ja.png)を変更できます。初期設定は25分を4回、合計100分です。
 
 </details>
 

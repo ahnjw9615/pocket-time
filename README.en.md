@@ -32,7 +32,7 @@
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-![A 25-minute expedition. The console hides, Croconaw shows the time left on the desktop, and the results screen shows levels and rewards.](design/screens/pocket-time.gif)
+![A 25-minute expedition. The console hides, Croconaw shows the time left on the desktop, and the results screen shows levels and rewards.](design/screens/pocket-time.en.gif)
 
 Pocket Time is a **desktop timer that helps you raise Pokémon while you focus**. Your party earns XP as you work. Save up encounter tickets and use them to meet wild Pokémon on your next break. You can step away without missing a chance to catch one.
 
@@ -40,7 +40,7 @@ Pocket Time is a **desktop timer that helps you raise Pokémon while you focus**
 
 The [console](design/screens/home.en.png) has six tabs for **Home**, **Shop**, **Party**, **Dex**, **Battle**, and **Center**. Open Settings with the **gear** in the upper right or the **SELECT** button.
 
-Some older screenshots show a separate Settings tab. The demo and linked project guides are in Korean.
+The player guide, developer guide, and roadmap are in Korean.
 
 ## Installation
 
@@ -80,7 +80,7 @@ The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0) l
 <table>
   <tr>
     <td width="42%" align="center">
-      <img src="design/screens/exploring.png" width="252" alt="Expedition panel showing the time left and buttons to continue or pause and open the console">
+      <img src="design/screens/exploring.en.png" width="252" alt="Expedition panel showing the time left and buttons to continue or pause and open the console">
     </td>
     <td width="58%" valign="middle">
       <h3>Check the timer without losing your place</h3>
@@ -94,26 +94,26 @@ The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0) l
       <h3>See how your whole party grew</h3>
       <p>Keep the same party for a 25-minute expedition and your partner earns <strong>4,050 base XP</strong>. The rest of your party earns <strong>2,700 XP each</strong>. Check who leveled up and how close each Pokémon is to evolving.</p>
       <p>Using Codex or Claude Code? Turn on <a href="#bonus-xp-for-ai-usage">AI bonus XP</a> to earn up to <strong>50% extra XP</strong> based on your usage during the expedition.</p>
-      <a href="design/screens/level_up.png">Leveling up</a> · <a href="design/screens/move_lesson.png">Replacing a move</a> · <a href="docs/PLAY.md#혼자서-진화하기">Evolution requirements</a>
+      <a href="design/screens/level_up.en.png">Leveling up</a> · <a href="design/screens/move_lesson.en.png">Replacing a move</a> · <a href="docs/PLAY.md#혼자서-진화하기">Evolution requirements</a>
     </td>
     <td align="center">
-      <img src="design/screens/party_growth.png" width="252" alt="Party report showing XP, friendship, and evolution requirements for Croconaw and Aipom">
+      <img src="design/screens/party_growth.en.png" width="252" alt="Party report showing XP, friendship, and evolution requirements for Croconaw and Aipom">
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="design/screens/ball_throw.png" width="210" alt="A Trainer throws a Poké Ball at a wild level 13 Hoothoot battling Croconaw">
+      <img src="design/screens/ball_throw.en.png" width="210" alt="An Ultra Ball shakes during a battle between Croconaw and a wild level 13 Hoothoot">
     </td>
     <td valign="middle">
       <h3>Take a turn on your break</h3>
       <p>Lower a wild Pokémon’s HP and compare the catch chances for each ball. A Pokémon you catch keeps the level it had when you met it. If your party already has six Pokémon, it goes into storage.</p>
       <p>Gym battles cost no encounter tickets. Each Badge you earn opens a new area to explore in that region.</p>
-      <a href="design/screens/catch_report.png">First Pokédex entry</a> · <a href="docs/GYMS.md">Gym Leader teams</a>
+      <a href="design/screens/catch_report.en.png">First Pokédex entry</a> · <a href="docs/GYMS.md">Gym Leader teams</a>
     </td>
   </tr>
 </table>
 
-**Explore 36 areas across four regions, register 493 species in your Pokédex, and collect 32 Gym Badges.** The [screenshot gallery](design/screens/README.md) also covers the Pokédex, Pokémon Center, shop, and Gyms.
+**Explore 36 areas across four regions, register 493 species in your Pokédex, and collect 32 Gym Badges.** The [screenshot gallery](design/screens/README.en.md) also covers the Pokédex, Pokémon Center, shop, and Gyms.
 
 Search the Pokédex and PC Boxes by name or type in any supported language. Once you’ve seen Croconaw, you can find it with **Croconaw**, **엘리게이**, **アリゲイツ**, or **ありげいつ**.
 
@@ -128,11 +128,11 @@ Open [Settings → AI bonus XP](design/screens/ai_settings.en.png) and connect C
   </tr>
   <tr>
     <td align="center" valign="middle">
-      <img src="design/screens/ai_hover.png" width="150" alt="Desktop partner with 18 minutes 30 seconds left, 7,500 tokens used, and an estimated 30% bonus">
+      <img src="design/screens/ai_hover.en.png" width="150" alt="Desktop partner with 18 minutes 30 seconds left, 7,500 tokens used, and an estimated 30% bonus">
       <p>Check the time left, total tokens, and estimated bonus at a glance.</p>
     </td>
     <td align="center" valign="middle">
-      <img src="design/screens/ai_exploring.png" width="252" alt="Expedition panel showing 5,000 Codex tokens and 2,500 Claude Code tokens, with 2,500 more needed for a 40% bonus">
+      <img src="design/screens/ai_exploring.en.png" width="252" alt="Expedition panel showing 5,000 Codex tokens and 2,500 Claude Code tokens, with 2,500 more needed for a 40% bonus">
       <p>See usage by tool and how many more tokens you need for the next bonus without pausing your expedition.</p>
     </td>
   </tr>
@@ -140,7 +140,7 @@ Open [Settings → AI bonus XP](design/screens/ai_settings.en.png) and connect C
 
 In the 25-minute example above, **7,500 tokens** earn a **30% bonus**. Another 2,500 tokens bring it to 40%. At 30,000 tokens, the display reads `MAX +50%`. The thresholds scale with the duration you set.
 
-Cached tokens and usage while paused don’t count. You receive the bonus once, [when the expedition ends](design/screens/ai_result.png). Pocket Time reads logs from connected tools locally. It never saves or sends your conversations or code. [How token counting and bonuses work](docs/PLAY.md#ai-경험치)
+Cached tokens and usage while paused don’t count. You receive the bonus once, [when the expedition ends](design/screens/ai_result.en.png). Pocket Time reads logs from connected tools locally. It never saves or sends your conversations or code. [How token counting and bonuses work](docs/PLAY.md#ai-경험치)
 
 ## Run from source
 
@@ -174,7 +174,7 @@ Clicking <kbd>×</kbd> in the upper-right corner hides the window and your exped
 <details>
 <summary><strong>Where can I see how long I focused today?</strong></summary>
 
-[Home](design/screens/home.en.png) shows your daily goal and the last seven days of activity. Only completed expeditions count, and each counts toward the day it finished. Select **Today’s goal** to [change your daily goal](design/screens/focus_goal.png). The default is four 25-minute sessions, or 100 minutes.
+[Home](design/screens/home.en.png) shows your daily goal and the last seven days of activity. Only completed expeditions count, and each counts toward the day it finished. Select **Today’s goal** to [change your daily goal](design/screens/focus_goal.en.png). The default is four 25-minute sessions, or 100 minutes.
 
 </details>
 
