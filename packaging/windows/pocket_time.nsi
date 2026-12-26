@@ -33,14 +33,32 @@ VIAddVersionKey "LegalCopyright" "dev.h0ng95"
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Korean"
+!insertmacro MUI_LANGUAGE "Japanese"
+
+LangString QuitFirst ${LANG_ENGLISH} "Quit Pocket Time from the system tray, then try again."
+LangString QuitFirst ${LANG_KOREAN} "트레이에서 포켓타임을 완전히 종료한 후 다시 실행해 주세요."
+LangString QuitFirst ${LANG_JAPANESE} "タスクトレイからPocket Timeを終了して、もう一度お試しください。"
+LangString NeedsX64 ${LANG_ENGLISH} "Pocket Time requires 64-bit Windows."
+LangString NeedsX64 ${LANG_KOREAN} "64비트 Windows가 필요합니다."
+LangString NeedsX64 ${LANG_JAPANESE} "64ビット版のWindowsが必要です。"
+LangString InstallFailed ${LANG_ENGLISH} "Installation failed. Close Pocket Time and check available disk space."
+LangString InstallFailed ${LANG_KOREAN} "설치에 실패했습니다. 앱을 종료하고 디스크 공간을 확인해 주세요."
+LangString InstallFailed ${LANG_JAPANESE} "インストールできませんでした。アプリを終了し、ディスクの空き容量を確認してください。"
+LangString Conflict ${LANG_ENGLISH} "The destination folder contains files outside this installation."
+LangString Conflict ${LANG_KOREAN} "기존 폴더에 포켓타임 설치본 이외의 파일이 있습니다."
+LangString Conflict ${LANG_JAPANESE} "インストール先にPocket Time以外のファイルがあります。"
+LangString InvalidPath ${LANG_ENGLISH} "Could not verify the Pocket Time installation folder."
+LangString InvalidPath ${LANG_KOREAN} "포켓타임 설치 경로를 확인할 수 없습니다."
+LangString InvalidPath ${LANG_JAPANESE} "Pocket Timeのインストール先を確認できません。"
 
 !macro checkRunning
   !ifndef TESTROOT
     System::Call 'kernel32::OpenMutexW(i 0x00100000, i 0, w "Local\dev.h0ng95.PocketTime") p.r0'
     ${If} $0 != 0
       System::Call 'kernel32::CloseHandle(p r0)'
-      MessageBox MB_OK|MB_ICONEXCLAMATION "트레이에서 포켓타임을 완전히 종료한 후 다시 실행해 주세요." /SD IDOK
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$(QuitFirst)" /SD IDOK
       SetErrorLevel 2
       Abort
     ${EndIf}
@@ -49,7 +67,7 @@ VIAddVersionKey "LegalCopyright" "dev.h0ng95"
 
 Function .onInit
   ${IfNot} ${RunningX64}
-    Abort "64비트 Windows가 필요합니다."
+    Abort "$(NeedsX64)"
   ${EndIf}
   SetShellVarContext current
   StrCpy $INSTDIR "${ROOT}"
@@ -109,19 +127,19 @@ Section
     Rename "$INSTDIR\old" "$INSTDIR\app"
   fail:
     RMDir /r "$INSTDIR\staged"
-    Abort "설치에 실패했습니다. 앱을 종료하고 디스크 공간을 확인해 주세요."
+    Abort "$(InstallFailed)"
   conflict:
-    Abort "기존 폴더에 포켓타임 설치본 이외의 파일이 있습니다."
+    Abort "$(Conflict)"
   done:
 SectionEnd
 
 Section "Uninstall"
   IfFileExists "$INSTDIR\app\.pocket-time" +2
-    Abort "포켓타임 설치 경로를 확인할 수 없습니다."
+    Abort "$(InvalidPath)"
   SetOutPath "$INSTDIR"
   RMDir /r "$INSTDIR\app"
   IfFileExists "$INSTDIR\app\*.*" 0 +2
-    Abort "실행 중인 앱을 종료해 주세요."
+    Abort "$(QuitFirst)"
   Delete "${LINK}"
   DeleteRegKey HKCU "${KEY}"
   Delete "$INSTDIR\Uninstall.exe"

@@ -44,6 +44,15 @@ cmp "$app/Contents/MacOS/pocket_time" "$installed/Contents/MacOS/pocket_time"
 cmp "$app/Contents/Frameworks/App.framework/App" "$installed/Contents/Frameworks/App.framework/App"
 plutil -lint "$installed/Contents/Info.plist"
 plutil -extract LSMinimumSystemVersion raw "$installed/Contents/Info.plist"
+for lang in ko ja; do
+  menu="$installed/Contents/Resources/$lang.lproj/MainMenu"
+  if [[ -f "$menu.strings" ]]; then
+    plutil -lint "$menu.strings"
+  else
+    test -e "$menu.nib"
+  fi
+  echo "Verified $lang menu in the installed app"
+done
 codesign --verify --deep --strict --verbose=2 "$installed"
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
   for binary in "$installed/Contents/MacOS/pocket_time" \
