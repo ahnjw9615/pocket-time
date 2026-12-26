@@ -16,6 +16,7 @@ private final class PartnerView: NSImageView {
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
   override func mouseDown(with event: NSEvent) {
+    desktop?.endHover()
     start = NSEvent.mouseLocation
     origin = window?.frame.origin ?? .zero
     pressed = true
@@ -42,6 +43,7 @@ private final class PartnerView: NSImageView {
   }
 
   override func rightMouseDown(with event: NSEvent) {
+    desktop?.endHover()
     guard let menu = desktop?.makeMenu() else { return }
     NSMenu.popUpContextMenu(menu, with: event, for: self)
   }
@@ -49,10 +51,17 @@ private final class PartnerView: NSImageView {
 
 /// A non-activating native surface. No second Flutter engine or game clock.
 final class DesktopPartner: NSObject {
+  private static let surface = NSSize(width: 168, height: 152)
+  private static let pixelWidth = Int(surface.width) * 2
+  private static let pixelHeight = Int(surface.height) * 2
+  // The stored origin is the lower left of the previous 112-point panel.
+  private static let positionOffset = (surface.width - 112) / 2
   private weak var game: MainFlutterWindow?
   private let channel: FlutterMethodChannel
   private let pet: PartnerPanel
   private let view: PartnerView
+  private let bubble: PartnerPanel
+  private let bubbleView = NSImageView(frame: .zero)
   private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
   private var pixels: Data?
   private var timer: Timer?
@@ -70,19 +79,27 @@ final class DesktopPartner: NSObject {
   init(game: MainFlutterWindow, messenger: FlutterBinaryMessenger) {
     self.game = game
     channel = FlutterMethodChannel(name: "pocket_time/desktop", binaryMessenger: messenger)
-    let rect = NSRect(x: 0, y: 0, width: 112, height: 120)
+    let rect = NSRect(origin: .zero, size: Self.surface)
     pet = PartnerPanel(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel],
                        backing: .buffered, defer: false)
+    bubble = PartnerPanel(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel],
+                          backing: .buffered, defer: false)
     view = PartnerView(frame: rect)
     super.init()
+    for panel in [pet, bubble] {
+      panel.isOpaque = false
+      panel.backgroundColor = .clear
+      panel.hasShadow = false
+      panel.hidesOnDeactivate = false
+      panel.level = .floating
+      panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+      panel.isReleasedWhenClosed = false
+    }
+    bubble.title = "Pocket Time Progress"
+    bubble.ignoresMouseEvents = true
+    bubble.contentView = bubbleView
+    bubbleView.imageScaling = .scaleAxesIndependently
     pet.title = "Pocket Time Partner"
-    pet.isOpaque = false
-    pet.backgroundColor = .clear
-    pet.hasShadow = false
-    pet.hidesOnDeactivate = false
-    pet.level = .floating
-    pet.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-    pet.isReleasedWhenClosed = false
     pet.contentView = view
     view.desktop = self
     view.imageScaling = .scaleAxesIndependently
@@ -102,6 +119,8 @@ final class DesktopPartner: NSObject {
         self.configure(options)
       case "image":
         self.updateImage((call.arguments as? FlutterStandardTypedData)?.data)
+      case "bubble":
+        self.updateBubble(call.arguments as? [String: Any])
       case "show":
         self.openGame()
       case "quit":
@@ -118,6 +137,7 @@ final class DesktopPartner: NSObject {
 
   deinit {
     timer?.invalidate()
+    bubble.orderOut(nil)
     NotificationCenter.default.removeObserver(self)
     NSStatusBar.system.removeStatusItem(status)
   }
@@ -153,16 +173,17 @@ final class DesktopPartner: NSObject {
   private func configure(_ options: [String: Any]) {
     ready = true
     let pin = options["pinned"] as? Bool ?? false
+    let scale = CGFloat(max(80, min(125, options["scale"] as? Int ?? 100))) / 100
     if options["reset"] as? Bool == true {
       anchor = nil
     } else if let x = options["x"] as? Int, let y = options["y"] as? Int {
-      anchor = NSPoint(x: CGFloat(x), y: CGFloat(y))
+      anchor = NSPoint(x: CGFloat(x) - (Self.positionOffset * scale).rounded(), y: CGFloat(y))
     } else if pin && !pinned && pet.isVisible {
       rememberPosition()
     }
     pinned = pin
-    let scale = CGFloat(max(80, min(125, options["scale"] as? Int ?? 100))) / 100
-    pet.setContentSize(NSSize(width: (112 * scale).rounded(), height: (120 * scale).rounded()))
+    pet.setContentSize(NSSize(width: (Self.surface.width * scale).rounded(),
+                              height: (Self.surface.height * scale).rounded()))
     visible = options["visible"] as? Bool ?? true
     reduced = options["reduced"] as? Bool ?? false
     walking = options["walking"] as? Bool ?? false
@@ -171,14 +192,20 @@ final class DesktopPartner: NSObject {
     layoutPartner()
   }
 
+  private func bitmap(_ data: Data, interpolate: Bool) -> CGImage? {
+    let stride = Self.pixelWidth * 4
+    guard data.count > 0, data.count <= stride * Self.pixelHeight, data.count % stride == 0,
+          let provider = CGDataProvider(data: data as CFData) else { return nil }
+    return CGImage(width: Self.pixelWidth, height: data.count / stride, bitsPerComponent: 8, bitsPerPixel: 32,
+                   bytesPerRow: stride, space: CGColorSpaceCreateDeviceRGB(),
+                   bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                   provider: provider, decode: nil, shouldInterpolate: interpolate,
+                   intent: .defaultIntent)
+  }
+
   private func updateImage(_ data: Data?) {
-    guard let data = data, data.count == 224 * 240 * 4,
-          let provider = CGDataProvider(data: data as CFData),
-          let image = CGImage(width: 224, height: 240, bitsPerComponent: 8, bitsPerPixel: 32,
-                              bytesPerRow: 224 * 4, space: CGColorSpaceCreateDeviceRGB(),
-                              bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                              provider: provider, decode: nil, shouldInterpolate: false,
-                              intent: .defaultIntent) else {
+    guard let data = data, data.count == Self.pixelWidth * Self.pixelHeight * 4,
+          let image = bitmap(data, interpolate: false) else {
       pixels = nil
       view.image = nil
       layoutPartner()
@@ -189,11 +216,41 @@ final class DesktopPartner: NSObject {
     if !pet.isVisible { layoutPartner() }
   }
 
+  private func updateBubble(_ options: [String: Any]?) {
+    guard hovering, pet.isVisible, !view.pressed,
+          let data = (options?["rgba"] as? FlutterStandardTypedData)?.data,
+          let image = bitmap(data, interpolate: true) else {
+      bubble.orderOut(nil)
+      return
+    }
+    let frame = pet.frame
+    let height = (CGFloat(image.height) * frame.height / CGFloat(Self.pixelHeight)).rounded()
+    let below = options?["below"] as? Bool ?? false
+    let inset = CGFloat(options?["headInset"] as? Int ?? 0)
+    let head = frame.maxY - (inset * frame.height / Self.surface.height).rounded()
+    let rect = NSRect(x: frame.minX, y: below ? frame.minY - height : head,
+                      width: frame.width, height: height)
+    bubble.setFrame(rect, display: false)
+    bubbleView.image = NSImage(cgImage: image, size: rect.size)
+    if !bubble.isVisible { bubble.orderFrontRegardless() }
+  }
+
+  func endHover() {
+    guard hovering else { return }
+    hovering = false
+    bubble.orderOut(nil)
+    channel.invokeMethod("hover", arguments: nil)
+  }
+
   func rememberPosition() {
     anchor = pet.frame.origin
     layoutPartner()
     let point = pet.frame.origin
-    channel.invokeMethod("position", arguments: [Int(point.x), Int(point.y)])
+    channel.invokeMethod("position", arguments: [Int(point.x + savedOffset), Int(point.y)])
+  }
+
+  private var savedOffset: CGFloat {
+    (Self.positionOffset * pet.frame.width / Self.surface.width).rounded()
   }
 
   private func clamped(_ point: NSPoint) -> NSPoint {
@@ -202,18 +259,15 @@ final class DesktopPartner: NSObject {
   }
 
   @objc private func layoutPartner() {
+    endHover()
     timer?.invalidate()
     timer = nil
     phase = 0
     guard visible, pixels != nil, let main = NSScreen.screens.first else {
       pet.orderOut(nil)
-      if hovering {
-        hovering = false
-        channel.invokeMethod("hover", arguments: false)
-      }
       return
     }
-    let origin = anchor ?? NSPoint(x: main.visibleFrame.maxX - pet.frame.width - 40,
+    let origin = anchor ?? NSPoint(x: main.visibleFrame.maxX - pet.frame.width - 40 + savedOffset,
                                    y: main.visibleFrame.minY + 40)
     let center = NSPoint(x: origin.x + pet.frame.width / 2, y: origin.y + pet.frame.height / 2)
     work = (NSScreen.screens.first { $0.frame.contains(center) } ?? main).visibleFrame
@@ -233,14 +287,18 @@ final class DesktopPartner: NSObject {
     let inside = frame.contains(point)
     var opaque = false
     if inside {
-      let x = min(223, Int((point.x - frame.minX) * 224 / frame.width))
-      let y = 239 - min(239, Int((point.y - frame.minY) * 240 / frame.height))
-      opaque = data[(y * 224 + x) * 4 + 3] != 0
+      let w = Self.pixelWidth, h = Self.pixelHeight
+      let x = min(w - 1, Int((point.x - frame.minX) * CGFloat(w) / frame.width))
+      let y = h - 1 - min(h - 1, Int((point.y - frame.minY) * CGFloat(h) / frame.height))
+      opaque = data[(y * w + x) * 4 + 3] != 0
     }
     if pet.ignoresMouseEvents == opaque { pet.ignoresMouseEvents = !opaque }
-    if hovering != opaque {
-      hovering = opaque
-      channel.invokeMethod("hover", arguments: opaque)
+    if !opaque || !walking {
+      endHover()
+    } else if !hovering {
+      hovering = true
+      let space = Int((work.maxY - frame.maxY) * Self.surface.height / frame.height)
+      channel.invokeMethod("hover", arguments: space)
     }
     guard walking, !pinned, !reduced, !inside else { return }
     phase = (phase + 1) % 360

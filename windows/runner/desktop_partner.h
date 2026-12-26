@@ -29,6 +29,8 @@ class DesktopPartner {
   void Remember();
   void Layout(HMONITOR target = nullptr);
   void Draw(bool keep_position = false);
+  void UpdateBubble(const flutter::EncodableMap* frame);
+  void EndHover();
   void Step();
   void Move(int dx, int dy);
   void Configure(const flutter::EncodableMap& options);
@@ -36,6 +38,7 @@ class DesktopPartner {
 
   HWND game_;
   HWND pet_ = nullptr;
+  HWND bubble_ = nullptr;
   flutter::MethodChannel<flutter::EncodableValue> channel_;
   NOTIFYICONDATAW tray_{};
   const UINT taskbar_created_ = RegisterWindowMessageW(L"TaskbarCreated");

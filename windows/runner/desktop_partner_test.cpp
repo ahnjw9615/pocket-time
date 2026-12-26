@@ -28,6 +28,13 @@ class TestMessenger : public flutter::BinaryMessenger {
             flutter::BinaryReply reply) const override {
     const auto call = codec_.DecodeMethodCall(data, size);
     notifications.push_back(call->method_name());
+    if (call->method_name() == "hover") {
+      const auto* space = std::get_if<int32_t>(call->arguments());
+      space_above = space ? *space : -1;
+    } else if (call->method_name() == "position") {
+      const auto& point = std::get<flutter::EncodableList>(*call->arguments());
+      saved = {std::get<int32_t>(point[0]), std::get<int32_t>(point[1])};
+    }
   }
 
   void Call(const char* method, Value value) {
@@ -41,6 +48,8 @@ class TestMessenger : public flutter::BinaryMessenger {
   }
 
   mutable std::vector<std::string> notifications;
+  mutable int space_above = -1;
+  mutable POINT saved{};
 
  private:
   const flutter::StandardMethodCodec& codec_ =
@@ -66,8 +75,8 @@ class DesktopPartnerTest {
       RECT actual{};
       GetWindowRect(desktop.pet_, &actual);
       const int dpi = MulDiv(initial_dpi, percent, 100);
-      Check(actual.right - actual.left == MulDiv(112, dpi, 96) &&
-                actual.bottom - actual.top == MulDiv(120, dpi, 96),
+      Check(actual.right - actual.left == MulDiv(168, dpi, 96) &&
+                actual.bottom - actual.top == MulDiv(152, dpi, 96),
             "resize during drag");
       Check(target.x - actual.left == MulDiv(start.x - initial.left, dpi, initial_dpi) &&
                 target.y - actual.top == MulDiv(start.y - initial.top, dpi, initial_dpi),
@@ -147,11 +156,11 @@ class DesktopPartnerTest {
     messenger.Call("configure", Value(options));
     Check(desktop.labels_.open == L"Open game", "refresh menu after language change");
     Check(desktop.tray_ready_, "tray registration");
-    // Synthetic 2x tile with a fully transparent margin.
-    std::vector<uint8_t> rgba(224 * 240 * 4);
-    for (int y = 50; y < 190; ++y) {
-      for (int x = 40; x < 184; ++x) {
-        const int offset = (y * 224 + x) * 4;
+    // Exercise both extrema (40 x 30 source pixels) on a 2x surface.
+    std::vector<uint8_t> rgba(336 * 304 * 4);
+    for (int y = 6; y < 246; ++y) {
+      for (int x = 8; x < 328; ++x) {
+        const int offset = (y * 336 + x) * 4;
         rgba[offset + 1] = 160;
         rgba[offset + 3] = 255;
       }
@@ -160,6 +169,14 @@ class DesktopPartnerTest {
     Check(IsWindowVisible(pet) && GetForegroundWindow() != pet, "no activation");
     RECT rect{};
     GetWindowRect(pet, &rect);
+    Check(rect.left + MulDiv(28, desktop.dpi_, 96) == 260 &&
+              rect.top + MulDiv(32, desktop.dpi_, 96) == 240,
+          "keep saved center and baseline after enlarging the window");
+    Check(WindowFromPoint({rect.left + MulDiv(6, desktop.dpi_, 96),
+                           rect.top + MulDiv(5, desktop.dpi_, 96)}) == pet &&
+              WindowFromPoint({rect.right - MulDiv(6, desktop.dpi_, 96),
+                               rect.top + MulDiv(121, desktop.dpi_, 96)}) == pet,
+          "outermost sprite pixels remain clickable");
     const POINT center{(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2};
     Check(WindowFromPoint(center) == pet, "opaque center");
     Check(WindowFromPoint({rect.left + 1, rect.top + 1}) != pet, "alpha click-through");
@@ -172,6 +189,8 @@ class DesktopPartnerTest {
     Check(moved.left == rect.left + 60 && moved.top == rect.top + 40, "drag");
     Check(messenger.notifications == std::vector<std::string>{"position"},
           "drag saves exactly once without opening");
+    Check(messenger.saved.x == 320 && messenger.saved.y == 280,
+          "save the new position without adding transparent margins");
     CheckDragScale(desktop, messenger);
     options.clear();
     options[Value("pinned")] = Value(true);
@@ -211,20 +230,58 @@ class DesktopPartnerTest {
     Check(desktop.hovering_ && messenger.notifications.back() == "hover",
           "notify on hover");
     GetWindowRect(pet, &rect);
-    messenger.Call("image", Value(rgba));
+    const Value progress(Map{
+        {Value("below"), Value(false)},
+        {Value("rgba"), Value(std::vector<uint8_t>(336 * 144 * 4, 255))},
+    });
+    Check(messenger.space_above >= 72, "space above reported in logical pixels");
+    messenger.Call("bubble", progress);
+    RECT bubble{};
+    GetWindowRect(desktop.bubble_, &bubble);
+    Check(IsWindowVisible(desktop.bubble_) && bubble.bottom == rect.top &&
+              bubble.left == rect.left && bubble.right == rect.right,
+          "progress above the partner");
+    Check(WindowFromPoint({(bubble.left + bubble.right) / 2,
+                           (bubble.top + bubble.bottom) / 2}) != desktop.bubble_,
+          "progress is click-through");
+    auto inset_progress = std::get<Map>(progress);
+    inset_progress[Value("headInset")] = Value(38);
+    messenger.Call("bubble", Value(inset_progress));
+    GetWindowRect(desktop.bubble_, &bubble);
+    Check(bubble.bottom == rect.top + MulDiv(38, desktop.dpi_, 96),
+          "progress follows the head of the smaller sprite");
     GetWindowRect(pet, &moved);
     Check(EqualRect(&rect, &moved), "countdown refresh does not move partner");
     SendMessage(pet, WM_MOUSELEAVE, 0, 0);
-    Check(!desktop.hovering_ && messenger.notifications.back() == "hover",
-          "notify on leave");
+    Check(!desktop.hovering_ && messenger.space_above == -1 &&
+              !IsWindowVisible(desktop.bubble_), "hide on leave");
+    SendMessage(pet, WM_MOUSEMOVE, 0, 0);
+    messenger.Call("bubble", progress);
+    desktop.BeginDrag(end);
+    Check(!IsWindowVisible(desktop.bubble_), "hide on pickup");
+    SendMessage(pet, WM_MOUSEMOVE, 0, 0);
+    messenger.Call("bubble", progress);
+    Check(!desktop.hovering_ && !IsWindowVisible(desktop.bubble_),
+          "ignore stale frame during drag");
+    desktop.EndDrag(center);
     CheckMonitorDrag(desktop);
     options[Value("x")] = Value(-1000000);
     options[Value("y")] = Value(-1000000);
     messenger.Call("configure", Value(options));
     GetWindowRect(pet, &rect);
     Check(MonitorFromRect(&rect, MONITOR_DEFAULTTONULL) != nullptr, "monitor fallback");
+    SendMessage(pet, WM_MOUSEMOVE, 0, 0);
+    Check(messenger.space_above == 0, "partner at top of work area");
+    messenger.Call("bubble", Value(Map{
+        {Value("below"), Value(true)},
+        {Value("headInset"), Value(38)},
+        {Value("rgba"), Value(std::vector<uint8_t>(336 * 76 * 4, 255))},
+    }));
+    GetWindowRect(desktop.bubble_, &bubble);
+    Check(IsWindowVisible(desktop.bubble_) && bubble.top == rect.bottom,
+          "progress below the partner at the top edge");
     messenger.Call("image", Value());
-    Check(!IsWindowVisible(pet), "clear on reset");
+    Check(!IsWindowVisible(pet) && !IsWindowVisible(desktop.bubble_), "clear on reset");
   }
 };
 

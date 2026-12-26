@@ -12,8 +12,18 @@ using Value = flutter::EncodableValue;
 constexpr UINT kTray = WM_APP + 82;
 constexpr UINT_PTR kWalk = 1;
 constexpr UINT_PTR kDrag = 2;
-constexpr int kWidth = 224;
-constexpr int kHeight = 240;
+// Both bitmaps use the 2x width of the logical desktop surface.
+constexpr int kWidth = 168 * 2;
+constexpr int kHeight = 152 * 2;
+// Saved positions use the original 112 x 120 window's top left. Preserve
+// the center and foot line across the change in transparent margins.
+constexpr int kPositionX = (kWidth / 2 - 112) / 2;
+constexpr int kPositionY = kHeight / 2 - 120;
+
+POINT SavedPosition(POINT origin, UINT dpi) {
+  return {origin.x + MulDiv(kPositionX, dpi, 96),
+          origin.y + MulDiv(kPositionY, dpi, 96)};
+}
 
 template <typename T>
 std::optional<T> Read(const flutter::EncodableMap& map, const char* key) {
@@ -54,6 +64,10 @@ DesktopPartner::DesktopPartner(HWND game, flutter::BinaryMessenger* messenger)
                              WS_EX_NOACTIVATE,
                          wc.lpszClassName, L"Pocket Time Partner", WS_POPUP,
                          0, 0, 0, 0, nullptr, nullptr, wc.hInstance, this);
+  bubble_ = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW |
+                                WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
+                            L"STATIC", L"Pocket Time Progress", WS_POPUP,
+                            0, 0, 0, 0, nullptr, nullptr, wc.hInstance, nullptr);
   tray_.cbSize = sizeof(tray_);
   tray_.hWnd = game_;
   tray_.uID = 1;
@@ -77,7 +91,7 @@ DesktopPartner::DesktopPartner(HWND game, flutter::BinaryMessenger* messenger)
     } else if (method == "image") {
       const auto* data = std::get_if<std::vector<uint8_t>>(call.arguments());
       if (data && data->size() != kWidth * kHeight * 4) {
-        result->Error("image", "Expected a 224 x 240 RGBA frame");
+        result->Error("image", "Expected a 336 x 304 RGBA frame");
         return;
       }
       rgba_ = data ? *data : std::vector<uint8_t>{};
@@ -86,6 +100,8 @@ DesktopPartner::DesktopPartner(HWND game, flutter::BinaryMessenger* messenger)
       } else {
         Layout();
       }
+    } else if (method == "bubble") {
+      UpdateBubble(std::get_if<flutter::EncodableMap>(call.arguments()));
     } else if (method == "show") {
       OpenGame();
     } else if (method == "quit") {
@@ -102,6 +118,7 @@ DesktopPartner::~DesktopPartner() {
   channel_.SetMethodCallHandler(nullptr);
   if (tray_ready_) Shell_NotifyIconW(NIM_DELETE, &tray_);
   if (tray_.hIcon) DestroyIcon(tray_.hIcon);
+  if (bubble_) DestroyWindow(bubble_);
   if (pet_) DestroyWindow(pet_);
 }
 
@@ -121,10 +138,14 @@ void DesktopPartner::Configure(const flutter::EncodableMap& options) {
   const auto y = Read<int32_t>(options, "y");
   const bool reset = Read<bool>(options, "reset").value_or(false);
   const bool pin = Read<bool>(options, "pinned").value_or(false);
+  scale_ = std::clamp(Read<int32_t>(options, "scale").value_or(100), 80, 125);
   if (reset) {
     anchor_.reset();
   } else if (x && y) {
-    anchor_ = POINT{*x, *y};
+    const auto monitor = MonitorFromPoint({*x, *y}, MONITOR_DEFAULTTONEAREST);
+    dpi_ = MulDiv(FlutterDesktopGetDpiForMonitor(monitor), scale_, 100);
+    anchor_ = POINT{*x - MulDiv(kPositionX, dpi_, 96),
+                    *y - MulDiv(kPositionY, dpi_, 96)};
   } else if (pin && !pinned_ && pet_ && IsWindowVisible(pet_)) {
     RECT rect{};
     GetWindowRect(pet_, &rect);
@@ -133,7 +154,6 @@ void DesktopPartner::Configure(const flutter::EncodableMap& options) {
   }
   visible_ = Read<bool>(options, "visible").value_or(true);
   pinned_ = pin;
-  scale_ = std::clamp(Read<int32_t>(options, "scale").value_or(100), 80, 125);
   reduced_ = Read<bool>(options, "reduced").value_or(false);
   walking_ = Read<bool>(options, "walking").value_or(false);
   Layout();
@@ -175,6 +195,7 @@ std::optional<LRESULT> DesktopPartner::HandleMessage(UINT message, WPARAM wparam
 
 void DesktopPartner::Menu() {
   if (menu_open_) return;
+  EndHover();
   menu_open_ = true;
   HMENU menu = CreatePopupMenu();
   AppendMenuW(menu, MF_STRING, 1, labels_.open.c_str());
@@ -201,13 +222,15 @@ void DesktopPartner::Menu() {
 }
 
 void DesktopPartner::Remember() {
+  const POINT point = SavedPosition(*anchor_, dpi_);
   Notify("position", Value(flutter::EncodableList{
-      Value(static_cast<int32_t>(anchor_->x)),
-      Value(static_cast<int32_t>(anchor_->y))}));
+      Value(static_cast<int32_t>(point.x)),
+      Value(static_cast<int32_t>(point.y))}));
 }
 
 void DesktopPartner::Layout(HMONITOR target) {
   if (!pet_) return;
+  EndHover();
   KillTimer(pet_, kWalk);
   phase_ = 0;
   if (!visible_ || rgba_.empty()) {
@@ -215,8 +238,10 @@ void DesktopPartner::Layout(HMONITOR target) {
     ShowWindow(pet_, SW_HIDE);
     return;
   }
+  // Padding alone can extend onto a neighboring monitor on first restore.
+  const POINT reference = anchor_ ? SavedPosition(*anchor_, dpi_) : POINT{};
   const auto monitor = target ? target : MonitorFromPoint(
-      anchor_.value_or(POINT{}), MONITOR_DEFAULTTONEAREST);
+      reference, MONITOR_DEFAULTTONEAREST);
   MONITORINFO info{};
   info.cbSize = sizeof(info);
   if (!GetMonitorInfo(monitor, &info)) return;
@@ -225,7 +250,7 @@ void DesktopPartner::Layout(HMONITOR target) {
   size_ = {MulDiv(kWidth / 2, dpi_, 96), MulDiv(kHeight / 2, dpi_, 96)};
   const int margin = MulDiv(40, dpi_, 96);
   if (!anchor_) {
-    anchor_ = POINT{work_.right - size_.cx - margin,
+    anchor_ = POINT{work_.right - size_.cx - margin + MulDiv(kPositionX, dpi_, 96),
                     work_.bottom - size_.cy - margin};
   }
   anchor_->x = std::clamp(anchor_->x, work_.left,
@@ -237,13 +262,15 @@ void DesktopPartner::Layout(HMONITOR target) {
   if (walking_ && !pinned_ && !reduced_) SetTimer(pet_, kWalk, 66, nullptr);
 }
 
-void DesktopPartner::Draw(bool keep_position) {
+namespace {
+void DrawLayer(HWND window, const std::vector<uint8_t>& rgba, int height,
+               SIZE size, POINT* position, int smooth_from) {
   // Flutter supplies premultiplied RGBA. UpdateLayeredWindow needs BGRA.
   BITMAPINFO bitmap{};
   auto& header = bitmap.bmiHeader;
   header.biSize = sizeof(header);
-  header.biWidth = size_.cx;
-  header.biHeight = -size_.cy;
+  header.biWidth = size.cx;
+  header.biHeight = -size.cy;
   header.biPlanes = 1;
   header.biBitCount = 32;
   header.biCompression = BI_RGB;
@@ -253,14 +280,14 @@ void DesktopPartner::Draw(bool keep_position) {
   HBITMAP dib = CreateDIBSection(dc, &bitmap, DIB_RGB_COLORS, &bits, nullptr, 0);
   if (dib) {
     auto* dst = static_cast<uint8_t*>(bits);
-    for (int y = 0; y < size_.cy; ++y) {
-      const int row = (2 * y + 1) * kHeight / (2 * size_.cy);
-      for (int x = 0; x < size_.cx; ++x) {
-        const int col = (2 * x + 1) * kWidth / (2 * size_.cx);
-        const auto* src = rgba_.data() + 4 * (row * kWidth + col);
+    for (int y = 0; y < size.cy; ++y) {
+      const int row = (2 * y + 1) * height / (2 * size.cy);
+      for (int x = 0; x < size.cx; ++x) {
+        const int col = (2 * x + 1) * kWidth / (2 * size.cx);
+        const auto* src = rgba.data() + 4 * (row * kWidth + col);
         // Keep the sprite pixel-sharp, but average the small curved label
         // and its glyphs at 1x instead of dropping every other sample.
-        if (row >= 184 && size_.cx < kWidth && row > 0 && col > 0) {
+        if (row >= smooth_from && size.cx < kWidth && row > 0 && col > 0) {
           for (const int channel : {2, 1, 0, 3}) {
             const auto* p = src + channel;
             *dst++ = static_cast<uint8_t>(
@@ -277,12 +304,49 @@ void DesktopPartner::Draw(bool keep_position) {
     const auto old = SelectObject(dc, dib);
     POINT origin{};
     BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
-    UpdateLayeredWindow(pet_, nullptr, keep_position ? nullptr : &*anchor_, &size_, dc, &origin, 0,
+    UpdateLayeredWindow(window, nullptr, position, &size, dc, &origin, 0,
                         &blend, ULW_ALPHA);
     SelectObject(dc, old);
     DeleteObject(dib);
   }
   DeleteDC(dc);
+}
+}  // namespace
+
+void DesktopPartner::Draw(bool keep_position) {
+  // The last 28 logical rows contain the status label during exploration.
+  DrawLayer(pet_, rgba_, kHeight, size_, keep_position ? nullptr : &*anchor_,
+            walking_ ? kHeight - 28 * 2 : kHeight);
+}
+
+void DesktopPartner::UpdateBubble(const flutter::EncodableMap* frame) {
+  if (!bubble_) return;
+  if (!frame || !hovering_ || !IsWindowVisible(pet_)) {
+    ShowWindow(bubble_, SW_HIDE);
+    return;
+  }
+  const auto it = frame->find(Value("rgba"));
+  if (it == frame->end()) return;
+  const auto* rgba = std::get_if<std::vector<uint8_t>>(&it->second);
+  if (!rgba || rgba->empty() || rgba->size() % (kWidth * 4) != 0 ||
+      rgba->size() > kWidth * kHeight * 4) return;
+  const int height = static_cast<int>(rgba->size() / (kWidth * 4));
+  const SIZE size{size_.cx, MulDiv(height, dpi_, 192)};
+  RECT rect{};
+  GetWindowRect(pet_, &rect);
+  const bool below = Read<bool>(*frame, "below").value_or(false);
+  const int inset = Read<int32_t>(*frame, "headInset").value_or(0);
+  const LONG head = rect.top + MulDiv(inset, dpi_, 96);
+  POINT position{rect.left, below ? rect.bottom : head - size.cy};
+  DrawLayer(bubble_, *rgba, height, size, &position, 0);
+  if (!IsWindowVisible(bubble_)) ShowWindow(bubble_, SW_SHOWNOACTIVATE);
+}
+
+void DesktopPartner::EndHover() {
+  if (!hovering_) return;
+  hovering_ = false;
+  if (bubble_) ShowWindow(bubble_, SW_HIDE);
+  Notify("hover", Value());
 }
 
 void DesktopPartner::Move(int dx, int dy) {
@@ -312,6 +376,7 @@ void DesktopPartner::Step() {
 }
 
 void DesktopPartner::BeginDrag(POINT cursor) {
+  EndHover();
   pointer_ = grab_ = cursor;
   ScreenToClient(pet_, &grab_);
   grab_dpi_ = dpi_;
@@ -391,11 +456,15 @@ LRESULT CALLBACK DesktopPartner::PetProc(HWND hwnd, UINT msg, WPARAM wp,
       self->BeginDrag(pt);
       return 0;
     case WM_MOUSEMOVE:
-      if (!self->hovering_ && GetCapture() != hwnd) {
+      if (self->walking_ && !self->hovering_ && !self->menu_open_ &&
+          GetCapture() != hwnd) {
         TRACKMOUSEEVENT event{sizeof(TRACKMOUSEEVENT), TME_LEAVE, hwnd, 0};
         if (TrackMouseEvent(&event)) {
           self->hovering_ = true;
-          self->Notify("hover", Value(true));
+          RECT rect{};
+          GetWindowRect(hwnd, &rect);
+          const int space = (rect.top - self->work_.top) * 96 / self->dpi_;
+          self->Notify("hover", Value(space));
         }
       }
       [[fallthrough]];
@@ -409,10 +478,7 @@ LRESULT CALLBACK DesktopPartner::PetProc(HWND hwnd, UINT msg, WPARAM wp,
       }
       return 0;
     case WM_MOUSELEAVE:
-      if (self->hovering_) {
-        self->hovering_ = false;
-        self->Notify("hover", Value(false));
-      }
+      self->EndHover();
       return 0;
     case WM_RBUTTONUP:
       self->Menu();

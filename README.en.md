@@ -105,7 +105,7 @@ When the command finishes, open **Pocket Time** again from Applications.
     </td>
     <td width="58%" valign="middle">
       <h3>Check the timer without losing your place</h3>
-      <p>Hover over your partner to see the time left. Click to open the small expedition panel. Select <strong>Continue expedition</strong> to get back to work.</p>
+      <p>Hover over your partner for half a second to see the time left in a speech bubble above its head. Click to open the small expedition panel. Select <strong>Continue expedition</strong> to get back to work.</p>
       <p>Need a break? Select <strong>Pause and open</strong>. The console opens and both the timer and rewards pause.</p>
       <a href="docs/PLAY.md#바탕화면-파트너와-트레이">Hide your partner or pin it in place</a>
     </td>

@@ -103,7 +103,7 @@ xattr -d com.apple.quarantine "/Applications/Pocket Time.app"
     </td>
     <td width="58%" valign="middle">
       <h3>일하는 동안에는 조용히</h3>
-      <p>파트너 위에 마우스를 올리면 남은 시간이 보여요. 클릭하면 작은 탐험 창이 열려요. <strong>계속 탐험</strong>을 누르면 다시 작업으로 돌아갈 수 있어요.</p>
+      <p>파트너 위에 마우스를 0.5초간 올려 두면 머리 위 말풍선에 남은 시간이 보여요. 클릭하면 작은 탐험 창이 열려요. <strong>계속 탐험</strong>을 누르면 다시 작업으로 돌아갈 수 있어요.</p>
       <p>잠깐 다른 일을 해야 한다면 <strong>일시 정지하고 열기</strong>를 눌러요. 타이머와 보상 적립이 함께 멈춰요.</p>
       <a href="docs/PLAY.md#바탕화면-파트너와-트레이">파트너 숨기기와 위치 고정</a>
     </td>

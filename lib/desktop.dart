@@ -7,7 +7,6 @@ import 'package:flutter/widgets.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 import 'ai_usage.dart';
-import 'art.dart' show Meadow;
 import 'game.dart';
 import 'i18n.dart';
 import 'sprite.dart';
@@ -20,15 +19,33 @@ typedef PartnerLook = ({
   bool shiny,
   bool exploring,
   bool finished,
-  int? remaining,
-  ({String tokens, String bonus})? ai,
   Uint8List? custom,
 });
 
-/// The host only owns a bitmap and a window. It never opens the save or
-/// advances a clock. A single frame is 112 x 120 logical pixels at 2x.
+/// The inset is the extra space above the sprite in logical pixels.
+typedef PartnerFrame = ({Uint8List pixels, int headInset});
+
+typedef PartnerBubble = ({
+  int remaining,
+  ({String tokens, String bonus})? ai,
+  bool below,
+});
+
+int _bubbleHeight(bool withAi) => withAi ? 72 : 38;
+
+// Logical pixels. Keep the 2x backing dimensions in sync with both hosts.
+const _spriteArea = Size(160, 120);
+const _frameWidth = 168, _frameHeight = 152;
+const _centerX = _frameWidth / 2;
+
+/// The host displays two independent 2x bitmaps. Hovering never changes the
+/// partner's frame, including its alpha hit test and drag target.
 class DesktopPartner {
-  DesktopPartner(this.library, {this.render = renderPartner}) {
+  DesktopPartner(
+    this.library, {
+    this.render = renderPartner,
+    this.renderBubble = renderPartnerBubble,
+  }) {
     final saved = library.desktopSettings;
     if (saved == null) return;
     try {
@@ -54,12 +71,19 @@ class DesktopPartner {
   };
   int scale = 100;
   final Library library;
-  final Future<Uint8List> Function(PartnerLook) render;
+  final Future<PartnerFrame> Function(PartnerLook) render;
+  final Future<Uint8List> Function(PartnerBubble) renderBubble;
   bool visible = true, pinned = false;
   (int, int)? position;
   bool? _reduced;
   AppLanguage? _menuLanguage;
-  bool _walking = false, hovering = false;
+  bool _walking = false;
+  Timer? _hoverDelay;
+  int? _spaceAbove;
+  int _headInset = 0;
+  bool get hovering => _spaceAbove != null;
+  PartnerBubble? _bubble;
+  int _bubbleRevision = 0;
   PartnerLook? _look;
   int _revision = 0;
   bool _disposed = false;
@@ -77,8 +101,18 @@ class DesktopPartner {
         case 'action':
           action(call.arguments as String);
         case 'hover':
-          hovering = call.arguments as bool;
-          onHover();
+          // Hosts report the available space in logical pixels on entry
+          // and null on exit, mouse down or a change to the window layout.
+          final space = call.arguments as int?;
+          if (space == null) {
+            _endHover();
+          } else if (visible && _walking && !hovering && _hoverDelay == null) {
+            _hoverDelay = Timer(const Duration(milliseconds: 500), () {
+              _hoverDelay = null;
+              _spaceAbove = space;
+              onHover();
+            });
+          }
         case 'position':
           final point = call.arguments as List;
           position = (point[0] as int, point[1] as int);
@@ -89,6 +123,16 @@ class DesktopPartner {
           }
       }
     });
+  }
+
+  void _endHover() {
+    _hoverDelay?.cancel();
+    _hoverDelay = null;
+    _spaceAbove = null;
+    if (_bubble == null) return;
+    _bubble = null;
+    _bubbleRevision++;
+    unawaited(channel.invokeMethod<void>('bubble'));
   }
 
   Map<String, Object> _options({bool includePosition = true}) => {
@@ -122,6 +166,7 @@ class DesktopPartner {
   }
 
   void _configure({bool initial = false, bool reset = false}) {
+    _endHover();
     unawaited(
       channel.invokeMethod<void>('configure', {
         ..._options(includePosition: initial),
@@ -158,7 +203,19 @@ class DesktopPartner {
       _configure();
     }
     final partner = game.party.firstOrNull;
-    final showTime = hovering && game.exploring;
+    if (partner == null || _look?.id != partner.id) _endHover();
+    if (hovering) {
+      final ai = game.aiTools != 0 ? _aiLabel(game, usage) : null;
+      final bubble = (
+        remaining: game.focus,
+        ai: ai,
+        below: _spaceAbove! + _headInset < _bubbleHeight(ai != null),
+      );
+      if (_bubble != bubble) {
+        _bubble = bubble;
+        unawaited(_sendBubble(bubble, ++_bubbleRevision));
+      }
+    }
     final PartnerLook? next = partner == null
         ? null
         : (
@@ -167,8 +224,6 @@ class DesktopPartner {
             shiny: partner.shiny,
             exploring: game.exploring,
             finished: game.hasResult,
-            remaining: showTime ? game.focus : null,
-            ai: showTime && game.aiTools != 0 ? _aiLabel(game, usage) : null,
             custom: library
                 .image(partner.id, Pose.select(shiny: partner.shiny))
                 ?.$2,
@@ -176,6 +231,22 @@ class DesktopPartner {
     if (_look == next) return;
     _look = next;
     unawaited(_sendFrame(next, ++_revision));
+  }
+
+  Future<void> _sendBubble(PartnerBubble bubble, int revision) async {
+    final Uint8List frame;
+    try {
+      frame = await renderBubble(bubble);
+    } catch (error) {
+      debugPrint('Partner bubble failed: $error');
+      return;
+    }
+    if (_disposed || revision != _bubbleRevision) return;
+    await channel.invokeMethod<void>('bubble', {
+      'below': bubble.below,
+      'headInset': _headInset,
+      'rgba': frame,
+    });
   }
 
   ({String tokens, String bonus}) _aiLabel(Game game, AiUsage? usage) {
@@ -191,7 +262,7 @@ class DesktopPartner {
   }
 
   Future<void> _sendFrame(PartnerLook? look, int revision) async {
-    Uint8List? frame;
+    PartnerFrame? frame;
     if (look != null) {
       try {
         frame = await render(look);
@@ -201,16 +272,18 @@ class DesktopPartner {
     }
     // A slow PNG decode can finish after a partner switch or game reset.
     if (_disposed || revision != _revision) return;
-    await channel.invokeMethod<void>('image', frame);
+    _headInset = frame?.headInset ?? 0;
+    await channel.invokeMethod<void>('image', frame?.pixels);
   }
 
   void dispose() {
     _disposed = true;
+    _endHover();
     channel.setMethodCallHandler(null);
   }
 }
 
-Future<Uint8List> renderPartner(PartnerLook look) async {
+Future<PartnerFrame> renderPartner(PartnerLook look) async {
   ui.Image? custom;
   if (look.custom != null) {
     try {
@@ -231,77 +304,45 @@ Future<Uint8List> renderPartner(PartnerLook look) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)..scale(2);
   final size = Size(image.width.toDouble(), image.height.toDouble());
-  final ai = look.ai;
-  final card = RRect.fromRectAndRadius(
-    const Rect.fromLTWH(3, 1, 106, 118),
-    const Radius.circular(12),
-  );
-  if (ai != null) {
-    // Keep the original hit area opaque when the portrait makes room for
-    // the two extra lines. Both native hosts hit-test the alpha channel.
-    canvas.save();
-    canvas.clipRRect(card);
-    canvas.drawColor(const Color(0xff1b1c30), BlendMode.srcOver);
-    canvas.save();
-    canvas.translate(3, 1);
-    const Meadow().paint(canvas, const Size(106, 66));
-    canvas.restore();
-    canvas.restore();
-  }
-  final bounds = ai == null
-      ? Rect.fromLTWH(12, look.finished ? 30 : 3, 88, 88)
-      : const Rect.fromLTWH(27, 4, 58, 58);
-  final fitted = applyBoxFit(BoxFit.contain, size, bounds.size);
+  // The largest bundled forms are 40 px wide or 30 px tall. Only oversized
+  // imports need to be fitted. Keep the original aspect ratio in that case.
+  final target = applyBoxFit(
+    BoxFit.scaleDown,
+    size * 4,
+    _spriteArea,
+  ).destination;
+  final bounds =
+      Offset(_centerX - _spriteArea.width / 2, look.finished ? 30 : 3) &
+      _spriteArea;
+  final destination = Alignment.bottomCenter.inscribe(target, bounds);
+  final headInset = (_spriteArea.height - target.height).floor();
   canvas.drawImageRect(
     image,
     Offset.zero & size,
-    Alignment.bottomCenter.inscribe(fitted.destination, bounds),
+    destination,
     Paint()..filterQuality = FilterQuality.none,
   );
-  if (look.shiny) {
-    final star = Path()
-      ..moveTo(94, 5)
-      ..lineTo(97, 12)
-      ..lineTo(104, 15)
-      ..lineTo(97, 18)
-      ..lineTo(94, 25)
-      ..lineTo(91, 18)
-      ..lineTo(84, 15)
-      ..lineTo(91, 12)
-      ..close();
-    canvas.drawPath(
-      star,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = const Color(0xff382843),
-    );
-    canvas.drawPath(star, Paint()..color = const Color(0xffffdf58));
-  }
   if (look.finished) {
-    const center = Offset(56, 14);
+    canvas.translate(_centerX, headInset.toDouble());
+    const center = Offset(0, 14);
     canvas.drawCircle(center, 14, Paint()..color = const Color(0xff29243e));
     canvas.drawCircle(center, 12, Paint()..color = const Color(0xffffdf48));
     final ink = Paint()..color = const Color(0xff29243e);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        const Rect.fromLTWH(54, 6, 4, 10),
+        const Rect.fromLTWH(-2, 6, 4, 10),
         const Radius.circular(2),
       ),
       ink,
     );
-    canvas.drawCircle(const Offset(56, 20), 2.2, ink);
+    canvas.drawCircle(const Offset(0, 20), 2.2, ink);
   } else if (look.exploring) {
-    final y = ai == null ? 106.0 : 77.0;
-    final pill = ai == null
-        ? RRect.fromRectAndRadius(
-            const Rect.fromLTWH(14, 94, 84, 24),
-            const Radius.circular(12),
-          )
-        : card;
-    if (ai == null) {
-      canvas.drawRRect(pill, Paint()..color = const Color(0xf51b1c30));
-    }
+    canvas.translate(_centerX, _frameHeight - 14.0);
+    final pill = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(-42, -12, 84, 24),
+      const Radius.circular(12),
+    );
+    canvas.drawRRect(pill, Paint()..color = const Color(0xf51b1c30));
     canvas.drawRRect(
       pill,
       Paint()
@@ -309,46 +350,129 @@ Future<Uint8List> renderPartner(PartnerLook look) async {
         ..color = const Color(0xff777daa),
     );
     canvas.drawCircle(
-      Offset(26, y),
+      const Offset(-30, 0),
       3,
       Paint()..color = const Color(0xff87efb3),
     );
-    void paintText(String text, Offset center, Color color, double width) {
-      final label = TextPainter(
-        text: TextSpan(
-          text: text,
-          style: TextStyle(
-            color: color,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            fontFamily: appFont,
-            fontFamilyFallback: appFontFallback,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      canvas.save();
-      canvas.translate(center.dx, center.dy);
-      if (label.width > width) canvas.scale(width / label.width);
-      label.paint(canvas, Offset(-label.width / 2, -label.height / 2));
-      canvas.restore();
-      label.dispose();
-    }
-
-    paintText(
-      look.remaining == null ? tr('탐험 중…') : clockText(look.remaining!),
-      Offset(61, y),
+    _paintText(
+      canvas,
+      tr('탐험 중…'),
+      const Offset(5, 0),
       const Color(0xfff1f2ff),
       60,
     );
-    if (ai != null) {
-      paintText(ai.tokens, const Offset(56, 93), const Color(0xffc8d1ff), 96);
-      paintText(ai.bonus, const Offset(56, 108), const Color(0xffffdf48), 96);
-    }
   }
+  try {
+    return (
+      pixels: await _pixels(recorder, _frameHeight),
+      headInset: headInset,
+    );
+  } finally {
+    custom?.dispose();
+  }
+}
+
+Future<Uint8List> renderPartnerBubble(PartnerBubble bubble) {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)
+    ..scale(2)
+    ..translate(_centerX - 56, 0);
+  final ai = bubble.ai;
+  final height = _bubbleHeight(ai != null);
+  final bottom = height - 9.0;
+  final left = ai == null ? 15.0 : 2.0;
+  final right = 112 - left;
+  const radius = 11.0;
+  final path = Path()
+    ..moveTo(left + radius, 2)
+    ..lineTo(right - radius, 2)
+    ..quadraticBezierTo(right, 2, right, 2 + radius)
+    ..lineTo(right, bottom - radius)
+    ..quadraticBezierTo(right, bottom, right - radius, bottom)
+    ..lineTo(63, bottom)
+    ..lineTo(56, bottom + 7)
+    ..lineTo(49, bottom)
+    ..lineTo(left + radius, bottom)
+    ..quadraticBezierTo(left, bottom, left, bottom - radius)
+    ..lineTo(left, 2 + radius)
+    ..quadraticBezierTo(left, 2, left + radius, 2)
+    ..close();
+  canvas.save();
+  if (bubble.below) {
+    canvas.translate(0, height.toDouble());
+    canvas.scale(1, -1);
+  }
+  canvas.drawPath(path, Paint()..color = const Color(0xff1b1c30));
+  canvas.drawPath(
+    path,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 1.5
+      ..color = const Color(0xffa6add7),
+  );
+  canvas.restore();
+  if (bubble.below) canvas.translate(0, 7);
+  _paintText(
+    canvas,
+    clockText(bubble.remaining),
+    const Offset(56, 15.5),
+    const Color(0xffffffff),
+    72,
+    fontSize: 15,
+  );
+  if (ai != null) {
+    _paintText(
+      canvas,
+      ai.tokens,
+      const Offset(56, 33.5),
+      const Color(0xffc8d1ff),
+      96,
+    );
+    _paintText(
+      canvas,
+      ai.bonus,
+      const Offset(56, 50),
+      const Color(0xffffdf48),
+      96,
+    );
+  }
+  return _pixels(recorder, height);
+}
+
+void _paintText(
+  Canvas canvas,
+  String text,
+  Offset center,
+  Color color,
+  double width, {
+  double fontSize = 12,
+}) {
+  final label = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: TextStyle(
+        color: color,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w700,
+        fontFamily: appFont,
+        fontFamilyFallback: appFontFallback,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  canvas.save();
+  canvas.translate(center.dx, center.dy);
+  if (label.width > width) canvas.scale(width / label.width);
+  label.paint(canvas, Offset(-label.width / 2, -label.height / 2));
+  canvas.restore();
+  label.dispose();
+}
+
+Future<Uint8List> _pixels(ui.PictureRecorder recorder, int height) async {
   final picture = recorder.endRecording();
   try {
-    final tile = await picture.toImage(224, 240);
+    final tile = await picture.toImage(_frameWidth * 2, height * 2);
     try {
       final data = await tile.toByteData(format: ui.ImageByteFormat.rawRgba);
       return Uint8List.sublistView(data!);
@@ -357,6 +481,5 @@ Future<Uint8List> renderPartner(PartnerLook look) async {
     }
   } finally {
     picture.dispose();
-    custom?.dispose();
   }
 }
