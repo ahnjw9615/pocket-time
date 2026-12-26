@@ -9,7 +9,8 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe">Windows x64 설치 파일 다운로드</a></strong>
+  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe">Windows x64 다운로드</a></strong>
+  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-macos.dmg">macOS DMG 다운로드</a></strong>
   &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0">v0.2.0 릴리스 노트</a>
 </p>
 
@@ -28,19 +29,29 @@
 
 ## 시작하기
 
+저장소에 접근할 수 있는 GitHub 계정으로 로그인한 뒤, 운영체제에 맞는 파일을 받으세요. Flutter나 개발 도구는 필요 없어요.
+
 ### Windows x64
 
-1. [PocketTime-0.2.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe)를 내려받으세요. 이 저장소에 접근할 수 있는 GitHub 계정으로 로그인해야 해요.
-2. 받은 파일을 실행해 설치를 마치세요. 현재 Windows 사용자에게만 설치되며 Flutter나 개발 도구는 필요 없어요.
+1. [PocketTime-0.2.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe)를 내려받으세요.
+2. 받은 파일을 실행해 설치를 마치세요. 현재 Windows 사용자에게만 설치돼요.
 3. 시작 메뉴에서 **Pocket Time**을 열고 첫 파트너를 고르세요.
 
 **업데이트할 때**는 [게임 기록을 백업](docs/PLAY.md#백업과-복원)한 뒤 작업 표시줄의 트레이에서 몬스터볼을 우클릭해 **앱 종료**를 선택하세요. 창의 ×를 누르면 트레이에 남아 있어요. 기존 앱을 지우지 않고 새 설치 파일을 실행하면 돼요.
 
-이번 설치 파일에는 코드 서명이 없어요. [릴리스 노트](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0)에 게시한 SHA-256 값을 [다운로드한 파일과 비교](docs/PLAY.md#설치와-업데이트)할 수 있어요.
+Windows 설치 파일에는 코드 서명이 없어요.
 
 ### macOS
 
-Mac용 DMG는 아직 배포하지 않았어요. Mac에서는 [소스에서 직접 실행](#소스에서-직접-실행)하거나 [DMG를 만드는 방법](packaging/README.md#macos)을 참고하세요.
+1. [PocketTime-0.2.0-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-macos.dmg)를 내려받아 여세요. macOS 12 이상에서 Apple Silicon과 Intel Mac 모두 같은 파일을 사용해요.
+2. **Pocket Time**을 **Applications(응용 프로그램)** 폴더로 드래그하세요.
+3. Finder에서 Pocket Time 디스크를 꺼낸 뒤 응용 프로그램 폴더에서 **Pocket Time**을 여세요.
+
+**업데이트할 때**는 [게임 기록을 백업](docs/PLAY.md#백업과-복원)하고 메뉴 막대의 발바닥 아이콘에서 **앱 종료**를 선택한 뒤 기존 앱을 교체하세요.
+
+이번 Mac 앱은 Apple Developer ID 서명과 공증을 받지 않아 처음 열 때 차단될 수 있어요. [Apple의 앱 열기 안내](https://support.apple.com/ko-kr/102445)를 참고하세요.
+
+두 설치 파일의 SHA-256 값은 [릴리스 노트](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0)에 있어요. [다운로드한 파일과 비교하는 방법](docs/PLAY.md#설치와-업데이트)도 확인할 수 있어요.
 
 ## 첫 탐험은 이렇게
 

@@ -231,9 +231,11 @@
 
 ## 설치와 업데이트
 
-Windows에서는 [v0.2.0 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0)의 **Assets**에서 `PocketTime-0.2.0-windows-x64.exe`를 받는다. 다운로드 링크에서 404가 뜨면 저장소에 접근할 수 있는 GitHub 계정으로 로그인했는지 확인한다.
+[v0.2.0 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0)의 **Assets**에서 운영체제에 맞는 파일을 받는다. 404가 뜨면 저장소에 접근할 수 있는 GitHub 계정으로 로그인했는지 확인한다. 아래 명령은 파일을 받은 폴더에서 실행한다. SHA-256 값이 릴리스 노트의 해당 파일과 다르면 실행하지 않는다.
 
-이 버전의 설치 파일에는 코드 서명이 없다. 받은 파일을 확인하려면 다운로드한 폴더에서 PowerShell을 열고 다음 명령을 실행한다. 출력된 해시가 릴리스 노트의 SHA-256 값과 다르면 실행하지 않는다.
+### Windows x64 설치
+
+이 버전의 EXE에는 코드 서명이 없다. PowerShell에서 다음 명령으로 파일을 확인한다.
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath '.\PocketTime-0.2.0-windows-x64.exe'
@@ -241,4 +243,16 @@ Get-FileHash -Algorithm SHA256 -LiteralPath '.\PocketTime-0.2.0-windows-x64.exe'
 
 설치 파일을 실행한 뒤 시작 메뉴에서 **Pocket Time**을 연다. 업데이트할 때는 먼저 [게임 기록을 백업](#백업과-복원)하고 트레이의 몬스터볼을 우클릭해 **앱 종료**를 선택한 뒤 새 설치 파일을 실행한다. 앱은 현재 사용자의 `%LOCALAPPDATA%\Programs\Pocket Time`에 설치되고 게임 기록은 `%APPDATA%\dev.h0ng95\pocket_time`에 따로 남는다. Windows 설정에서 앱을 제거해도 기록은 유지된다.
 
-macOS 설치 파일은 아직 배포하지 않았다. [Mac에서 DMG 만들기](../packaging/README.md#macos)에서 필요한 도구와 검사 방법을 확인할 수 있다.
+### macOS 설치
+
+Apple Silicon과 Intel Mac용 앱을 하나의 DMG에 담았다. 터미널에서 다음 명령으로 파일을 확인한다.
+
+```sh
+shasum -a 256 PocketTime-0.2.0-macos.dmg
+```
+
+1. DMG를 열고 **Pocket Time**을 **Applications(응용 프로그램)** 폴더에 끌어다 놓는다.
+2. Finder의 사이드바에서 Pocket Time 디스크를 꺼내고 응용 프로그램 폴더에서 앱을 연다.
+3. 이 버전에는 Apple Developer ID 서명과 공증이 없어 macOS가 실행을 차단할 수 있다. 파일 출처와 해시를 확인한 뒤 [Apple의 앱 열기 안내](https://support.apple.com/ko-kr/102445)를 참고한다.
+
+업데이트 전에는 [게임 기록을 백업](#백업과-복원)하고 메뉴 막대의 발바닥 아이콘에서 **앱 종료**를 선택한다. 새 DMG에서 앱을 복사할 때 기존 앱을 대치한다. 창을 닫기만 하면 앱이 계속 실행된다.

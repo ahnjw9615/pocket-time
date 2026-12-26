@@ -1,6 +1,6 @@
 # Pocket Time 설치 파일 만들기
 
-[v0.2.0 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0)에는 Windows x64 설치 파일만 제공한다. 버전은 `pubspec.yaml`에서 관리한다. 저장 형식은 버전 7, 내보내는 백업 형식은 버전 1이다. 아래 스크립트는 로컬 패키지를 만들고 검사한다. GitHub 업로드, 배포용 인증서 서명과 macOS 공증은 자동으로 수행하지 않는다.
+[v0.2.0 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0)에서 Windows x64 설치 파일과 macOS 유니버설 DMG를 제공한다. 버전은 `pubspec.yaml`에서 관리한다. 저장 형식은 버전 7, 내보내는 백업 형식은 버전 1이다. 아래 스크립트는 패키지를 만들고 검사한다. 릴리스 게시, 배포용 인증서 서명과 macOS 공증은 별도 단계다.
 
 ## Windows x64
 
@@ -27,9 +27,17 @@ bash packaging/macos/build.sh
 
 [DMG 스크립트](macos/build.sh)는 릴리스 앱과 Applications 바로 가기를 담는다. 이미지를 검사하고 읽기 전용으로 마운트해 임시 Applications 폴더에서 앱 교체, 실행 파일 대조, 제거와 별도 데이터 보존을 확인한다. 선택 인수로 이전 `pocket_time.app` 경로를 전달할 수 있다. 결과는 `dist/PocketTime-버전-macos.dmg`에 생성된다.
 
-## 10차 확인 기록
+### GitHub Actions에서 DMG 만들기
 
-Windows에서 0.1.0 설치, 0.2.0 업데이트와 제거를 위의 격리된 방식으로 확인했다. 개발용 0.2.0 릴리스 실행본이 기존 0.1.0의 실제 진행 기록을 이어받는 것도 별도로 확인했다. macOS에서는 스크립트의 Bash 구문과 권한 파일 XML만 검사했다.
+1. [macOS DMG 워크플로](https://github.com/h0ng95/pocket-time/actions/workflows/macos-dmg.yml)에서 **Run workflow**를 누르고 빌드할 브랜치를 선택한다. 커밋을 푸시할 때는 자동 실행되지 않는다.
+2. [워크플로](../.github/workflows/macos-dmg.yml)는 `.fvmrc`의 Flutter 버전과 `pubspec.lock`을 사용한다. 임시 설치본의 서명 무결성과 arm64·x86_64 포함 여부를 확인하고 앱을 실행해 게임 DB가 열리는지 검사한다.
+3. 성공한 실행의 **Artifacts**에서 `PocketTime-macOS`를 받아 압축을 푼다. 보관 기간은 3일이다. 터미널에서 `shasum -a 256 -c SHA256SUMS`로 확인하고 DMG를 해당 버전의 릴리스에 첨부한다. 릴리스 노트에는 DMG 자체의 해시를 기재한다.
+
+## v0.2.0 확인 기록
+
+Windows에서 0.1.0 설치, 0.2.0 업데이트와 제거를 위의 격리된 방식으로 확인했다. 개발용 0.2.0 릴리스 실행본이 기존 0.1.0의 실제 진행 기록을 이어받는 것도 별도로 확인했다.
+
+[macOS 26의 Apple Silicon 러너](https://github.com/h0ng95/pocket-time/actions/runs/51887266455)에서 Xcode 26.6으로 빌드했다. DMG 마운트, 동일 버전 앱 교체, DB 열기, 제거와 별도 테스트 파일 보존을 확인했다. 최소 운영체제는 앱 설정 기준 macOS 12.0이다. Intel용 실행 코드는 포함 여부를 검사했고 Intel Mac에서 직접 실행하지는 않았다. 앱은 임시 서명 상태이며 Apple Developer ID 서명과 공증은 받지 않았다.
 
 깨끗한 Windows와 실제 Mac에서는 아래 항목을 추가로 확인한다.
 
