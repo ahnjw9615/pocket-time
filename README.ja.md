@@ -9,6 +9,12 @@
 <h1 align="center">Pocket Time · ポケットタイム</h1>
 
 <p align="center">
+  <a href="https://github.com/h0ng95/pocket-time/releases/latest"><img src="https://img.shields.io/github/v/release/h0ng95/pocket-time?label=Release&amp;color=6356ce" alt="最新リリース"></a>
+  <a href="https://github.com/h0ng95/pocket-time/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fh0ng95%2Fpocket-time%2Fbadges%2Fdownloads.json" alt="全バージョンのWindows・macOSインストーラーの累計ダウンロード数"></a>
+  <a href="https://github.com/h0ng95/pocket-time/stargazers"><img src="https://img.shields.io/github/stars/h0ng95/pocket-time?style=flat&amp;label=Stars&amp;color=ad6200" alt="GitHubスター数"></a>
+</p>
+
+<p align="center">
   <strong>あなたが集中している間、相棒はデスクトップで探検に出かけます。</strong>
 </p>
 

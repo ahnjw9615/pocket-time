@@ -9,6 +9,12 @@
 <h1 align="center">Pocket Time</h1>
 
 <p align="center">
+  <a href="https://github.com/h0ng95/pocket-time/releases/latest"><img src="https://img.shields.io/github/v/release/h0ng95/pocket-time?label=Release&amp;color=6356ce" alt="Latest release"></a>
+  <a href="https://github.com/h0ng95/pocket-time/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fh0ng95%2Fpocket-time%2Fbadges%2Fdownloads.json" alt="Total Windows and macOS installer downloads across all releases"></a>
+  <a href="https://github.com/h0ng95/pocket-time/stargazers"><img src="https://img.shields.io/github/stars/h0ng95/pocket-time?style=flat&amp;label=Stars&amp;color=ad6200" alt="GitHub stars"></a>
+</p>
+
+<p align="center">
   <strong>While you focus, your partner explores your desktop.</strong>
 </p>
 

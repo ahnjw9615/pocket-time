@@ -1,0 +1,49 @@
+name: Installer downloads
+
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: installer-downloads
+
+jobs:
+  update:
+    if: github.repository == 'h0ng95/pocket-time'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Count published installers and refresh the README badge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          # Exclude updater metadata, checksums and source archives.
+          count=$(gh api --paginate "$repo/releases?per_page=100" | jq -se '
+            [.[][] | select(.draft == false) | .assets[]
+             | select(.state == "uploaded" and (.name | test("\\.(exe|dmg)$"; "i")))
+             | .download_count] | add // 0')
+          echo "Installer downloads: $count"
+
+          # The badges branch contains only the Shields.io endpoint.
+          file="$repo/contents/downloads.json"
+          current=$(gh api "$file?ref=badges")
+          badge=$(jq -er '.content' <<< "$current" | base64 --decode)
+          updated=$(jq -ce --arg count "$count" '.message = $count' <<< "$badge")
+          if [[ "$badge" == "$updated" ]]; then
+            echo "Count unchanged"
+            exit 0
+          fi
+
+          content=$(printf '%s' "$updated" | base64 --wrap=0)
+          gh api --method PUT "$file" --silent \
+            -f branch=badges -f sha="$(jq -er '.sha' <<< "$current")" \
+            -f message="chore: refresh installer downloads ($count)" -f content="$content"

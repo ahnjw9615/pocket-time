@@ -9,6 +9,12 @@
 <h1 align="center">Pocket Time · 포켓타임</h1>
 
 <p align="center">
+  <a href="https://github.com/h0ng95/pocket-time/releases/latest"><img src="https://img.shields.io/github/v/release/h0ng95/pocket-time?label=Release&amp;color=6356ce" alt="최신 릴리스"></a>
+  <a href="https://github.com/h0ng95/pocket-time/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fh0ng95%2Fpocket-time%2Fbadges%2Fdownloads.json" alt="모든 버전의 Windows·macOS 설치 파일 누적 다운로드 수"></a>
+  <a href="https://github.com/h0ng95/pocket-time/stargazers"><img src="https://img.shields.io/github/stars/h0ng95/pocket-time?style=flat&amp;label=Stars&amp;color=ad6200" alt="GitHub 스타 수"></a>
+</p>
+
+<p align="center">
   <strong>내가 집중하는 동안, 파트너는 바탕화면에서 탐험을 떠나요.</strong>
 </p>
 
