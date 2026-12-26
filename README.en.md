@@ -27,6 +27,7 @@
   <a href="#installation">Installation</a> ·
   <a href="#a-quick-tour">A quick tour</a> ·
   <a href="#bonus-xp-for-ai-usage">AI bonus XP</a> ·
+  <a href="#contributing">Contributing</a> ·
   <a href="docs/PLAY.md">Player guide</a> ·
   <a href="docs/DEVELOPMENT.md">Developer guide</a> ·
   <a href="ROADMAP.md">Roadmap</a>
@@ -142,6 +143,14 @@ In the 25-minute example above, **7,500 tokens** earn a **30% bonus**. Another 2
 
 Cached tokens and usage while paused don’t count. You receive the bonus once, [when the expedition ends](design/screens/ai_result.en.png). Pocket Time reads logs from connected tools locally. It never saves or sends your conversations or code. [How token counting and bonuses work](docs/PLAY.md#ai-경험치)
 
+## Contributing
+
+Found a bug during an expedition, an awkward translation, or a move that differs from the games? Let us know. For larger changes like support for another AI tool, start with an issue so we can discuss the idea.
+
+[Report a bug](https://github.com/h0ng95/pocket-time/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/h0ng95/pocket-time/issues/new?template=feature.yml) · [Contribution guide](CONTRIBUTING.md)
+
+Issues and pull requests are public. Keep AI logs, chats, save files, and private or workplace information out of them.
+
 ## Run from source
 
 For development, install Git and FVM, then fetch the project and its dependencies.
@@ -197,6 +206,10 @@ Under **Settings → Sprites**, choose one PNG or import a whole folder. The [fi
 ## License and copyright
 
 Pocket Time is an unofficial, noncommercial game made by a Pokémon fan.
+
+The [Pocket Time Noncommercial License](LICENSE) covers original code and documentation text. You may modify, share, and contribute to the project for noncommercial purposes and use the timer personally at work. Sales, advertising revenue, integration into commercial products or services, and organization-wide or team deployments are not permitted.
+
+Pokémon materials and third-party libraries are outside the scope of this license.
 
 Pokémon names, characters, sprites, and related intellectual property belong to their respective rights holders, including Nintendo, GAME FREAK, Creatures, and The Pokémon Company.
 

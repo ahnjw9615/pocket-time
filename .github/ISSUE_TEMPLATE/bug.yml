@@ -1,0 +1,50 @@
+name: "버그 제보 · Bug report · 不具合報告"
+description: "오류, 잘못된 게임 정보, 번역 문제 · Bugs, data errors, or translation issues · 不具合、データや翻訳の誤り"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        한국어, English, 日本語 중 편한 언어로 작성해 주세요.
+
+        공개 글입니다. 실제 AI 로그, 대화, 코드, 저장 파일, 개인·회사 정보는 올리지 마세요.
+
+        Issues are public. Leave out raw AI logs, chats, private code, saves, and personal or workplace details.
+
+        投稿は公開されます。AIの生ログや会話、非公開コード、セーブデータ、個人情報や社内情報は載せないでください。
+  - type: input
+    id: version
+    attributes:
+      label: "앱 버전 · App version · アプリのバージョン"
+      placeholder: "v0.3.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "운영체제와 표시 언어 · OS and app language · OSと表示言語"
+      placeholder: "Windows 11 · 한국어 / macOS 15 · English / macOS 26 · 日本語"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "재현 방법 · Steps to reproduce · 再現手順"
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: "실제 결과 · What happened? · 実際の動作"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "기대한 결과 · What did you expect? · 期待した動作"
+    validations:
+      required: true

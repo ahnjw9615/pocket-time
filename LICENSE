@@ -1,0 +1,57 @@
+Pocket Time Noncommercial License 1.0
+
+Copyright (c) 2026 h0ng95 and the respective Pocket Time contributors
+
+1. Scope
+
+This license covers the original Pocket Time source code, the compiled
+forms of that code, and original documentation text provided under these
+terms (the "Work"). Each contributor retains copyright in their work
+and grants these permissions only for rights they control.
+
+This license grants no rights to Pokémon names, characters, game data,
+sprites, badges, artwork, logos, or other third-party material, including
+material shown in screenshots and demos. Dependencies, third-party code,
+and other separately licensed components keep their own terms. Inclusion
+in this repository or a build does not grant permission to redistribute
+those materials.
+
+2. Permissions
+
+You may use, copy, study, modify, and share the Work, including modified
+versions, without charge for noncommercial purposes. These include
+personal projects, learning, testing, and contributing to Pocket Time.
+
+You may also run Pocket Time for your own focus sessions while doing
+paid work, including on a work computer you are authorized to use.
+This personal permission includes using the local AI usage features.
+It does not permit deployment by or on behalf of an organization.
+
+3. Limits
+
+You may not use the Work for commercial purposes. This includes selling
+copies, charging for access or features, monetizing it through advertising,
+or including it in a commercial product or service, even as a free feature.
+Organizations may not deploy or distribute the Work as an internal tool,
+including through a managed installation or shared service.
+
+4. Sharing and contributions
+
+When sharing the Work, include this license and retain copyright notices.
+Identify any modifications you made. The original Work remains subject
+to these terms. You must have separate permission for any excluded
+materials you distribute, unless applicable law permits that use.
+
+By intentionally submitting a contribution for inclusion in Pocket Time,
+you confirm that you have the right to submit it under this license.
+You grant the maintainers and recipients the same permissions under
+these terms, including the right to incorporate, modify, build, and
+distribute your contribution as part of Pocket Time.
+
+5. Warranty and liability
+
+The Work is provided as is, without warranties of any kind. To the
+extent permitted by law, the copyright holders and contributors are
+not liable for claims or damages arising from use of the Work.
+Nothing here restricts rights that applicable law does not allow
+these terms to restrict.

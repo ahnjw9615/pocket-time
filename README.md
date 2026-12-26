@@ -27,6 +27,7 @@
   <a href="#시작하기">설치 방법</a> ·
   <a href="#둘러보기">둘러보기</a> ·
   <a href="#탐험-중-ai-경험치">AI 경험치</a> ·
+  <a href="#기여하기">기여하기</a> ·
   <a href="docs/PLAY.md">플레이 가이드</a> ·
   <a href="docs/DEVELOPMENT.md">개발 가이드</a> ·
   <a href="ROADMAP.md">로드맵</a>
@@ -140,6 +141,14 @@ Windows 설치 파일에는 코드 서명이 없어요.
 
 캐시와 일시 정지 중 사용량은 제외하고, [탐험 완료 시](design/screens/ai_result.png) 한 번만 경험치를 지급해요. 연결한 도구의 로그는 이 기기에서만 읽고 대화나 코드를 저장하거나 전송하지 않아요. [집계 방식과 보너스 계산 예시](docs/PLAY.md#ai-경험치)
 
+## 기여하기
+
+포켓타임을 함께 만들어 가요. 탐험 중 발견한 버그, 어색한 번역, 실제 게임과 다른 기술 정보도 알려 주세요. 새 AI 도구 연동처럼 큰 변경은 먼저 이슈에서 이야기해요.
+
+[버그 제보](https://github.com/h0ng95/pocket-time/issues/new?template=bug.yml) · [기능 제안](https://github.com/h0ng95/pocket-time/issues/new?template=feature.yml) · [기여 가이드](CONTRIBUTING.ko.md)
+
+이슈와 PR은 공개돼요. 실제 AI 로그, 대화, 게임 저장 파일, 개인·회사 정보는 올리지 마세요.
+
 ## 소스에서 직접 실행
 
 개발용으로 실행하려면 Git과 FVM을 준비하고 아래 명령으로 프로젝트와 필요한 패키지를 받아 주세요.
@@ -195,6 +204,10 @@ fvm flutter pub get
 ## 라이선스 및 저작권
 
 포켓타임은 포켓몬을 사랑하는 팬이 만든 비공식·비영리 팬 게임입니다.
+
+직접 작성한 코드와 문서에는 [포켓타임 비상업용 라이선스](LICENSE)가 적용됩니다. 비상업적 수정·공유·기여와 직장에서 개인이 집중 타이머로 쓰는 것은 허용합니다. 판매, 광고 수익화, 상용 제품·서비스 탑재, 조직 차원의 사내 배포는 허용하지 않습니다.
+
+이 라이선스는 포켓몬 자료와 외부 라이브러리에 적용되지 않습니다.
 
 포켓몬의 명칭, 캐릭터, 도트 이미지 및 관련 지식재산권은 Nintendo, GAME FREAK, Creatures, The Pokémon Company 등 각 권리자에게 귀속됩니다.
 
