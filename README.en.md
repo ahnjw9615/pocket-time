@@ -1,0 +1,186 @@
+<p align="center">
+  <a href="README.md">한국어</a> · <strong>English</strong> · <a href="README.ja.md">日本語</a>
+</p>
+
+<p align="center">
+  <img src="design/readme-logo.png" width="88" alt="A charcoal Pocket Time console with a Poké Ball on the screen">
+</p>
+
+<h1 align="center">Pocket Time</h1>
+
+<p align="center">
+  <strong>While you focus, your partner explores your desktop.</strong>
+</p>
+
+<p align="center">
+  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe">Download for Windows x64</a></strong>
+  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-macos.dmg">Download for macOS (DMG)</a></strong>
+  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0">v0.2.0 release notes</a>
+</p>
+
+<p align="center">
+  <a href="#installation">Installation</a> ·
+  <a href="#a-quick-tour">A quick tour</a> ·
+  <a href="#bonus-xp-for-ai-usage">AI bonus XP</a> ·
+  <a href="docs/PLAY.md">Player guide</a> ·
+  <a href="docs/DEVELOPMENT.md">Developer guide</a> ·
+  <a href="ROADMAP.md">Roadmap</a>
+</p>
+
+![A 25-minute expedition. The console hides, Croconaw shows the time left on the desktop, and the results screen shows levels and rewards.](design/screens/pocket-time.gif)
+
+Pocket Time is a **desktop timer that helps you raise Pokémon while you focus**. Your party earns XP as you work. Save up encounter tickets and use them to meet wild Pokémon on your next break. You can step away without missing a chance to catch one.
+
+**Pocket Time v0.2.0 is in Korean.** This guide pairs Korean button labels with English translations so you can follow along. The screenshots and linked project guides are in Korean.
+
+## Installation
+
+Sign in to a GitHub account with access to this repository and download the file for your operating system. You can run Pocket Time without Flutter or any developer tools.
+
+### Windows x64
+
+1. Download [PocketTime-0.2.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe).
+2. Run the installer. It installs Pocket Time for your Windows account only.
+3. Open **Pocket Time** from the Start menu and choose your first partner.
+
+**To update**, [back up your save](docs/PLAY.md#백업과-복원), right-click the Poké Ball in the system tray, and select **앱 종료** (Quit). The × button leaves the app running in the tray. Run the new installer over your existing installation.
+
+The Windows installer is unsigned.
+
+### macOS
+
+1. Download and open [PocketTime-0.2.0-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-macos.dmg). The same file works on Apple silicon and Intel Macs running macOS 12 or later.
+2. Drag **Pocket Time** to the **Applications** folder.
+3. Eject the Pocket Time disk in Finder, then open **Pocket Time** from Applications.
+
+**To update**, [back up your save](docs/PLAY.md#백업과-복원), click the paw icon in the menu bar, and select **앱 종료** (Quit). Replace the app in Applications with the new copy.
+
+This build has no Apple Developer ID signature or notarization, so macOS may block it on first launch. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
+
+The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0) list the SHA-256 checksums for both downloads. Follow the [file verification instructions](docs/PLAY.md#설치와-업데이트) to compare yours.
+
+## Your first expedition
+
+1. **Choose a partner.** Start in Kanto, Johto, Hoenn, or Sinnoh. Your party travels with you when you switch regions.
+2. **Set your focus timer.** On Home (홈), keep the default of 25 minutes or choose a duration from 5 to 120 minutes. Select **탐험 시작** (Start expedition) to start the timer and hide the console.
+3. **Click your partner when the exclamation mark appears.** The results show how much XP and friendship your Pokémon gained and which moves they can learn.
+4. **Open Battle (배틀) on your break.** Your first wild encounter is free. After that, you earn one encounter ticket for every 20 minutes of expedition time.
+
+## A quick tour
+
+<table>
+  <tr>
+    <td width="42%" align="center">
+      <img src="design/screens/exploring.png" width="252" alt="Expedition panel showing the time left and buttons to continue or pause and open the console">
+    </td>
+    <td width="58%" valign="middle">
+      <h3>Check the timer without losing your place</h3>
+      <p>Hover over your partner to see the time left. Click to open the small expedition panel. Select <strong>계속 탐험</strong> (Continue expedition) to get back to work.</p>
+      <p>Need a break? Select <strong>일시 정지하고 열기</strong> (Pause and open). The console opens and both the timer and rewards pause.</p>
+      <a href="docs/PLAY.md#바탕화면-파트너와-트레이">Hide your partner or pin it in place</a>
+    </td>
+  </tr>
+  <tr>
+    <td valign="middle">
+      <h3>See how your whole party grew</h3>
+      <p>Keep the same party for a 25-minute expedition and your partner earns <strong>4,050 base XP</strong>. The rest of your party earns <strong>2,700 XP each</strong>. Check who leveled up and how close each Pokémon is to evolving.</p>
+      <p>Using Codex or Claude Code? Turn on <a href="#bonus-xp-for-ai-usage">AI bonus XP</a> to earn up to <strong>50% extra XP</strong> based on your usage during the expedition.</p>
+      <a href="design/screens/level_up.png">Leveling up</a> · <a href="design/screens/move_lesson.png">Replacing a move</a> · <a href="docs/PLAY.md#혼자서-진화하기">Evolution requirements</a>
+    </td>
+    <td align="center">
+      <img src="design/screens/party_growth.png" width="252" alt="Party report showing XP, friendship, and evolution requirements for Croconaw and Aipom">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="design/screens/ball_throw.png" width="210" alt="A Trainer throws a Poké Ball at a wild level 13 Hoothoot battling Croconaw">
+    </td>
+    <td valign="middle">
+      <h3>Take a turn on your break</h3>
+      <p>Lower a wild Pokémon’s HP and compare the catch chances for each ball. A Pokémon you catch keeps the level it had when you met it. If your party already has six Pokémon, it goes into storage.</p>
+      <p>Gym battles cost no encounter tickets. Each Badge you earn opens a new area to explore in that region.</p>
+      <a href="design/screens/catch_report.png">First Pokédex entry</a> · <a href="docs/GYMS.md">Gym Leader teams</a>
+    </td>
+  </tr>
+</table>
+
+**Explore 36 areas across four regions, register 493 species in your Pokédex, and collect 32 Gym Badges.** The [screenshot gallery](design/screens/README.md) also covers the Pokédex, Pokémon Center, shop, and Gyms.
+
+## Bonus XP for AI usage
+
+Open [Settings → AI bonus XP (설정 → AI 경험치)](design/screens/ai_settings.png) and connect Codex, Claude Code, or both. Both are off by default. During an expedition, usage updates **every 10 seconds**, even while the console is hidden.
+
+<table>
+  <tr>
+    <th width="44%">Hover over your partner</th>
+    <th width="56%">Click your partner</th>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">
+      <img src="design/screens/ai_hover.png" width="150" alt="Desktop partner with 18 minutes 30 seconds left, 7,500 tokens used, and an estimated 30% bonus">
+      <p>Check the time left, total tokens, and estimated bonus at a glance.</p>
+    </td>
+    <td align="center" valign="middle">
+      <img src="design/screens/ai_exploring.png" width="252" alt="Expedition panel showing 5,000 Codex tokens and 2,500 Claude Code tokens, with 2,500 more needed for a 40% bonus">
+      <p>See usage by tool and how many more tokens you need for the next bonus without pausing your expedition.</p>
+    </td>
+  </tr>
+</table>
+
+In the 25-minute example above, **7,500 tokens** earn a **30% bonus**. Another 2,500 tokens bring it to 40%. At 30,000 tokens, the display reads `MAX +50%`. The thresholds scale with the duration you set.
+
+Cached tokens and usage while paused don’t count. You receive the bonus once, [when the expedition ends](design/screens/ai_result.png). Pocket Time reads logs from connected tools locally. It never saves or sends your conversations or code. [How token counting and bonuses work](docs/PLAY.md#ai-경험치)
+
+## Run from source
+
+For development, install Git and FVM, then fetch the project and its dependencies.
+
+```sh
+git clone https://github.com/h0ng95/pocket-time.git
+cd pocket-time
+fvm install 3.50.1
+fvm flutter pub get
+```
+
+Run the command for your platform from the project directory. The repository includes the sprites and game data.
+
+| Platform | Required tools | Command |
+| --- | --- | --- |
+| Windows | Visual Studio with the Desktop development with C++ workload | `fvm flutter run -d windows` |
+| macOS | Xcode | `fvm flutter run -d macos` |
+
+[Build and test](docs/DEVELOPMENT.md#실행과-검사) · [Create a Windows installer or macOS DMG](packaging/README.md) · [Install and update](docs/PLAY.md#설치와-업데이트)
+
+## FAQ
+
+<details>
+<summary><strong>Does closing the console end my expedition?</strong></summary>
+
+Clicking <kbd>×</kbd> in the upper-right corner hides the window and your expedition continues. If you quit the app, Pocket Time counts the time you were away when you reopen it. For example, if you quit with 10 minutes left and return an hour later, you get credit for 10 minutes. A paused expedition stays paused.
+
+</details>
+
+<details>
+<summary><strong>Where can I see how long I focused today?</strong></summary>
+
+[Home (홈)](design/screens/home.png) shows your daily goal and the last seven days of activity. Only completed expeditions count, and each counts toward the day it finished. Select **오늘 목표** (Today’s goal) to [change your daily goal](design/screens/focus_goal.png). The default is four 25-minute sessions, or 100 minutes.
+
+</details>
+
+<details>
+<summary><strong>How do I move my save to another computer?</strong></summary>
+
+Pocket Time saves your progress on your computer. Go to **설정 → 백업 · 복원 → 폴더에 백업 저장** (Settings → Backup and restore → Save backup to folder). Transfer the resulting `.ptbackup` file to your new computer and import it there. Review [what the backup includes and how to restore it](docs/PLAY.md#백업과-복원) first.
+
+</details>
+
+<details>
+<summary><strong>Can I use my own pixel art for my partner?</strong></summary>
+
+Under **설정 → 도트 관리** (Settings → Manage sprites), choose one PNG or import a whole folder. The [file naming and size guide](docs/PLAY.md#내-도트-사용하기) explains how to supply regular and Shiny sprites and party icons.
+
+</details>
+
+---
+
+Pocket Time is an unofficial fan project. [Design decisions](PLAN.md#주요-결정과-이유) · [Data sources](docs/DEVELOPMENT.md#데이터-출처와-재생성) · [Sprite credits](docs/PLAY.md#기본-도트와-도감)

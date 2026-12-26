@@ -1,4 +1,8 @@
 <p align="center">
+  <strong>한국어</strong> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a>
+</p>
+
+<p align="center">
   <img src="design/readme-logo.png" width="88" alt="화면에 몬스터볼이 떠 있는 차콜색 포켓타임 게임기">
 </p>
 
