@@ -194,6 +194,10 @@ Under **Settings → Sprites**, choose one PNG or import a whole folder. The [fi
 
 ---
 
+## Sprite credits and rights
+
+Pocket Time includes 579 standard-resolution Pokémon sprites from Generations I–IV, shared by [Game Pixel Archive (211grims)](https://blog.naver.com/211grims). The posts for [Totodile](https://blog.naver.com/211grims/221144586505) and [Croconaw](https://blog.naver.com/211grims/221144588423) explain how the designs are based on the official game sprites.
+
 Pocket Time is an independent fan project with no affiliation to The Pokémon Company, Nintendo, GAME FREAK, or Creatures. Pokémon names, characters, and artwork belong to their respective rights holders.
 
-[Design decisions](PLAN.md#주요-결정과-이유) · [Data sources](docs/DEVELOPMENT.md#데이터-출처와-재생성) · [Sprite credits](docs/PLAY.md#기본-도트와-도감)
+[Design decisions](PLAN.md#주요-결정과-이유) · [Data sources](docs/DEVELOPMENT.md#데이터-출처와-재생성) · [Built-in sprites and Pokédex](docs/PLAY.md#기본-도트와-도감)

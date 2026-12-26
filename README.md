@@ -192,6 +192,10 @@ fvm flutter pub get
 
 ---
 
+## 도트 출처와 권리 안내
+
+포켓타임에 내장된 1~4세대 포켓몬 도트 579장은 [Game Pixel Archive (211grims)](https://blog.naver.com/211grims)에서 공유한 기본 해상도 도안이에요. [리아코](https://blog.naver.com/211grims/221144586505)와 [엘리게이](https://blog.naver.com/211grims/221144588423) 게시글에서 원본 게임 도트에 대한 설명을 볼 수 있어요.
+
 포켓타임은 The Pokémon Company, Nintendo, GAME FREAK, Creatures와 무관하게 개인이 만든 팬 게임이에요. 포켓몬 관련 명칭, 캐릭터, 이미지의 권리는 각 권리자에게 있어요.
 
-[기획 배경](PLAN.md#주요-결정과-이유) · [데이터 출처](docs/DEVELOPMENT.md#데이터-출처와-재생성) · [도트 출처](docs/PLAY.md#기본-도트와-도감)
+[기획 배경](PLAN.md#주요-결정과-이유) · [데이터 출처](docs/DEVELOPMENT.md#데이터-출처와-재생성) · [기본 도트와 도감](docs/PLAY.md#기본-도트와-도감)

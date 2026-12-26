@@ -36,14 +36,14 @@ bash packaging/macos/build.sh
 ## v0.3.0 확인 기록
 
 - [v0.3.0 소스](https://github.com/h0ng95/pocket-time/tree/v0.3.0)로 두 설치 파일을 만들었다. Windows 설치 프로그램은 영어·한국어·일본어를 지원한다. 격리한 경로에 v0.2.0 태그로 빌드한 앱을 설치하고 v0.3.0으로 업데이트한 뒤 제거했다. 설치 파일 대조, 등록 버전, 바로 가기, 별도 데이터 보존 검사를 통과했다.
-- [macOS 26 빌드](https://github.com/h0ng95/pocket-time/actions/runs/51898466175)에서 Xcode 26.6으로 만든 DMG를 마운트해 동일 버전 앱 교체, 한국어·일본어 메뉴 포함, 서명 무결성, 앱 실행과 게임 DB 열기, 제거 후 별도 데이터 보존을 검사했다. 최소 버전은 macOS 12.0이다. arm64와 x86_64 포함 여부를 확인했고 Intel 실기 테스트는 진행하지 않았다.
+- macOS 26에서 [DMG 빌드 워크플로](../.github/workflows/macos-dmg.yml)와 Xcode 26.6으로 만든 DMG를 마운트해 동일 버전 앱 교체, 한국어·일본어 메뉴 포함, 서명 무결성, 앱 실행과 게임 DB 열기, 제거 후 별도 데이터 보존을 검사했다. 최소 버전은 macOS 12.0이다. arm64와 x86_64 포함 여부를 확인했고 Intel 실기 테스트는 진행하지 않았다.
 - Windows EXE는 코드 서명이 없다. macOS 앱은 임시 서명 상태이며 Apple Developer ID 서명과 공증은 받지 않았다.
 
 ## v0.2.0 확인 기록
 
 Windows에서 0.1.0 설치, 0.2.0 업데이트와 제거를 위의 격리된 방식으로 확인했다. 개발용 0.2.0 릴리스 실행본이 기존 0.1.0의 실제 진행 기록을 이어받는 것도 별도로 확인했다.
 
-[macOS 26의 Apple Silicon 러너](https://github.com/h0ng95/pocket-time/actions/runs/51887266455)에서 Xcode 26.6으로 빌드했다. DMG 마운트, 동일 버전 앱 교체, DB 열기, 제거와 별도 테스트 파일 보존을 확인했다. 최소 운영체제는 앱 설정 기준 macOS 12.0이다. Intel용 실행 코드는 포함 여부를 검사했고 Intel Mac에서 직접 실행하지는 않았다. 앱은 임시 서명 상태이며 Apple Developer ID 서명과 공증은 받지 않았다.
+macOS 26의 Apple Silicon 러너에서 Xcode 26.6으로 빌드했다. DMG 마운트, 동일 버전 앱 교체, DB 열기, 제거와 별도 테스트 파일 보존을 확인했다. 최소 운영체제는 앱 설정 기준 macOS 12.0이다. Intel용 실행 코드는 포함 여부를 검사했고 Intel Mac에서 직접 실행하지는 않았다. 앱은 임시 서명 상태이며 Apple Developer ID 서명과 공증은 받지 않았다.
 
 깨끗한 Windows와 실제 Mac에서는 아래 항목을 추가로 확인한다.
 
