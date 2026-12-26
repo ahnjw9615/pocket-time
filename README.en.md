@@ -65,9 +65,29 @@ The Windows installer is unsigned.
 
 **To update**, [back up your save](docs/PLAY.md#백업과-복원), click the paw icon in the menu bar, and select **Quit** (앱 종료 in v0.2.0). Replace the app in Applications with the new copy.
 
-This build has no Apple Developer ID signature or notarization, so macOS may block it on first launch. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
-
 The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0) list the SHA-256 checksums for both downloads. Follow the [file verification instructions](docs/PLAY.md#설치와-업데이트) to compare yours.
+
+#### If you see “Pocket Time Not Opened” on first launch
+
+The current Mac build has no Apple Developer ID signature or Apple notarization. When you first open it, macOS may warn that Apple can’t verify that the app is free of malware.
+
+Only continue if you trust the source, downloaded the DMG directly from this project’s GitHub release, and verified that its SHA-256 checksum matches. **If macOS says the app is damaged or will damage your Mac, don’t open it.**
+
+1. Click **Done** to dismiss the alert.
+2. From the Apple menu (), open **System Settings → Privacy & Security**. Scroll down and click **Open Anyway** next to **Pocket Time**. On macOS 12, use **System Preferences → Security & Privacy → General → Open Anyway**.
+3. If prompted, enter your Mac login password and click **Open**. Next time, you can open **Pocket Time** directly from Applications.
+
+The button appears for about an hour after you try to open the app. If it’s missing, try opening **Pocket Time** again, then check the settings. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
+
+**Terminal alternative (optional)**
+
+Skip this if you already opened the app through Settings. The command below removes the download quarantine flag from the installed copy of **Pocket Time** and can bypass the macOS security check on first launch. **Run it in Terminal only if you trust the source and the DMG’s SHA-256 checksum matches the release notes.**
+
+```sh
+xattr -d com.apple.quarantine "/Applications/Pocket Time.app"
+```
+
+When the command finishes, open **Pocket Time** again from Applications.
 
 ## Your first expedition
 
