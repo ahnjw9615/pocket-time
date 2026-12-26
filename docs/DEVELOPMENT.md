@@ -46,6 +46,7 @@ cmake --build build/windows/x64 --config Debug --target desktop_partner_test
 
 아래 절차는 데이터를 갱신할 때만 필요하다. 일반 빌드에는 저장소에 포함된 데이터와 이미지가 쓰인다.
 
+- [기본 도트](PLAY.md#기본-도트와-도감)는 [Game Pixel Archive (211grims)](https://blog.naver.com/211grims)의 도안을 사용한다. [리아코](https://blog.naver.com/211grims/221144586505)와 [엘리게이](https://blog.naver.com/211grims/221144588423) 게시글에 따르면 공식 게임의 도트를 바탕으로 만든 도안이다. 제공받은 `211grims_Pokemon_Gen1-4.zip`에서 파일명 끝에 `s`가 붙은 기본 해상도 PNG 579장을 가져왔다.
 - [PokéAPI 데이터](https://github.com/PokeAPI/pokeapi/tree/acf7a9d3a061c6865648e8dc6ce970ae664962fc/data/v2/csv)에서 가져온 한국어 이름·4세대 기본 타입·전설 및 환상 구분·진화 관계를 사용한다. 일반 야생 출현 종은 버전별 출현 기록에서 선정했다. 진화는 1~4세대 기본 모습 기준이며 추가 모습은 표시용이다.
 - `lib/catalog.dart`와 `assets/partners/`는 빌드에 포함된다. 카탈로그 재생성 시 위 CSV 경로의 pokemon_species, pokemon_species_names, pokemon_types, pokemon_types_past, type_names CSV를 `.cache/dex/`에 놓고 `python3 tools/catalog.py <ZIP경로>`와 `fvm dart format lib/catalog.dart`를 실행한다. 이 과정은 일반 빌드에는 필요 없다.
 - [기술](../lib/move_data.dart)과 [특성](../lib/ability_data.dart)은 같은 커밋의 CSV를 `.cache/dex/`에 두고 `python3 tools/moves.py`로 재생성한다. 필요한 파일은 `moves`, `move_changelog`, `move_names`, `move_flag_map`, `move_meta`, `move_meta_stat_changes`, `pokemon_moves`, `version_groups`, `type_names`, `type_efficacy`, `type_efficacy_past`, `pokemon`, `abilities`, `ability_names`, `pokemon_abilities`, `pokemon_abilities_past`의 각 `.csv`다. 플래티나 이후의 변경을 역순으로 되돌리고 4세대의 일반 특성 슬롯을 사용한다. [기술 테스트](../test/moves_test.dart)와 [배틀 테스트](../test/battle_test.dart)에서 확인한다.
