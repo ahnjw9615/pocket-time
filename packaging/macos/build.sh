@@ -4,7 +4,11 @@
 set -euo pipefail
 [[ "$(uname -s)" == Darwin ]] || { echo "Run this script on macOS." >&2; exit 1; }
 cd "$(dirname "$0")/../.."
-fvm flutter build macos --release --no-pub
+if [[ -n "${FLUTTER_BIN:-}" ]]; then
+  "$FLUTTER_BIN" build macos --release --no-pub
+else
+  fvm flutter build macos --release --no-pub
+fi
 app="build/macos/Build/Products/Release/pocket_time.app"
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -39,6 +43,28 @@ mv "$work/update.app" "$installed"
 cmp "$app/Contents/MacOS/pocket_time" "$installed/Contents/MacOS/pocket_time"
 cmp "$app/Contents/Frameworks/App.framework/App" "$installed/Contents/Frameworks/App.framework/App"
 plutil -lint "$installed/Contents/Info.plist"
+plutil -extract LSMinimumSystemVersion raw "$installed/Contents/Info.plist"
+codesign --verify --deep --strict --verbose=2 "$installed"
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  for binary in "$installed/Contents/MacOS/pocket_time" \
+      "$installed/Contents/Frameworks/App.framework/App" \
+      "$installed/Contents/Frameworks/FlutterMacOS.framework/FlutterMacOS"; do
+    lipo -info "$binary"
+    lipo "$binary" -verify_arch arm64 x86_64
+  done
+
+  # Only launch on the disposable runner, never against a local player's data.
+  "$installed/Contents/MacOS/pocket_time" &
+  pid=$!
+  for ((i = 0; i < 30; i++)); do
+    sleep 1
+    kill -0 "$pid"
+    if lsof -p "$pid" -Fn | grep -F '/pocket-time.db'; then break; fi
+  done
+  kill "$pid"
+  wait "$pid" || true
+  [[ "$i" -lt 30 ]] || { echo 'App did not open the game database' >&2; exit 1; }
+fi
 mv "$installed" "$work/uninstalled.app"
 [[ $(cat "$work/pocket-time.db") == 'separate data' ]]
 hdiutil detach "$mount"
