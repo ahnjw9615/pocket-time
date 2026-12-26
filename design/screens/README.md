@@ -1,6 +1,10 @@
 # Pocket Time 화면 둘러보기
 
-게임기는 430×670, 탐험 창은 328×392 크기로 촬영한 Flutter 테스트 화면이다. 포인트, 탐험 기록, 파티 구성은 화면을 확인하기 위한 예시다.
+게임기는 430×670, 탐험 창은 328×392 크기로 촬영한 Flutter 테스트 화면이다. 포인트, 탐험 기록, 파티 구성은 화면을 확인하기 위한 예시다. 이전 버전으로 촬영한 일부 화면에는 설정 탭이 보인다. v0.3.0에서는 오른쪽 위 톱니바퀴나 본체의 SELECT로 설정을 연다.
+
+| 한국어 | English | 日本語 |
+| --- | --- | --- |
+| [첫 파트너](starter.png) · [홈](home.png) · [설정](settings.png) · [AI 경험치](ai_settings.png) | [Starter](starter.en.png) · [Home](home.en.png) · [Settings](settings.en.png) · [AI bonus XP](ai_settings.en.png) | [最初の相棒](starter.ja.png) · [ホーム](home.ja.png) · [設定](settings.ja.png) · [AIボーナス](ai_settings.ja.png) |
 
 | 새 게임 | 첫 파트너 등록 | 발견과 등록 |
 | --- | --- | --- |

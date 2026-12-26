@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe">Download for Windows x64</a></strong>
-  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-macos.dmg">Download for macOS (DMG)</a></strong>
-  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0">v0.2.0 release notes</a>
+  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe">Download for Windows x64</a></strong>
+  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-macos.dmg">Download for macOS (DMG)</a></strong>
+  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0">v0.3.0 release notes</a>
 </p>
 
 <p align="center">
@@ -31,7 +31,11 @@
 
 Pocket Time is a **desktop timer that helps you raise Pokémon while you focus**. Your party earns XP as you work. Save up encounter tickets and use them to meet wild Pokémon on your next break. You can step away without missing a chance to catch one.
 
-**Pocket Time v0.2.0 is in Korean.** This guide pairs Korean button labels with English translations so you can follow along. The screenshots and linked project guides are in Korean.
+**Pocket Time v0.3.0 supports English, Japanese, and Korean.** It follows your system language and defaults to English if none of your preferred languages are supported. Use the globe on the [first partner screen](design/screens/starter.en.png) or in [Settings](design/screens/settings.en.png) to switch instantly. Each device remembers its own choice.
+
+The [console](design/screens/home.en.png) has six tabs for **Home**, **Shop**, **Party**, **Dex**, **Battle**, and **Center**. Open Settings with the **gear** in the upper right or the **SELECT** button.
+
+Some older screenshots show a separate Settings tab. The demo and linked project guides are in Korean.
 
 ## Installation
 
@@ -39,32 +43,32 @@ Sign in to a GitHub account with access to this repository and download the file
 
 ### Windows x64
 
-1. Download [PocketTime-0.2.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe).
+1. Download [PocketTime-0.3.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe).
 2. Run the installer. It installs Pocket Time for your Windows account only.
 3. Open **Pocket Time** from the Start menu and choose your first partner.
 
-**To update**, [back up your save](docs/PLAY.md#백업과-복원), right-click the Poké Ball in the system tray, and select **앱 종료** (Quit). The × button leaves the app running in the tray. Run the new installer over your existing installation.
+**To update**, [back up your save](docs/PLAY.md#백업과-복원), right-click the Poké Ball in the system tray, and select **Quit** (앱 종료 in v0.2.0). The × button leaves the app running in the tray. Run the new installer over your existing installation.
 
 The Windows installer is unsigned.
 
 ### macOS
 
-1. Download and open [PocketTime-0.2.0-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-macos.dmg). The same file works on Apple silicon and Intel Macs running macOS 12 or later.
+1. Download and open [PocketTime-0.3.0-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-macos.dmg). The same file works on Apple silicon and Intel Macs running macOS 12 or later.
 2. Drag **Pocket Time** to the **Applications** folder.
 3. Eject the Pocket Time disk in Finder, then open **Pocket Time** from Applications.
 
-**To update**, [back up your save](docs/PLAY.md#백업과-복원), click the paw icon in the menu bar, and select **앱 종료** (Quit). Replace the app in Applications with the new copy.
+**To update**, [back up your save](docs/PLAY.md#백업과-복원), click the paw icon in the menu bar, and select **Quit** (앱 종료 in v0.2.0). Replace the app in Applications with the new copy.
 
 This build has no Apple Developer ID signature or notarization, so macOS may block it on first launch. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
 
-The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0) list the SHA-256 checksums for both downloads. Follow the [file verification instructions](docs/PLAY.md#설치와-업데이트) to compare yours.
+The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0) list the SHA-256 checksums for both downloads. Follow the [file verification instructions](docs/PLAY.md#설치와-업데이트) to compare yours.
 
 ## Your first expedition
 
 1. **Choose a partner.** Start in Kanto, Johto, Hoenn, or Sinnoh. Your party travels with you when you switch regions.
-2. **Set your focus timer.** On Home (홈), keep the default of 25 minutes or choose a duration from 5 to 120 minutes. Select **탐험 시작** (Start expedition) to start the timer and hide the console.
+2. **Set your focus timer.** On Home, keep the default of 25 minutes or choose a duration from 5 to 120 minutes. Select **Start expedition** to start the timer and hide the console.
 3. **Click your partner when the exclamation mark appears.** The results show how much XP and friendship your Pokémon gained and which moves they can learn.
-4. **Open Battle (배틀) on your break.** Your first wild encounter is free. After that, you earn one encounter ticket for every 20 minutes of expedition time.
+4. **Open Battle on your break.** Your first wild encounter is free. After that, you earn one encounter ticket for every 20 minutes of expedition time.
 
 ## A quick tour
 
@@ -75,8 +79,8 @@ The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0) l
     </td>
     <td width="58%" valign="middle">
       <h3>Check the timer without losing your place</h3>
-      <p>Hover over your partner to see the time left. Click to open the small expedition panel. Select <strong>계속 탐험</strong> (Continue expedition) to get back to work.</p>
-      <p>Need a break? Select <strong>일시 정지하고 열기</strong> (Pause and open). The console opens and both the timer and rewards pause.</p>
+      <p>Hover over your partner to see the time left. Click to open the small expedition panel. Select <strong>Continue expedition</strong> to get back to work.</p>
+      <p>Need a break? Select <strong>Pause and open</strong>. The console opens and both the timer and rewards pause.</p>
       <a href="docs/PLAY.md#바탕화면-파트너와-트레이">Hide your partner or pin it in place</a>
     </td>
   </tr>
@@ -106,9 +110,11 @@ The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0) l
 
 **Explore 36 areas across four regions, register 493 species in your Pokédex, and collect 32 Gym Badges.** The [screenshot gallery](design/screens/README.md) also covers the Pokédex, Pokémon Center, shop, and Gyms.
 
+Search the Pokédex and PC Boxes by name or type in any supported language. Once you’ve seen Croconaw, you can find it with **Croconaw**, **엘리게이**, **アリゲイツ**, or **ありげいつ**.
+
 ## Bonus XP for AI usage
 
-Open [Settings → AI bonus XP (설정 → AI 경험치)](design/screens/ai_settings.png) and connect Codex, Claude Code, or both. Both are off by default. During an expedition, usage updates **every 10 seconds**, even while the console is hidden.
+Open [Settings → AI bonus XP](design/screens/ai_settings.en.png) and connect Codex, Claude Code, or both. Both are off by default. During an expedition, usage updates **every 10 seconds**, even while the console is hidden.
 
 <table>
   <tr>
@@ -163,21 +169,21 @@ Clicking <kbd>×</kbd> in the upper-right corner hides the window and your exped
 <details>
 <summary><strong>Where can I see how long I focused today?</strong></summary>
 
-[Home (홈)](design/screens/home.png) shows your daily goal and the last seven days of activity. Only completed expeditions count, and each counts toward the day it finished. Select **오늘 목표** (Today’s goal) to [change your daily goal](design/screens/focus_goal.png). The default is four 25-minute sessions, or 100 minutes.
+[Home](design/screens/home.en.png) shows your daily goal and the last seven days of activity. Only completed expeditions count, and each counts toward the day it finished. Select **Today’s goal** to [change your daily goal](design/screens/focus_goal.png). The default is four 25-minute sessions, or 100 minutes.
 
 </details>
 
 <details>
 <summary><strong>How do I move my save to another computer?</strong></summary>
 
-Pocket Time saves your progress on your computer. Go to **설정 → 백업 · 복원 → 폴더에 백업 저장** (Settings → Backup and restore → Save backup to folder). Transfer the resulting `.ptbackup` file to your new computer and import it there. Review [what the backup includes and how to restore it](docs/PLAY.md#백업과-복원) first.
+Pocket Time saves your progress on your computer. Go to **Settings → Backup & restore → Back up to folder**. Transfer the resulting `.ptbackup` file to your new computer and select **Restore from file** there. Review [what the backup includes and how to restore it](docs/PLAY.md#백업과-복원) first.
 
 </details>
 
 <details>
 <summary><strong>Can I use my own pixel art for my partner?</strong></summary>
 
-Under **설정 → 도트 관리** (Settings → Manage sprites), choose one PNG or import a whole folder. The [file naming and size guide](docs/PLAY.md#내-도트-사용하기) explains how to supply regular and Shiny sprites and party icons.
+Under **Settings → Sprites**, choose one PNG or import a whole folder. The [file naming and size guide](docs/PLAY.md#내-도트-사용하기) explains how to supply regular and Shiny sprites and party icons.
 
 </details>
 

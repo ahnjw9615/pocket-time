@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe">Windows x64 다운로드</a></strong>
-  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-macos.dmg">macOS DMG 다운로드</a></strong>
-  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0">v0.2.0 릴리스 노트</a>
+  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe">Windows x64 다운로드</a></strong>
+  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-macos.dmg">macOS DMG 다운로드</a></strong>
+  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0">v0.3.0 릴리스 노트</a>
 </p>
 
 <p align="center">
@@ -31,13 +31,17 @@
 
 포켓타임은 **집중한 시간만큼 포켓몬을 키우는 데스크톱 타이머**예요. 일할 때는 게임기를 접어 두고, 쉬는 시간에 모아 둔 조우권으로 야생 포켓몬을 만나세요. 자리를 비운 사이에 포획 기회를 놓칠 일은 없어요.
 
+**v0.3.0부터 한국어·영어·일본어를 지원해요.** 처음에는 컴퓨터의 언어 설정을 따르고, 지원하는 언어가 없으면 영어로 열려요. [첫 파트너 선택 화면](design/screens/starter.png)이나 [설정](design/screens/settings.png)에서 지구본 버튼으로 바꾸면 이 기기에 선택한 언어가 저장돼요.
+
+[게임기 화면](design/screens/home.png)의 탭은 홈·상점·파티·도감·배틀·센터 여섯 개예요. 설정은 오른쪽 위 **톱니바퀴**나 본체의 **SELECT** 버튼으로 열어요. 일부 예전 화면에는 설정 탭이 남아 있어요.
+
 ## 시작하기
 
 저장소에 접근할 수 있는 GitHub 계정으로 로그인한 뒤, 운영체제에 맞는 파일을 받으세요. Flutter나 개발 도구는 필요 없어요.
 
 ### Windows x64
 
-1. [PocketTime-0.2.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-windows-x64.exe)를 내려받으세요.
+1. [PocketTime-0.3.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe)를 내려받으세요.
 2. 받은 파일을 실행해 설치를 마치세요. 현재 Windows 사용자에게만 설치돼요.
 3. 시작 메뉴에서 **Pocket Time**을 열고 첫 파트너를 고르세요.
 
@@ -47,7 +51,7 @@ Windows 설치 파일에는 코드 서명이 없어요.
 
 ### macOS
 
-1. [PocketTime-0.2.0-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.2.0/PocketTime-0.2.0-macos.dmg)를 내려받아 여세요. macOS 12 이상에서 Apple Silicon과 Intel Mac 모두 같은 파일을 사용해요.
+1. [PocketTime-0.3.0-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-macos.dmg)를 내려받아 여세요. macOS 12 이상에서 Apple Silicon과 Intel Mac 모두 같은 파일을 사용해요.
 2. **Pocket Time**을 **Applications(응용 프로그램)** 폴더로 드래그하세요.
 3. Finder에서 Pocket Time 디스크를 꺼낸 뒤 응용 프로그램 폴더에서 **Pocket Time**을 여세요.
 
@@ -55,7 +59,7 @@ Windows 설치 파일에는 코드 서명이 없어요.
 
 이번 Mac 앱은 Apple Developer ID 서명과 공증을 받지 않아 처음 열 때 차단될 수 있어요. [Apple의 앱 열기 안내](https://support.apple.com/ko-kr/102445)를 참고하세요.
 
-두 설치 파일의 SHA-256 값은 [릴리스 노트](https://github.com/h0ng95/pocket-time/releases/tag/v0.2.0)에 있어요. [다운로드한 파일과 비교하는 방법](docs/PLAY.md#설치와-업데이트)도 확인할 수 있어요.
+두 설치 파일의 SHA-256 값은 [릴리스 노트](https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0)에 있어요. [다운로드한 파일과 비교하는 방법](docs/PLAY.md#설치와-업데이트)도 확인할 수 있어요.
 
 ## 첫 탐험은 이렇게
 
@@ -103,6 +107,8 @@ Windows 설치 파일에는 코드 서명이 없어요.
 </table>
 
 **네 지방에 걸쳐 36개 구역을 탐험하고, 도감 493종과 배지 32개를 모아 보세요.** [전체 화면 모음](design/screens/README.md)에서 도감, 센터, 상점과 체육관도 둘러볼 수 있어요.
+
+도감과 보관함에서는 화면 언어와 관계없이 이름이나 타입을 검색할 수 있어요. 예를 들어 한 번 만난 엘리게이는 **엘리게이**, **Croconaw**, **アリゲイツ**, **ありげいつ** 중 어느 이름으로도 찾을 수 있어요.
 
 ## 탐험 중 AI 경험치
 
@@ -168,7 +174,7 @@ fvm flutter pub get
 <details>
 <summary><strong>다른 컴퓨터로 옮기려면 어떻게 하나요?</strong></summary>
 
-게임 기록은 사용 중인 컴퓨터에 저장돼요. **설정 → 백업 · 복원 → 폴더에 백업 저장**으로 만든 `.ptbackup` 파일을 새 컴퓨터에서 불러오세요. [백업에 포함되는 항목과 복원 방법](docs/PLAY.md#백업과-복원)을 먼저 확인하세요.
+게임 기록은 사용 중인 컴퓨터에 저장돼요. **설정 → 백업 · 복원 → 폴더에 백업 저장**으로 만든 `.ptbackup` 파일을 새 컴퓨터로 옮기고 **파일에서 복원**을 선택하세요. [백업에 포함되는 항목과 복원 방법](docs/PLAY.md#백업과-복원)을 먼저 확인하세요.
 
 </details>
 
