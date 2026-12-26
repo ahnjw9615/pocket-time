@@ -547,7 +547,7 @@ void main() {
         ..adjustFocus(95);
       await tester.pumpWidget(PocketTime(lib, game));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('설정'));
+      await tester.tap(find.byTooltip('설정 열기'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('AI 경험치'));
       await tester.pumpAndSettle();

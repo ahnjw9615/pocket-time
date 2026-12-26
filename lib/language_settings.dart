@@ -23,7 +23,7 @@ extension _LanguageSettings on _ConsoleState {
         ? null
         : () {
             languageError = false;
-            go(6, 'language');
+            go(_settingsPage, 'language');
           },
     tip: tr('언어'),
   );

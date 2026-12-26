@@ -38,7 +38,7 @@ void main() {
     Future<Shell> open() async {
       await tester.pumpWidget(PocketTime(lib, game));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('설정'));
+      await tester.tap(find.byTooltip('설정 열기'));
       await tester.pumpAndSettle();
       return tester.widget<ShellPicker>(find.byType(ShellPicker)).selected;
     }
@@ -88,7 +88,9 @@ void main() {
     final game = Game(nowSeconds())..start(0, 0);
     await tester.pumpWidget(PocketTime(lib, game));
     await tester.pumpAndSettle();
-    for (final title in ['설정', '도트 관리', '배틀 미리보기']) {
+    await tester.tap(find.byTooltip('설정 열기'));
+    await tester.pumpAndSettle();
+    for (final title in ['도트 관리', '배틀 미리보기']) {
       await tester.tap(find.text(title));
       await tester.pumpAndSettle();
     }

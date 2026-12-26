@@ -302,7 +302,7 @@ void main() {
     'Tray and settings share pin, visibility, position and explicit quit',
     (tester) async {
       await open(tester);
-      await tester.tap(find.text('설정'));
+      await tester.tap(find.byTooltip('설정 열기'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('바탕화면 파트너'));
       await tester.pumpAndSettle();

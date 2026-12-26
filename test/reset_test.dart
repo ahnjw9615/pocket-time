@@ -39,7 +39,8 @@ void main() {
   Future<void> openReset(WidgetTester tester) async {
     await tester.pumpWidget(PocketTime(lib, game));
     await tester.pumpAndSettle();
-    await tap(tester, '설정');
+    await tester.tap(find.byTooltip('설정 열기'));
+    await tester.pumpAndSettle();
     await tap(tester, '데이터 초기화');
     expect(find.text('기록 지우고 새로 시작'), findsOneWidget);
   }
@@ -73,7 +74,8 @@ void main() {
         lib.db.select('SELECT hex(bytes) AS data FROM images').single['data'],
         '1020',
       );
-      await tap(tester, '설정');
+      await tester.tap(find.byTooltip('설정 열기'));
+      await tester.pumpAndSettle();
       expect(find.text('진행 기록 없음'), findsOneWidget);
       await tap(tester, '데이터 초기화');
       expect(find.text('기록 지우고 새로 시작'), findsNothing);

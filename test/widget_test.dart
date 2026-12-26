@@ -8,6 +8,39 @@ import 'package:pocket_time/storage.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 void main() {
+  testWidgets('D-pad cycles through available tabs and SELECT opens settings', (
+    tester,
+  ) async {
+    final library = Library(sqlite3.openInMemory());
+    addTearDown(library.db.dispose);
+    final game = Game(nowSeconds());
+    await tester.pumpWidget(PocketTime(library, game));
+    await tester.pumpAndSettle();
+    Future<void> press(String tip) async {
+      await tester.tap(find.byTooltip(tip));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('설정'), findsNothing);
+    await press('다음 탭');
+    expect(find.text('첫 파트너를 골라 줘'), findsNothing);
+    await press('이전 탭');
+    expect(find.text('첫 파트너를 골라 줘'), findsOneWidget);
+    await tester.tap(find.text('선택').first);
+    await tester.pumpAndSettle();
+    await press('이전 탭');
+    expect(find.text('PC 보관함'), findsOneWidget);
+    await press('다음 탭');
+    expect(find.text('탐험 시작'), findsOneWidget);
+    await press('설정');
+    expect(find.text('백업 · 복원'), findsOneWidget);
+    await press('다음 탭');
+    expect(find.text('탐험 시작'), findsOneWidget);
+    await press('설정 열기');
+    expect(find.text('백업 · 복원'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('A pause click at expiry settles once without restarting', (
     tester,
   ) async {
@@ -112,7 +145,8 @@ void main() {
     await tap('일반');
     await tap('상점');
     await tap('센터');
-    await tap('설정');
+    await tester.tap(find.byTooltip('설정 열기'));
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

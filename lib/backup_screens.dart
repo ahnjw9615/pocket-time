@@ -36,7 +36,9 @@ extension _BackupScreens on _ConsoleState {
           if (file == null || !mounted) return;
           backup = await GameBackup.open(File(file.path));
         }
-        if (mounted && tab == 6 && page == 'backup') pendingBackup = backup;
+        if (mounted && tab == _settingsPage && page == 'backup') {
+          pendingBackup = backup;
+        }
       }
     } on FormatException {
       backupNotice = export
@@ -51,7 +53,12 @@ extension _BackupScreens on _ConsoleState {
 
   void confirmRestore() {
     final backup = pendingBackup;
-    if (backup == null || importing || tab != 6 || page != 'backup') return;
+    if (backup == null ||
+        importing ||
+        tab != _settingsPage ||
+        page != 'backup') {
+      return;
+    }
     final now = nowSeconds();
     g.tick(now);
     final Game restored;

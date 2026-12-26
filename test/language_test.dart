@@ -168,7 +168,8 @@ void main() {
       await t.pumpWidget(PocketTime(lib, g));
       await t.pumpAndSettle();
       expect(find.text('フシギダネ'), findsOneWidget);
-      await tap(t, '設定');
+      await t.tap(find.byTooltip('設定を開く'));
+      await t.pumpAndSettle();
       await tap(t, '日本語');
       await tap(t, 'システム');
       expect(lib.languageCode, isNull);
@@ -207,7 +208,9 @@ void main() {
         await press('도감');
         await press('상점');
         await press('센터');
-        await press('설정');
+        expect(find.text(tr('설정')), findsNothing);
+        await t.tap(find.byTooltip(tr('설정 열기')));
+        await t.pumpAndSettle();
         await press('AI 경험치');
         await press('돌아가기');
         await press('백업 · 복원');

@@ -169,11 +169,14 @@ class Console extends StatefulWidget {
   State<Console> createState() => _ConsoleState();
 }
 
+// Settings is reached via the gear or SELECT, outside the tab cycle.
+const _settingsPage = 6;
+
 class _ConsoleState extends State<Console>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   late final AnimationController glint;
   late Shell shell;
-  static const tabs = ['홈', '상점', '파티', '도감', '배틀', '센터', '설정'];
+  static const tabs = ['홈', '상점', '파티', '도감', '배틀', '센터'];
   Library get lib => widget.library;
   DesktopPartner? get desktop => widget.desktop;
   bool gameVisible = true;
@@ -340,7 +343,9 @@ class _ConsoleState extends State<Console>
   }
 
   void resetProgress() {
-    if (!g.playing || importing || tab != 6 || page != 'reset') return;
+    if (!g.playing || importing || tab != _settingsPage || page != 'reset') {
+      return;
+    }
     final fresh = Game(nowSeconds());
     // Replace the single save atomically before switching the autosave timer
     // to the new game. An unsuccessful write must leave the old run playable.
@@ -430,6 +435,17 @@ class _ConsoleState extends State<Console>
       final steps = g.recordTurn(command);
       if (steps.isNotEmpty && !reduceMotion) turnPlayback = steps;
     });
+  }
+
+  bool canOpenTab(int index) => g.playing || index == 0 || index == 3;
+
+  void moveTab(int direction) {
+    var next = tab;
+    if (next == _settingsPage) next = direction > 0 ? -1 : tabs.length;
+    do {
+      next = (next + direction) % tabs.length;
+    } while (!canOpenTab(next));
+    go(next);
   }
 
   void go(int index, [String sub = '']) => setState(() {
@@ -532,7 +548,7 @@ class _ConsoleState extends State<Console>
       return;
     }
     if (page == 'images') {
-      go(6);
+      go(_settingsPage);
       return;
     }
     if (page.isNotEmpty) {
@@ -650,16 +666,16 @@ class _ConsoleState extends State<Console>
                           gap(12),
                         ],
                         click(
-                          const SizedBox(
+                          SizedBox(
                             width: 26,
                             height: 30,
                             child: Icon(
                               Icons.settings_outlined,
                               size: 18,
-                              color: muted,
+                              color: tab == _settingsPage ? mint : muted,
                             ),
                           ),
-                          showingEvent ? null : () => go(6),
+                          showingEvent ? null : () => go(_settingsPage),
                           tip: tr('설정 열기'),
                         ),
                         gap(4),
@@ -705,9 +721,7 @@ class _ConsoleState extends State<Console>
                                     color: tab == i ? Colors.white : muted,
                                   ),
                                 ),
-                                g.playing || i == 0 || i == 3 || i == 6
-                                    ? () => go(i)
-                                    : null,
+                                canOpenTab(i) ? () => go(i) : null,
                               ),
                             ),
                         ],
@@ -733,25 +747,11 @@ class _ConsoleState extends State<Console>
         ),
         for (final (x, y, w, h, tip, fn)
             in <(double, double, double, double, String, VoidCallback)>[
-              (
-                54,
-                583,
-                25,
-                27,
-                tr('이전 탭'),
-                () => go(g.playing ? (tab + 6) % 7 : 0),
-              ),
-              (
-                106,
-                583,
-                25,
-                27,
-                tr('다음 탭'),
-                () => go(g.playing ? (tab + 1) % 7 : 6),
-              ),
+              (54, 583, 25, 27, tr('이전 탭'), () => moveTab(-1)),
+              (106, 583, 25, 27, tr('다음 탭'), () => moveTab(1)),
               (79, 558, 26, 26, tr('홈'), () => go(0)),
-              (79, 610, 26, 26, tr('도트 관리'), () => go(6, 'images')),
-              (179, 604, 44, 31, tr('설정'), () => go(6)),
+              (79, 610, 26, 26, tr('도트 관리'), () => go(_settingsPage, 'images')),
+              (179, 604, 44, 31, tr('설정'), () => go(_settingsPage)),
               (234, 604, 43, 31, tr('탐험 시작 / 재개'), beginExploration),
               (306, 581, 44, 44, tr('뒤로'), back),
               (362, 560, 45, 46, tr('배틀 화면'), () => go(g.playing ? 4 : 0)),
@@ -767,7 +767,7 @@ class _ConsoleState extends State<Console>
     ),
   );
   Widget content() {
-    if (tab == 6) return settings();
+    if (tab == _settingsPage) return settings();
     if (tab == 3) return dex();
     if (!g.playing) return starter();
     return switch (tab) {
@@ -837,7 +837,7 @@ class _ConsoleState extends State<Console>
       const Spacer(),
       button(
         tr('내 도트 가져오기'),
-        () => go(6, 'images'),
+        () => go(_settingsPage, 'images'),
         icon: Icons.add_photo_alternate_outlined,
       ),
     ],

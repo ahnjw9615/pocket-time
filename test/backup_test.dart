@@ -202,7 +202,8 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await tap('설정');
+      await tester.tap(find.byTooltip('설정 열기'));
+      await tester.pumpAndSettle();
       await tap('백업 · 복원');
       await tap('복원 직전으로');
       expect(find.text('복원할 기록 확인'), findsOneWidget);
