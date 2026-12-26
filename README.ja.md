@@ -13,6 +13,11 @@
 </p>
 
 <p align="center">
+  ポケモンが大好きで、仕事中も相棒と一緒に過ごしたい。そんな思いでポケットタイムを作りました。<br>
+  ポケットタイムは<strong>営利を目的としない非公式のファンゲーム</strong>です。無料で遊べます。
+</p>
+
+<p align="center">
   <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe">Windows x64 版をダウンロード</a></strong>
   &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-macos.dmg">macOS 版をダウンロード（DMG）</a></strong>
   &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0">v0.3.0 リリースノート</a>
@@ -39,7 +44,7 @@
 
 ## インストール方法
 
-このリポジトリにアクセスできるGitHubアカウントでログインし、お使いのOSに合ったファイルをダウンロードしてください。Flutterや開発ツールは不要です。
+お使いのOSに合ったインストーラーをダウンロードしてください。Flutterや開発ツールは不要です。
 
 ### Windows x64
 
@@ -189,4 +194,6 @@ fvm flutter pub get
 
 ---
 
-ポケットタイムは非公式のファンプロジェクトです。[企画の背景](PLAN.md#주요-결정과-이유) · [データの出典](docs/DEVELOPMENT.md#데이터-출처와-재생성) · [ドット絵の出典](docs/PLAY.md#기본-도트와-도감)
+ポケットタイムは個人で制作したファンゲームであり、株式会社ポケモン、任天堂、ゲームフリーク、クリーチャーズとは関係ありません。ポケモンに関する名称、キャラクター、画像の権利はそれぞれの権利者に帰属します。
+
+[企画の背景](PLAN.md#주요-결정과-이유) · [データの出典](docs/DEVELOPMENT.md#데이터-출처와-재생성) · [ドット絵の出典](docs/PLAY.md#기본-도트와-도감)

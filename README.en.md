@@ -13,6 +13,11 @@
 </p>
 
 <p align="center">
+  I made Pocket Time because I love Pokémon and wanted my partner by my side while I work.<br>
+  It’s an <strong>unofficial, noncommercial fan game</strong>. It’s free to play.
+</p>
+
+<p align="center">
   <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe">Download for Windows x64</a></strong>
   &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-macos.dmg">Download for macOS (DMG)</a></strong>
   &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0">v0.3.0 release notes</a>
@@ -39,7 +44,7 @@ Some older screenshots show a separate Settings tab. The demo and linked project
 
 ## Installation
 
-Sign in to a GitHub account with access to this repository and download the file for your operating system. You can run Pocket Time without Flutter or any developer tools.
+Download the installer for your operating system. You can run Pocket Time without Flutter or any developer tools.
 
 ### Windows x64
 
@@ -189,4 +194,6 @@ Under **Settings → Sprites**, choose one PNG or import a whole folder. The [fi
 
 ---
 
-Pocket Time is an unofficial fan project. [Design decisions](PLAN.md#주요-결정과-이유) · [Data sources](docs/DEVELOPMENT.md#데이터-출처와-재생성) · [Sprite credits](docs/PLAY.md#기본-도트와-도감)
+Pocket Time is an independent fan project with no affiliation to The Pokémon Company, Nintendo, GAME FREAK, or Creatures. Pokémon names, characters, and artwork belong to their respective rights holders.
+
+[Design decisions](PLAN.md#주요-결정과-이유) · [Data sources](docs/DEVELOPMENT.md#데이터-출처와-재생성) · [Sprite credits](docs/PLAY.md#기본-도트와-도감)

@@ -13,6 +13,11 @@
 </p>
 
 <p align="center">
+  포켓몬을 사랑하는 한 사람으로서, 일하는 동안에도 파트너와 함께하고 싶어 포켓타임을 만들었어요.<br>
+  포켓타임은 <strong>수익을 목적으로 하지 않는 비공식 팬 게임</strong>이에요. 누구나 무료로 즐길 수 있어요.
+</p>
+
+<p align="center">
   <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe">Windows x64 다운로드</a></strong>
   &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-macos.dmg">macOS DMG 다운로드</a></strong>
   &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0">v0.3.0 릴리스 노트</a>
@@ -37,7 +42,7 @@
 
 ## 시작하기
 
-저장소에 접근할 수 있는 GitHub 계정으로 로그인한 뒤, 운영체제에 맞는 파일을 받으세요. Flutter나 개발 도구는 필요 없어요.
+운영체제에 맞는 설치 파일을 받으세요. Flutter나 개발 도구는 필요 없어요.
 
 ### Windows x64
 
@@ -187,4 +192,6 @@ fvm flutter pub get
 
 ---
 
-포켓타임은 비공식 팬 프로젝트예요. [기획 배경](PLAN.md#주요-결정과-이유) · [데이터 출처](docs/DEVELOPMENT.md#데이터-출처와-재생성) · [도트 출처](docs/PLAY.md#기본-도트와-도감)
+포켓타임은 The Pokémon Company, Nintendo, GAME FREAK, Creatures와 무관하게 개인이 만든 팬 게임이에요. 포켓몬 관련 명칭, 캐릭터, 이미지의 권리는 각 권리자에게 있어요.
+
+[기획 배경](PLAN.md#주요-결정과-이유) · [데이터 출처](docs/DEVELOPMENT.md#데이터-출처와-재생성) · [도트 출처](docs/PLAY.md#기본-도트와-도감)

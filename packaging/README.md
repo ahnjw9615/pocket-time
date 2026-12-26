@@ -35,7 +35,7 @@ bash packaging/macos/build.sh
 
 ## v0.3.0 확인 기록
 
-- [빌드 커밋](https://github.com/h0ng95/pocket-time/commit/undefined) 기준으로 두 설치 파일을 만들었다. Windows 설치 프로그램은 영어·한국어·일본어를 지원한다. 격리한 경로에 v0.2.0 태그로 빌드한 앱을 설치하고 v0.3.0으로 업데이트한 뒤 제거했다. 설치 파일 대조, 등록 버전, 바로 가기, 별도 데이터 보존 검사를 통과했다.
+- [v0.3.0 소스](https://github.com/h0ng95/pocket-time/tree/v0.3.0)로 두 설치 파일을 만들었다. Windows 설치 프로그램은 영어·한국어·일본어를 지원한다. 격리한 경로에 v0.2.0 태그로 빌드한 앱을 설치하고 v0.3.0으로 업데이트한 뒤 제거했다. 설치 파일 대조, 등록 버전, 바로 가기, 별도 데이터 보존 검사를 통과했다.
 - [macOS 26 빌드](https://github.com/h0ng95/pocket-time/actions/runs/51898466175)에서 Xcode 26.6으로 만든 DMG를 마운트해 동일 버전 앱 교체, 한국어·일본어 메뉴 포함, 서명 무결성, 앱 실행과 게임 DB 열기, 제거 후 별도 데이터 보존을 검사했다. 최소 버전은 macOS 12.0이다. arm64와 x86_64 포함 여부를 확인했고 Intel 실기 테스트는 진행하지 않았다.
 - Windows EXE는 코드 서명이 없다. macOS 앱은 임시 서명 상태이며 Apple Developer ID 서명과 공증은 받지 않았다.
 
