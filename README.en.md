@@ -18,9 +18,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe">Download for Windows x64</a></strong>
-  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-macos.dmg">Download for macOS (DMG)</a></strong>
-  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0">v0.3.0 release notes</a>
+  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-windows-x64.exe">Download for Windows x64</a></strong>
+  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-macos.dmg">Download for macOS (DMG)</a></strong>
+  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.4.0">v0.4.0 release notes</a>
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@
 
 Pocket Time is a **desktop timer that helps you raise Pokémon while you focus**. Your party earns XP as you work. Save up encounter tickets and use them to meet wild Pokémon on your next break. You can step away without missing a chance to catch one.
 
-**Pocket Time v0.3.0 supports English, Japanese, and Korean.** It follows your system language and defaults to English if none of your preferred languages are supported. Use the globe on the [first partner screen](design/screens/starter.en.png) or in [Settings](design/screens/settings.en.png) to switch instantly. Each device remembers its own choice.
+**Pocket Time supports English, Japanese, and Korean.** It follows your system language and defaults to English if none of your preferred languages are supported. Use the globe on the [first partner screen](design/screens/starter.en.png) or in [Settings](design/screens/settings.en.png) to switch instantly. Each device remembers its own choice.
 
 The [console](design/screens/home.en.png) has six tabs for **Home**, **Shop**, **Party**, **Dex**, **Battle**, and **Center**. Open Settings with the **gear** in the upper right or the **SELECT** button.
 
@@ -47,27 +47,29 @@ The player guide, developer guide, and roadmap are in Korean.
 
 Download the installer for your operating system. You can run Pocket Time without Flutter or any developer tools.
 
-**Starting with the development build (v0.4.0)**, Pocket Time checks for updates at launch and every six hours. Choose **Settings → Update → Update and restart** to back up your save, install and reopen the app. You can keep playing offline. The v0.3.0 build below requires one manual upgrade.
+**Using v0.3.0 or earlier?** Install v0.4.0 manually once using the steps below. Your existing save carries over.
+
+**Starting with v0.4.0**, Pocket Time checks for updates at launch and every six hours. When a red dot appears on the gear, choose **Settings → Update → Update and restart**. Pocket Time backs up your save and verifies the update before installing it. You can still explore and save offline.
 
 ### Windows x64
 
-1. Download [PocketTime-0.3.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe).
+1. Download [PocketTime-0.4.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-windows-x64.exe).
 2. Run the installer. It installs Pocket Time for your Windows account only.
 3. Open **Pocket Time** from the Start menu and choose your first partner.
 
-**To update**, [back up your save](docs/PLAY.md#백업과-복원), right-click the Poké Ball in the system tray, and select **Quit** (앱 종료 in v0.2.0). The × button leaves the app running in the tray. Run the new installer over your existing installation.
+**To update manually**, [back up your save](docs/PLAY.md#백업과-복원), right-click the Poké Ball in the system tray, and select **Quit** (앱 종료 in v0.2.0). The × button leaves the app running in the tray. Run the new installer over your existing installation.
 
 The Windows installer is unsigned.
 
 ### macOS
 
-1. Download and open [PocketTime-0.3.0-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-macos.dmg). The same file works on Apple silicon and Intel Macs running macOS 12 or later.
+1. Download and open [PocketTime-0.4.0-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-macos.dmg). The same file works on Apple silicon and Intel Macs running macOS 12 or later.
 2. Drag **Pocket Time** to the **Applications** folder.
 3. Eject the Pocket Time disk in Finder, then open **Pocket Time** from Applications.
 
-**To update**, [back up your save](docs/PLAY.md#백업과-복원), click the paw icon in the menu bar, and select **Quit** (앱 종료 in v0.2.0). Replace the app in Applications with the new copy.
+**To update manually**, [back up your save](docs/PLAY.md#백업과-복원), click the paw icon in the menu bar, and select **Quit** (앱 종료 in v0.2.0). Replace the app in Applications with the new copy.
 
-The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0) list the SHA-256 checksums for both downloads. Follow the [file verification instructions](docs/PLAY.md#설치와-업데이트) to compare yours.
+The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.0) list the SHA-256 checksums for both downloads. Follow the [file verification instructions](docs/PLAY.md#설치와-업데이트) to compare yours.
 
 #### If you see “Pocket Time Not Opened” on first launch
 

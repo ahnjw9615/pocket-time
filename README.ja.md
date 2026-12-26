@@ -18,9 +18,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe">Windows x64 版をダウンロード</a></strong>
-  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-macos.dmg">macOS 版をダウンロード（DMG）</a></strong>
-  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0">v0.3.0 リリースノート</a>
+  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-windows-x64.exe">Windows x64 版をダウンロード</a></strong>
+  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-macos.dmg">macOS 版をダウンロード（DMG）</a></strong>
+  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.4.0">v0.4.0 リリースノート</a>
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@
 
 ポケットタイムは、**集中した時間に応じてポケモンが育つデスクトップタイマー**です。作業中はゲーム機をしまっておき、休憩時間にたまった「出会いチケット」を使って野生のポケモンに会いに行きましょう。席を離れても、捕まえるチャンスを逃す心配はありません。
 
-**v0.3.0から日本語・英語・韓国語に対応しました。** 初期設定ではパソコンの言語に合わせて表示し、対応する言語がない場合は英語で開きます。[最初の相棒を選ぶ画面](design/screens/starter.ja.png)か[設定](design/screens/settings.ja.png)の地球儀ボタンですぐに切り替えられます。選んだ言語は端末ごとに保存されます。
+**日本語・英語・韓国語に対応しています。** 初期設定ではパソコンの言語に合わせて表示し、対応する言語がない場合は英語で開きます。[最初の相棒を選ぶ画面](design/screens/starter.ja.png)か[設定](design/screens/settings.ja.png)の地球儀ボタンですぐに切り替えられます。選んだ言語は端末ごとに保存されます。
 
 [ゲーム画面](design/screens/home.ja.png)のタブはホーム・ショップ・手持ち・図鑑・バトル・センターの6つです。設定を開くには、右上の **歯車** か本体の **SELECT** ボタンを押します。
 
@@ -47,27 +47,29 @@
 
 お使いのOSに合ったインストーラーをダウンロードしてください。Flutterや開発ツールは不要です。
 
-**開発版（v0.4.0）から**、起動時とその後6時間ごとに最新版を確認します。**設定 → アップデート → 更新して再起動** を選ぶと、セーブデータをバックアップしてから更新し、アプリを再起動します。オフラインでも遊べます。以下のv0.3.0からは一度だけ手動で更新してください。
+**v0.3.0以前をお使いの方は**、以下の手順で一度だけv0.4.0を手動でインストールしてください。セーブデータは引き継がれます。
+
+**v0.4.0から**、起動時とその後6時間ごとに最新版を確認します。歯車に赤い点が付いたら、**設定 → アップデート → 更新して再起動** を選んでください。セーブデータをバックアップし、更新ファイルを検証してからインストールします。オフラインでも探検とセーブができます。
 
 ### Windows x64
 
-1. [PocketTime-0.3.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-windows-x64.exe) をダウンロードします。
+1. [PocketTime-0.4.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-windows-x64.exe) をダウンロードします。
 2. インストーラーを実行します。現在のWindowsユーザーのみにインストールされます。
 3. スタートメニューから **Pocket Time** を開き、最初の相棒を選びます。
 
-**アップデートする場合**は、[セーブデータのバックアップ](docs/PLAY.md#백업과-복원)を取ってから、タスクトレイのモンスターボールを右クリックし、**アプリを終了**（v0.2.0では「앱 종료」）を選びます。ウィンドウの×を押すだけではアプリは終了しません。古いバージョンをアンインストールせずに、新しいインストーラーを実行してください。
+**手動で更新する場合**は、[セーブデータのバックアップ](docs/PLAY.md#백업과-복원)を取ってから、タスクトレイのモンスターボールを右クリックし、**アプリを終了**（v0.2.0では「앱 종료」）を選びます。ウィンドウの×を押すだけではアプリは終了しません。古いバージョンをアンインストールせずに、新しいインストーラーを実行してください。
 
 Windows版のインストーラーにはコード署名がありません。
 
 ### macOS
 
-1. [PocketTime-0.3.0-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.3.0/PocketTime-0.3.0-macos.dmg) をダウンロードして開きます。macOS 12以降のAppleシリコン搭載MacとIntel搭載Macで同じファイルを使えます。
+1. [PocketTime-0.4.0-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-macos.dmg) をダウンロードして開きます。macOS 12以降のAppleシリコン搭載MacとIntel搭載Macで同じファイルを使えます。
 2. **Pocket Time** を **Applications（アプリケーション）** フォルダにドラッグします。
 3. FinderでPocket Timeのディスクを取り出し、アプリケーションフォルダから **Pocket Time** を開きます。
 
-**アップデートする場合**は、[セーブデータのバックアップ](docs/PLAY.md#백업과-복원)を取り、メニューバーの肉球アイコンから **アプリを終了**（v0.2.0では「앱 종료」）を選んで、既存のアプリを新しいものに置き換えます。
+**手動で更新する場合**は、[セーブデータのバックアップ](docs/PLAY.md#백업과-복원)を取り、メニューバーの肉球アイコンから **アプリを終了**（v0.2.0では「앱 종료」）を選んで、既存のアプリを新しいものに置き換えます。
 
-両方のファイルのSHA-256ハッシュ値を[リリースノート](https://github.com/h0ng95/pocket-time/releases/tag/v0.3.0)に掲載しています。[ファイルの確認手順](docs/PLAY.md#설치와-업데이트)に沿って、ダウンロードしたファイルと照合できます。
+両方のファイルのSHA-256ハッシュ値を[リリースノート](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.0)に掲載しています。[ファイルの確認手順](docs/PLAY.md#설치와-업데이트)に沿って、ダウンロードしたファイルと照合できます。
 
 #### 初回起動時に「Pocket Time」を開けない場合
 
