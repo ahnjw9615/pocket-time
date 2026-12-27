@@ -24,9 +24,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.1/PocketTime-0.4.1-windows-x64.exe">Windows x64 版をダウンロード</a></strong>
-  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.1/PocketTime-0.4.1-macos.dmg">macOS 版をダウンロード（DMG）</a></strong>
-  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.4.1">v0.4.1 リリースノート</a>
+  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.2/PocketTime-0.4.2-windows-x64.exe">Windows x64 版をダウンロード</a></strong>
+  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.2/PocketTime-0.4.2-macos.dmg">macOS 版をダウンロード（DMG）</a></strong>
+  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.4.2">v0.4.2 リリースノート</a>
 </p>
 
 <p align="center">
@@ -53,9 +53,9 @@
 
 お使いのOSに合ったインストーラーをダウンロードしてください。Flutterや開発ツールは不要です。
 
-**v0.4.1から、最初の相棒にも色違いが登場します。** 12種類のどのポケモンを選んでも、選択を確定したときに1/256（約0.39%）の確率で色違いになります。今の相棒の姿は変わりません。
+**v0.4.2では、探検後の画面が固まる問題に対処しました。** Windowsで相棒のドット絵を読み込むときに画面が固まったり白くなったりすることがあったため、読み込み方法を変更しました。英語表示では、わざのタイプとPPが1行に収まるように調整しました。
 
-**v0.3.0以前をお使いの方は**、以下の手順で一度だけv0.4.1を手動でインストールしてください。セーブデータは引き継がれます。
+**v0.3.0以前をお使いの方は**、以下の手順で一度だけv0.4.2を手動でインストールしてください。セーブデータは引き継がれます。
 
 **v0.4.0以降をお使いの方は**、**設定 → アップデート → 今すぐ確認** を選んでください。新しいバージョンがある場合は、探検やバトルを終えてから **更新して再起動** を選びます。セーブデータをバックアップし、更新ファイルを検証してからインストールします。
 
@@ -63,7 +63,7 @@
 
 ### Windows x64
 
-1. [PocketTime-0.4.1-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.4.1/PocketTime-0.4.1-windows-x64.exe) をダウンロードします。
+1. [PocketTime-0.4.2-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.4.2/PocketTime-0.4.2-windows-x64.exe) をダウンロードします。
 2. インストーラーを実行します。現在のWindowsユーザーのみにインストールされます。
 3. スタートメニューから **Pocket Time** を開き、最初の相棒を選びます。
 
@@ -73,13 +73,13 @@ Windows版のインストーラーにはコード署名がありません。
 
 ### macOS
 
-1. [PocketTime-0.4.1-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.1/PocketTime-0.4.1-macos.dmg) をダウンロードして開きます。macOS 12以降のAppleシリコン搭載MacとIntel搭載Macで同じファイルを使えます。
+1. [PocketTime-0.4.2-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.2/PocketTime-0.4.2-macos.dmg) をダウンロードして開きます。macOS 12以降のAppleシリコン搭載MacとIntel搭載Macで同じファイルを使えます。
 2. **Pocket Time** を **Applications（アプリケーション）** フォルダにドラッグします。
 3. FinderでPocket Timeのディスクを取り出し、アプリケーションフォルダから **Pocket Time** を開きます。
 
 **手動で更新する場合**は、[セーブデータのバックアップ](docs/PLAY.md#백업과-복원)を取り、メニューバーの肉球アイコンから **アプリを終了**（v0.2.0では「앱 종료」）を選んで、既存のアプリを新しいものに置き換えます。
 
-両方のファイルのSHA-256ハッシュ値を[リリースノート](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.1)に掲載しています。[ファイルの確認手順](docs/PLAY.md#설치와-업데이트)に沿って、ダウンロードしたファイルと照合できます。
+両方のファイルのSHA-256ハッシュ値を[リリースノート](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.2)に掲載しています。[ファイルの確認手順](docs/PLAY.md#설치와-업데이트)に沿って、ダウンロードしたファイルと照合できます。
 
 #### 初回起動時に「Pocket Time」を開けない場合
 
