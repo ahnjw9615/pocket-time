@@ -1,10 +1,10 @@
 # Pocket Time 설치 파일 만들기
 
-[v0.4.0 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.0)에서 Windows x64 설치 파일과 macOS 유니버설 DMG를 제공한다. 버전은 `pubspec.yaml`에서 관리한다. 저장 형식은 버전 7, 내보내는 백업 형식은 버전 1이다. 아래 스크립트는 패키지를 만들고 검사한다. 릴리스 게시, 배포용 인증서 서명과 macOS 공증은 별도 단계다.
+[v0.4.1 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.1)에서 Windows x64 설치 파일과 macOS 유니버설 DMG를 제공한다. 버전은 `pubspec.yaml`에서 관리한다. 저장 형식은 버전 7, 내보내는 백업 형식은 버전 1이다. 아래 스크립트는 패키지를 만들고 검사한다. 릴리스 게시, 배포용 인증서 서명과 macOS 공증은 별도 단계다.
 
 ## v0.4.0 이후 업데이트용 릴리스
 
-v0.3.0 이하는 앱 안에서 업데이트할 수 없다. 먼저 v0.4.0을 직접 설치한다. v0.4.0부터 아래 방식으로 배포한다.
+v0.3.0 이하는 앱 안에서 업데이트할 수 없다. 최신 버전을 직접 설치한다. v0.4.0부터 아래 방식으로 배포한다.
 
 1. `pubspec.yaml`의 버전과 빌드 번호를 모두 올린다. `lib/updates.dart`의 `appVersion`과 `appBuild`도 맞추고 `fvm flutter test test/updates_test.dart`로 확인한다.
 2. 같은 커밋에서 아래 절차로 Windows EXE와 macOS DMG를 만든다. 파일 이름과 버전을 확인하고 두 파일 모두 서명용 PC의 `dist/`에 둔다. 운영체제용 코드 서명 등 파일을 바꾸는 작업은 이 단계에서 끝낸다.

@@ -24,9 +24,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-windows-x64.exe">Windows x64 다운로드</a></strong>
-  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-macos.dmg">macOS DMG 다운로드</a></strong>
-  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.4.0">v0.4.0 릴리스 노트</a>
+  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.1/PocketTime-0.4.1-windows-x64.exe">Windows x64 다운로드</a></strong>
+  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.1/PocketTime-0.4.1-macos.dmg">macOS DMG 다운로드</a></strong>
+  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.4.1">v0.4.1 릴리스 노트</a>
 </p>
 
 <p align="center">
@@ -51,13 +51,17 @@
 
 운영체제에 맞는 설치 파일을 받으세요. Flutter나 개발 도구는 필요 없어요.
 
-**v0.3.0 이하를 쓰고 있다면** 아래 방법으로 v0.4.0을 한 번 직접 설치해 주세요. 기존 게임 기록은 그대로 이어져요.
+**v0.4.1부터 첫 파트너도 이로치로 만날 수 있어요.** 스타팅 12종 모두 선택을 확정할 때 이로치가 나올 확률은 1/256(약 0.39%)이에요. 기존 파트너는 그대로 유지돼요.
 
-**v0.4.0부터** 앱을 열 때와 이후 6시간마다 새 버전을 확인해요. 톱니바퀴에 빨간 점이 보이면 [설정 → 업데이트](docs/PLAY.md#설치와-업데이트)에서 **업데이트 후 재실행**을 누르세요. 게임 기록을 백업하고 업데이트 파일을 검증한 뒤 설치해요. 오프라인에서도 탐험과 저장은 계속돼요.
+**v0.3.0 이하를 쓰고 있다면** 아래 방법으로 v0.4.1을 한 번 직접 설치해 주세요. 기존 게임 기록은 그대로 이어져요.
+
+**v0.4.0 이상**에서는 [설정 → 업데이트](docs/PLAY.md#설치와-업데이트)에서 **지금 확인**을 누르면 돼요. 새 버전이 있으면 탐험이나 배틀을 마친 뒤 **업데이트 후 재실행**을 선택하세요. 게임 기록을 백업하고 업데이트 파일을 검증한 뒤 설치해요.
+
+앱을 열 때와 이후 6시간마다 자동으로 새 버전을 확인해요. 오프라인에서도 탐험과 저장은 계속돼요.
 
 ### Windows x64
 
-1. [PocketTime-0.4.0-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-windows-x64.exe)를 내려받으세요.
+1. [PocketTime-0.4.1-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.4.1/PocketTime-0.4.1-windows-x64.exe)를 내려받으세요.
 2. 받은 파일을 실행해 설치를 마치세요. 현재 Windows 사용자에게만 설치돼요.
 3. 시작 메뉴에서 **Pocket Time**을 열고 첫 파트너를 고르세요.
 
@@ -67,13 +71,13 @@ Windows 설치 파일에는 코드 서명이 없어요.
 
 ### macOS
 
-1. [PocketTime-0.4.0-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.0/PocketTime-0.4.0-macos.dmg)를 내려받아 여세요. macOS 12 이상에서 Apple Silicon과 Intel Mac 모두 같은 파일을 사용해요.
+1. [PocketTime-0.4.1-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.1/PocketTime-0.4.1-macos.dmg)를 내려받아 여세요. macOS 12 이상에서 Apple Silicon과 Intel Mac 모두 같은 파일을 사용해요.
 2. **Pocket Time**을 **Applications(응용 프로그램)** 폴더로 드래그하세요.
 3. Finder에서 Pocket Time 디스크를 꺼낸 뒤 응용 프로그램 폴더에서 **Pocket Time**을 여세요.
 
 **직접 업데이트할 때**는 [게임 기록을 백업](docs/PLAY.md#백업과-복원)하고 메뉴 막대의 발바닥 아이콘에서 **앱 종료**를 선택한 뒤 기존 앱을 교체하세요.
 
-두 설치 파일의 SHA-256 값은 [릴리스 노트](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.0)에 있어요. [다운로드한 파일과 비교하는 방법](docs/PLAY.md#설치와-업데이트)도 확인할 수 있어요.
+두 설치 파일의 SHA-256 값은 [릴리스 노트](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.1)에 있어요. [다운로드한 파일과 비교하는 방법](docs/PLAY.md#설치와-업데이트)도 확인할 수 있어요.
 
 #### 처음 실행할 때 ‘Pocket Time을 열지 않음’이 뜨면
 
