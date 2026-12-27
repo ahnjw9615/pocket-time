@@ -443,8 +443,12 @@ extension _ProgressScreens on _ConsoleState {
             gap(5),
             Row(
               children: [
-                types(move.typeFor(m)),
-                const Spacer(),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: types(move.typeFor(m)),
+                  ),
+                ),
                 label(
                   'PP ${m.moves.pp(move.id)}/${move.maxPp}',
                   size: 10,

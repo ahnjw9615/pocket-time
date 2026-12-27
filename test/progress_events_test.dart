@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_time/game.dart';
+import 'package:pocket_time/i18n.dart';
 import 'package:pocket_time/main.dart';
 import 'package:pocket_time/storage.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
@@ -272,6 +273,38 @@ void main() {
     expect(find.textContaining('보관함으로 보냈어'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  for (final lang in AppLanguage.values) {
+    testWidgets(
+      'Defer Take Down after the last party level-up in ${lang.name}',
+      (tester) async {
+        final lib = library()..languageCode = lang.name;
+        final owl = mon(164, 26 * cost - 100);
+        final equipped = owl.moves.equipped.map((m) => m.id).toList();
+        final g = Game(nowSeconds());
+        for (final member in [mon(160, 33 * cost), owl]) {
+          g.party.add(member);
+          g.register(member, owned: true);
+        }
+        g.startExploration();
+        g.tick(g.last + g.focus);
+        await tester.pumpWidget(PocketTime(lib, g));
+        await tester.pumpAndSettle();
+        await tap(tester, tr('결과 확인'));
+        await tap(tester, tr('다음'));
+        expect((g.progressEvent! as MoveLesson).move.id, 36);
+        expect(find.text(tr('나중에')).hitTestable(), findsOneWidget);
+        await tap(tester, tr('나중에'));
+        expect(find.text(tr('탐험 시작')), findsOneWidget);
+        final saved = Game.read(lib.saved!);
+        expect(saved.progressEvent, isNull);
+        final moves = saved.party.last.moves;
+        expect(moves.equipped.map((m) => m.id), equipped);
+        expect(moves.unlocked(36), isTrue);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
 
   testWidgets(
     'Level and move choice survive restart, save retry or defer without spending PP',

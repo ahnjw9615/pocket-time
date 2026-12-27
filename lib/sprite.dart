@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:image/image.dart' as png;
 
 import 'shiny.dart';
 import 'sprite_gaps.dart';
@@ -48,33 +49,58 @@ class Sprite {
   static final _cache = <String, Future<Sprite>>{};
   static Future<Sprite> load(String path) => _cache.putIfAbsent(path, () async {
     final file = await rootBundle.load(path);
-    final codec = await ui.instantiateImageCodec(
-      file.buffer.asUint8List(file.offsetInBytes, file.lengthInBytes),
-    );
-    try {
-      final frame = await codec.getNextFrame();
-      final img = frame.image;
-      try {
-        final pixels = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
-        if (pixels == null) throw FormatException(path);
-        final stem = path.split('/').last.split('.').first;
-        final silhouette = mask(pixels, img.width, img.height, stem: stem);
-        final sprite = Sprite._(
-          _rasterize(img, silhouette),
-          silhouette,
-          stem,
-          pixels,
-        );
-        // Re-entering battle or switching tabs should draw cached art on frame one.
-        _cache[path] = SynchronousFuture(sprite);
-        return sprite;
-      } finally {
-        img.dispose();
+    // Read the mask and palette before uploading. Reading a decoded GPU
+    // texture back on Flutter's IO thread can stall rendering on Windows.
+    final decoded = png.decodePng(Uint8List.sublistView(file));
+    if (decoded == null) throw FormatException(path);
+    final rgba = decoded.getBytes(order: png.ChannelOrder.rgba);
+    // Flutter's rgba8888 format uses premultiplied alpha.
+    for (int i = 0; i < rgba.length; i += 4) {
+      final alpha = rgba[i + 3];
+      if (alpha == 255) continue;
+      for (int c = i; c < i + 3; c++) {
+        rgba[c] = (rgba[c] * alpha + 127) ~/ 255;
       }
+    }
+    final pixels = ByteData.sublistView(rgba);
+    final stem = path.split('/').last.split('.').first;
+    final silhouette = mask(pixels, decoded.width, decoded.height, stem: stem);
+    final img = await _upload(rgba, decoded.width, decoded.height);
+    try {
+      final sprite = Sprite._(
+        _rasterize(img, silhouette),
+        silhouette,
+        stem,
+        pixels,
+      );
+      // Re-entering battle or switching tabs should draw cached art on frame one.
+      _cache[path] = SynchronousFuture(sprite);
+      return sprite;
     } finally {
-      codec.dispose();
+      img.dispose();
     }
   });
+
+  static Future<ui.Image> _upload(Uint8List rgba, int width, int height) async {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(rgba);
+    final descriptor = ui.ImageDescriptor.raw(
+      buffer,
+      width: width,
+      height: height,
+      pixelFormat: ui.PixelFormat.rgba8888,
+    );
+    try {
+      final codec = await descriptor.instantiateCodec();
+      try {
+        return (await codec.getNextFrame()).image;
+      } finally {
+        codec.dispose();
+      }
+    } finally {
+      descriptor.dispose();
+      buffer.dispose();
+    }
+  }
 
   static Path mask(ByteData pixels, int w, int h, {String? stem}) {
     final outside = Uint8List(w * h);
