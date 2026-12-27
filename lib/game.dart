@@ -393,7 +393,7 @@ class Game {
   void start(int where, int choice) {
     if (playing) return;
     region = where;
-    final m = Member.roll(boundaries[where] + choice * 3, rng, wild: false);
+    final m = Member.roll(boundaries[where] + choice * 3, rng);
     party.add(m);
     register(m, owned: true);
   }

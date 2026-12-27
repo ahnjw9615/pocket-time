@@ -10,8 +10,18 @@ import 'package:pocket_time/storage.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 class _ShinyRoll implements Random {
+  _ShinyRoll([this.value = 0]);
+
+  final int value;
+  int draws = 0;
+
   @override
-  int nextInt(int max) => 0;
+  int nextInt(int max) {
+    if (max != 256) return 0;
+    draws++;
+    return value;
+  }
+
   @override
   double nextDouble() => 0;
   @override
@@ -29,6 +39,46 @@ void main() {
       .widgetList<CustomPaint>(find.byType(CustomPaint))
       .map((item) => item.painter)
       .whereType<StarBurst>();
+
+  test('Each starter has one shiny outcome in 256 on a new game', () {
+    for (var region = 0; region < regions.length; region++) {
+      for (var choice = 0; choice < 3; choice++) {
+        var shinies = 0;
+        for (var roll = 0; roll < 256; roll++) {
+          final rng = _ShinyRoll(roll);
+          final game = Game(0, random: rng)..start(region, choice);
+          if (game.party.single.shiny) shinies++;
+          expect(rng.draws, 1);
+        }
+        expect(shinies, 1);
+      }
+    }
+  });
+
+  testWidgets('Choosing a shiny starter registers and saves it once', (
+    tester,
+  ) async {
+    final lib = library();
+    final rng = _ShinyRoll();
+    final game = Game(nowSeconds(), random: rng);
+    await tester.pumpWidget(PocketTime(lib, game));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('성도'));
+    await tester.pumpAndSettle();
+    expect(rng.draws, 0);
+    await tester.tap(find.text('리아코'));
+    await tester.pumpAndSettle();
+    expect(find.text('☆ 리아코'), findsOneWidget);
+    game.start(0, 0);
+    expect(rng.draws, 1);
+    final restored = Game.read(lib.saved!);
+    expect(restored.party.single.id, 158);
+    expect(restored.party.single.shiny, isTrue);
+    expect(restored.caught, {158});
+    expect(restored.seenShiny, {158});
+    expect(restored.caughtShiny, {158});
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('Shell defaults safely and every choice survives a restart', (
     tester,
@@ -85,7 +135,7 @@ void main() {
     tester,
   ) async {
     final lib = library();
-    final game = Game(nowSeconds())..start(0, 0);
+    final game = Game(nowSeconds(), random: _ShinyRoll(1))..start(0, 0);
     await tester.pumpWidget(PocketTime(lib, game));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('설정 열기'));

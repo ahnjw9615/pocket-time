@@ -132,7 +132,9 @@ void main() {
   test(
     'Capture with full party goes to storage, gym does not allow captures',
     () {
-      final g = start()..encounter();
+      final g = Game(0, random: Random(11))
+        ..party.add(battler(7, [55], level: 40))
+        ..encounter();
       while (g.party.length < 6) {
         g.party.add(Member.roll(3, g.rng));
       }
@@ -141,7 +143,6 @@ void main() {
       g.toss(2);
       expect(g.box.length, 1);
       expect(g.caught, contains(g.box.single.id));
-      g.party.first.earn(Member.levelCost * 10);
       g.encounter(trainer: true);
       g.toss(0);
       expect(g.balls[0], 5);

@@ -207,7 +207,7 @@ void main() {
     expect(portraits.map((p) => p.id), [6, 1]);
     expect(portraits.first.size, 76);
     expect(portraits.last.size, 60);
-    expect(find.text('이상해씨'), findsOneWidget);
+    expect(find.text(game.party.first.name), findsOneWidget);
     expect(find.text('HP'), findsNWidgets(2));
     await tester.tap(find.text('도감'));
     await tester.pumpAndSettle();

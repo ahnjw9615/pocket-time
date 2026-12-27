@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,7 +15,7 @@ void main() {
     (tester) async {
       final db = Library(sqlite3.openInMemory());
       addTearDown(db.db.dispose);
-      final g = Game(nowSeconds());
+      final g = Game(nowSeconds(), random: Random(7));
       Future<void> tap(String name) async {
         await tester.tap(find.text(name).first);
         await tester.pumpAndSettle();
