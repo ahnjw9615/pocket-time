@@ -14,7 +14,8 @@ void explore(Game game) {
 
 Game ready() {
   final game = Game(nowSeconds())..start(1, 2);
-  game.party.first.earn(17 * Member.levelCost - 1);
+  final starter = game.party.first;
+  starter.earn(17 * Member.levelCost - starter.xp - 1);
   explore(game);
   return game;
 }

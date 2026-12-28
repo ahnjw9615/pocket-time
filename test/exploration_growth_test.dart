@@ -139,13 +139,15 @@ void main() {
   test(
     'Keep previous v7 totals unassigned when resuming an old exploration',
     () {
+      final old = Game(0);
+      add(old, 158);
       final g = asLegacy(
-        Game(0)
-          ..start(1, 2)
+        old
           ..startExploration()
           ..tick(600)
           ..pauseExploration(),
       );
+      expect(g.party.single.level, 1);
       expect(g.dailyGoal, 100);
       g
         ..startExploration()

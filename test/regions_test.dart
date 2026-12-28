@@ -33,7 +33,7 @@ void main() {
     final g = Game(0, random: rng)
       ..start(0, 0)
       ..tickets = 20;
-    expect(g.wildLevels, (low: 1, high: 1));
+    expect(g.wildLevels, (low: 4, high: 5));
     final strongest = Member.roll(158, rng, level: 19);
     strongest.damage = strongest.maxHp;
     g.party.add(strongest);
@@ -67,7 +67,7 @@ void main() {
       final g = Game(0)..start(3, 2);
       g.badges[3] = 2;
       g.selectArea(3, 2);
-      g.party.single.earn(16 * Member.levelCost);
+      g.party.single.earn(16 * Member.levelCost - g.party.single.xp);
       expect(g.wildLevels, (low: 17, high: 17));
       g.party.single.earn(Member.levelCost);
       expect(g.wildLevels, (low: 17, high: 18));
@@ -79,7 +79,7 @@ void main() {
   test('A resumed encounter keeps its rolled level through capture, storage and reload', () {
     for (final full in [false, true]) {
       final g = Game(0, random: Draw())..start(0, 0);
-      g.party.first.earn(18 * Member.levelCost);
+      g.party.first.earn(18 * Member.levelCost - g.party.first.xp);
       if (full) {
         while (g.party.length < 6) {
           g.party.add(Member.roll(7, g.rng));
@@ -307,7 +307,7 @@ void main() {
     final g = Game(nowSeconds())
       ..start(0, 0)
       ..tickets = 1;
-    g.party.first.earn(18 * Member.levelCost);
+    g.party.first.earn(18 * Member.levelCost - g.party.first.xp);
     g.badges[0] = 2;
     g.register(Member.roll(25, Random(1)), owned: true);
     await tester.pumpWidget(PocketTime(db, g));

@@ -8,6 +8,53 @@ import 'battle_fixture.dart';
 
 void main() {
   Game start() => Game(0, random: Random(11))..start(0, 0);
+
+  test('All 12 starters begin at level 5 with their initial moves', () {
+    const starters = [
+      [1, 4, 7],
+      [152, 155, 158],
+      [252, 255, 258],
+      [387, 390, 393],
+    ];
+    for (final (region, choices) in starters.indexed) {
+      for (final (choice, id) in choices.indexed) {
+        final g = Game(0)..start(region, choice);
+        final m = g.party.single;
+        expect(m.id, id);
+        expect(m.level, 5);
+        expect(m.xp, 4 * Member.levelCost);
+        expect(m.hp, m.maxHp);
+        expect(m.moves.remaining, m.moves.capacity);
+        expect(m.moves.equipped.map((move) => move.id), [
+          for (final (level, move) in learnsets[id])
+            if (level <= 5) move,
+        ], reason: 'Starter #$id');
+        expect(g.progressEvent, isNull);
+        expect(g.wildLevels, (low: 4, high: 5));
+        expect(Game.read(g.encode()).encode(), g.encode());
+      }
+    }
+  });
+
+  test('Totodile learns Water Gun on its first level up', () {
+    final g = Game(0)
+      ..start(1, 2)
+      ..adjustFocus(55)
+      ..startExploration();
+    expect(g.party.single.moves.unlocked(55), isFalse);
+    g.tick(80 * 60);
+    expect(g.rewards.partnerXp, 12960);
+    g.acknowledgeExploration();
+    final report = g.progressEvent! as LevelReport;
+    expect((report.from, report.to), (5, 6));
+    g.confirmProgress(report);
+    final lesson = g.progressEvent! as MoveLesson;
+    expect(lesson.move.id, 55);
+    expect(lesson.equipped, isTrue);
+    g.confirmProgress(lesson);
+    expect(g.progressEvent, isNull);
+  });
+
   test('A clinic prompt does not persist after recovery or migration', () {
     final g = start()..message = '모두 지쳤어. 센터에서 치료해 줘.';
     final next = Game.read(g.encode());
@@ -21,11 +68,13 @@ void main() {
   });
 
   test('Only the active timer earns rewards, including on a late reload', () {
-    final g = start()..tick(86400);
+    final g = start();
+    final initialXp = g.party.first.xp;
+    g.tick(86400);
     expect(g.exploration, ExplorationState.ready);
     expect(
       (g.points, g.tickets, g.party.first.xp, g.party.first.bond),
-      (0, 0, 0, 0),
+      (0, 0, initialXp, 0),
     );
     g.startExploration();
     g.tick(86400 + 1199);
@@ -37,7 +86,10 @@ void main() {
     expect(next.tick(210000), isFalse);
     expect((next.sessions, next.totalMinutes, next.points), (1, 25, 125));
     expect((next.tickets, next.ticketTime), (1, 300));
-    expect((next.party.first.xp, next.party.first.bond), (4050, 4500));
+    expect(
+      (next.party.first.xp - initialXp, next.party.first.bond),
+      (4050, 4500),
+    );
     expect(next.party.single.damage, 0);
     expect(next.enemy, isNull);
     final idle = Game.read(next.encode())..tick(310000);
@@ -45,7 +97,10 @@ void main() {
   });
 
   test('Old automatic saves keep progress and only resume an active timer', () {
-    final g = start()
+    final starter = Member(1, false, 0, List.filled(6, 15));
+    final g = Game(0)
+      ..party.add(starter)
+      ..register(starter, owned: true)
       ..points = 420
       ..tickets = 12
       ..pointTime = 70
@@ -56,6 +111,8 @@ void main() {
     data['exploring'] = true;
     data['focusing'] = false;
     final idle = Game.read(jsonEncode(data))..tick(50000);
+    expect(idle.party.single.level, 1);
+    expect(idle.wildLevels, (low: 1, high: 1));
     expect(idle.exploration, ExplorationState.ready);
     expect(
       (idle.points, idle.tickets, idle.pointTime, idle.ticketTime),
@@ -96,12 +153,13 @@ void main() {
   });
   test('Partner earns bonus and shiny registration survives evolution', () {
     final g = start();
+    final initialXp = g.party.first.xp;
     final b = Member(4, true, 0, List.filled(6, 20));
     g.party.add(b);
     g.register(b, owned: true);
     g.startExploration();
     g.tick(100);
-    expect(g.party.first.xp, 270);
+    expect(g.party.first.xp - initialXp, 270);
     expect(b.xp, 180);
     b.earn(36 * Member.levelCost - b.xp);
     g.evolve(b);
