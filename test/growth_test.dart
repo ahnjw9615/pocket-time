@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_time/game.dart';
 
 void main() {
+  const starterXp = 4 * Member.levelCost;
+
   test('Fractional XP carries through save, reset and partner changes', () {
     final g = Game(0)..start(1, 2);
     g.party.add(Member(7, false, 0, List.filled(6, 15)));
@@ -9,12 +11,12 @@ void main() {
       ..startExploration()
       ..tick(1)
       ..resetExploration();
-    expect((g.party.first.xp, g.party.last.xp), (2, 1));
+    expect((g.party.first.xp - starterXp, g.party.last.xp), (2, 1));
     final saved = Game.read(g.encode())
       ..partner(1)
       ..startExploration();
     saved.tick(2);
-    expect((saved.party.first.xp, saved.party.last.xp), (4, 4));
+    expect((saved.party.first.xp, saved.party.last.xp - starterXp), (4, 4));
     saved
       ..pauseExploration()
       ..partner(1)
@@ -24,9 +26,8 @@ void main() {
       ..partner(1)
       ..startExploration()
       ..tick(20);
-    for (final m in saved.party) {
-      expect((m.xp, m.bond), (45, 50));
-    }
+    expect((saved.party.first.xp, saved.party.last.xp - starterXp), (45, 45));
+    expect(saved.party.map((m) => m.bond), everyElement(50));
   });
 
   test('Report counts only actual gains across pauses, caps and restores', () {
@@ -44,7 +45,7 @@ void main() {
     final done = Game.read(saved.encode());
     final r = done.rewards;
     expect((r.partnerXp, r.points, r.tickets, r.friendship), (4050, 125, 0, 2));
-    expect((done.points, done.party.first.xp), (105, 4092));
+    expect((done.points, done.party.first.xp - starterXp), (105, 4092));
     done.startExploration();
     done.resetExploration();
     done.tick(86400);
@@ -81,10 +82,10 @@ void main() {
         expect(g.sessions, 4 * day);
         expect(g.party.first.bond, 86400 * day);
         expect(g.party.last.bond, 57600 * day);
-        expect(g.party.first.level == 100, day >= 16);
+        expect(g.party.first.level == 100, day >= 15);
         expect(g.party.last.level == 100, day >= 24);
       }
-      expect((99 * Member.levelCost / 2.7).ceil(), 447994);
+      expect((95 * Member.levelCost / 2.7).ceil(), 429893);
       expect((99 * Member.levelCost / 1.8).ceil(), 671990);
     },
   );
@@ -101,7 +102,10 @@ void main() {
       (saved.points, saved.pointTime, saved.tickets, saved.ticketTime),
       (30, 299, 0, 1199),
     );
-    expect((saved.party.single.xp, saved.party.single.bond), (3237, 3597));
+    expect(
+      (saved.party.single.xp - starterXp, saved.party.single.bond),
+      (3237, 3597),
+    );
     saved.startExploration();
     saved.tick(86401);
     expect((saved.points, saved.tickets, saved.focus), (40, 1, 300));

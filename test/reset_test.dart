@@ -83,6 +83,7 @@ void main() {
       await tap(tester, '선택');
       final restarted = Game.read(lib.saved!);
       expect(restarted.party.single.id, 1);
+      expect(restarted.party.single.level, 5);
       expect(restarted.caught, {1});
       expect(restarted.free, isTrue);
       await tester.pumpWidget(const SizedBox.shrink());
